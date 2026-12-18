@@ -1,9 +1,19 @@
+Awesome—glad you got it live on your iPad!
+Let's give Crop & Clash a big 2D physics upgrade so it feels way smoother, punchier, and more like a real action game. Here is what's upgraded in this version:
+ * Velocity & Friction: Instead of stopping dead the instant you let go of the D-Pad, your farmer and enemies now accelerate smoothly and slide to a natural stop.
+ * Real Knockback & Hit-Stop: Slimes now get blasted backward along the actual angle of your sword swing, with a tiny screen shake and damage flash for better impact feel.
+ * Enemy Separation Physics: Slimes now bounce off each other instead of stacking into one single blob.
+ * Solid Collisions & Momentum: Smooth sliding against the edges of the farm, plus a quick bounce-back impulse when a slime hits you.
+ * Floating Damage & Gold Numbers: Pop-up numbers (-1, +15g) and little particle bursts when you harvest crops or defeat slimes.
+ * iPad Controls Preserved: Same touch D-Pad and big buttons, tuned for smoother diagonal movement.
+Updated Code (index.html)
+Open your index.html on GitHub, tap the pencil (edit) icon, replace everything with the code below, and tap Commit changes.
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Crop & Clash (iPad Edition)</title>
+  <title>Crop & Clash (2D Physics Upgrade)</title>
   <style>
     * {
       box-sizing: border-box;
@@ -53,7 +63,6 @@
       margin-top: 14px;
       padding: 0 6px;
     }
-    /* D-Pad */
     .dpad {
       display: grid;
       grid-template-columns: 56px 56px 56px;
@@ -81,7 +90,6 @@
     .right { grid-column: 3; grid-row: 2; }
     .down { grid-column: 2; grid-row: 3; }
 
-    /* Action Buttons */
     .action-buttons {
       display: flex;
       flex-direction: column;
@@ -89,14 +97,14 @@
       align-items: flex-end;
     }
     .btn-farm {
-      width: 130px;
+      width: 134px;
       height: 58px;
       background: rgba(244, 211, 94, 0.35) !important;
       border-color: #f4d35e !important;
       font-size: 16px !important;
     }
     .btn-sword {
-      width: 130px;
+      width: 134px;
       height: 70px;
       background: rgba(255, 77, 109, 0.4) !important;
       border-color: #ff4d6d !important;
@@ -146,19 +154,25 @@
   const ctx = canvas.getContext('2d');
   const restartBtn = document.getElementById('restartBtn');
 
-  // Game State
   let gold = 0;
   let kills = 0;
   let gameOver = false;
+  let shakeTime = 0;
+  let shakeIntensity = 0;
+
+  const FRICTION = 0.82;
+  const ENEMY_FRICTION = 0.88;
 
   const player = {
-    x: 300, y: 220, size: 28, speed: 3.8,
+    x: 320, y: 240, radius: 15,
+    vx: 0, vy: 0, accel: 0.95, maxSpeed: 4.5,
     hp: 100, dirX: 1, dirY: 0,
-    attacking: false, attackTimer: 0,
-    invincible: 0
+    attacking: false, attackTimer: 0, attackCooldown: 0,
+    invincible: 0,
+    bob: 0
   };
 
-  // Farm Plots (4x2 grid in the center)
+  // Farm Plots (4x2 grid)
   const plots = [];
   for (let row = 0; row < 2; row++) {
     for (let col = 0; col < 4; col++) {
@@ -173,21 +187,49 @@
   }
 
   let enemies = [];
+  let particles = [];
+  let floatingTexts = [];
   let spawnTimer = 0;
 
-  // Input State (Keyboard + Touch)
   const keys = {};
   const touchDir = { up: false, down: false, left: false, right: false };
 
+  function addShake(intensity, time) {
+    shakeIntensity = intensity;
+    shakeTime = time;
+  }
+
+  function spawnParticles(x, y, color, count = 8, speed = 3.5) {
+    for (let i = 0; i < count; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const mag = (0.3 + Math.random() * 0.7) * speed;
+      particles.push({
+        x, y,
+        vx: Math.cos(angle) * mag,
+        vy: Math.sin(angle) * mag,
+        size: 3 + Math.random() * 4,
+        color,
+        life: 1
+      });
+    }
+  }
+
+  function spawnText(x, y, text, color) {
+    floatingTexts.push({ x, y, text, color, vy: -1.4, life: 1 });
+  }
+
   function triggerAttack() {
-    if (!player.attacking && !gameOver) {
+    if (player.attackCooldown <= 0 && !gameOver) {
       player.attacking = true;
-      player.attackTimer = 14;
+      player.attackTimer = 12;
+      player.attackCooldown = 18;
+      // Small forward lunge physics
+      player.vx += player.dirX * 3.5;
+      player.vy += player.dirY * 3.5;
       checkSwordHits();
     }
   }
 
-  // Keyboard Events
   window.addEventListener('keydown', e => {
     keys[e.code] = true;
     if (e.code === 'Space') {
@@ -199,7 +241,6 @@
   });
   window.addEventListener('keyup', e => keys[e.code] = false);
 
-  // Touch D-Pad Events
   document.querySelectorAll('.dpad button').forEach(btn => {
     const dir = btn.dataset.dir;
     const start = e => { e.preventDefault(); touchDir[dir] = true; };
@@ -212,30 +253,32 @@
     btn.addEventListener('mouseleave', end);
   });
 
-  // Touch Action Buttons
   const farmBtn = document.getElementById('farmBtn');
   const swordBtn = document.getElementById('swordBtn');
-
   farmBtn.addEventListener('touchstart', e => { e.preventDefault(); if (!gameOver) interactWithPlot(); }, { passive: false });
   farmBtn.addEventListener('mousedown', e => { e.preventDefault(); if (!gameOver) interactWithPlot(); });
-
   swordBtn.addEventListener('touchstart', e => { e.preventDefault(); triggerAttack(); }, { passive: false });
   swordBtn.addEventListener('mousedown', e => { e.preventDefault(); triggerAttack(); });
-
   restartBtn.addEventListener('click', resetGame);
   restartBtn.addEventListener('touchstart', e => { e.preventDefault(); resetGame(); }, { passive: false });
 
   function interactWithPlot() {
     for (let p of plots) {
-      const dist = Math.hypot((player.x + player.size/2) - (p.x + p.size/2), (player.y + player.size/2) - (p.y + p.size/2));
-      if (dist < 64) {
+      const px = p.x + p.size / 2;
+      const py = p.y + p.size / 2;
+      const dist = Math.hypot(player.x - px, player.y - py);
+      if (dist < 62) {
         if (p.stage === 0) {
           p.stage = 1;
           p.growth = 0;
+          spawnParticles(px, py, '#aacc00', 6, 2.2);
+          spawnText(px, py - 15, 'Planted!', '#d9ed92');
         } else if (p.stage === 2) {
           p.stage = 0;
           gold += 15;
           document.getElementById('gold').textContent = gold;
+          spawnParticles(px, py, '#ffd60a', 12, 3.8);
+          spawnText(px, py - 15, '+15g', '#ffd60a');
         }
         break;
       }
@@ -244,25 +287,41 @@
 
   function checkSwordHits() {
     const reach = 52;
-    const hitX = player.x + player.size/2 + player.dirX * 30;
-    const hitY = player.y + player.size/2 + player.dirY * 30;
+    const hitX = player.x + player.dirX * 30;
+    const hitY = player.y + player.dirY * 30;
+    let hitSomething = false;
 
     for (let i = enemies.length - 1; i >= 0; i--) {
       const en = enemies[i];
-      const dist = Math.hypot(hitX - (en.x + en.size/2), hitY - (en.y + en.size/2));
-      if (dist < reach) {
+      const dist = Math.hypot(hitX - en.x, hitY - en.y);
+      if (dist < reach + en.radius) {
+        hitSomething = true;
         en.hp -= 1;
-        en.x += player.dirX * 22;
-        en.y += player.dirY * 22;
+        en.flash = 8;
+
+        // Directional knockback impulse
+        const dx = en.x - player.x;
+        const dy = en.y - player.y;
+        const len = Math.hypot(dx, dy) || 1;
+        en.vx += (dx / len) * 10;
+        en.vy += (dy / len) * 10;
+
+        spawnParticles(en.x, en.y, '#ff758f', 8, 3.5);
+        spawnText(en.x, en.y - 16, '-1', '#ffffff');
+
         if (en.hp <= 0) {
           enemies.splice(i, 1);
           kills++;
           gold += 5;
           document.getElementById('kills').textContent = kills;
           document.getElementById('gold').textContent = gold;
+          spawnParticles(en.x, en.y, '#ff4d6d', 16, 4.5);
+          spawnText(en.x, en.y - 26, '+5g', '#ffd60a');
         }
       }
     }
+
+    if (hitSomething) addShake(5, 8);
   }
 
   function spawnEnemy() {
@@ -273,13 +332,22 @@
     else if (side === 2) { x = Math.random() * canvas.width; y = canvas.height + 20; }
     else { x = -20; y = Math.random() * canvas.height; }
 
-    enemies.push({ x, y, size: 24, speed: 1.0 + Math.random() * 0.5, hp: 2 });
+    enemies.push({
+      x, y, vx: 0, vy: 0,
+      radius: 13,
+      accel: 0.16 + Math.random() * 0.06,
+      maxSpeed: 1.7 + Math.random() * 0.5,
+      hp: 2,
+      flash: 0,
+      squish: Math.random() * Math.PI * 2
+    });
   }
 
   function resetGame() {
-    player.x = 300; player.y = 220; player.hp = 100;
+    player.x = 320; player.y = 240; player.vx = 0; player.vy = 0; player.hp = 100;
+    player.invincible = 0;
     gold = 0; kills = 0; gameOver = false;
-    enemies = [];
+    enemies = []; particles = []; floatingTexts = [];
     plots.forEach(p => { p.stage = 0; p.growth = 0; });
     document.getElementById('hp').textContent = 100;
     document.getElementById('gold').textContent = 0;
@@ -290,29 +358,51 @@
   function update() {
     if (gameOver) return;
 
-    let mx = 0, my = 0;
-    if (keys['KeyW'] || keys['ArrowUp'] || touchDir.up) my -= 1;
-    if (keys['KeyS'] || keys['ArrowDown'] || touchDir.down) my += 1;
-    if (keys['KeyA'] || keys['ArrowLeft'] || touchDir.left) mx -= 1;
-    if (keys['KeyD'] || keys['ArrowRight'] || touchDir.right) mx += 1;
+    if (shakeTime > 0) shakeTime--;
 
-    if (mx !== 0 || my !== 0) {
-      player.dirX = mx;
-      player.dirY = my;
-      const len = Math.hypot(mx, my);
-      player.x += (mx / len) * player.speed;
-      player.y += (my / len) * player.speed;
+    // Player Input Vector
+    let ix = 0, iy = 0;
+    if (keys['KeyW'] || keys['ArrowUp'] || touchDir.up) iy -= 1;
+    if (keys['KeyS'] || keys['ArrowDown'] || touchDir.down) iy += 1;
+    if (keys['KeyA'] || keys['ArrowLeft'] || touchDir.left) ix -= 1;
+    if (keys['KeyD'] || keys['ArrowRight'] || touchDir.right) ix += 1;
+
+    if (ix !== 0 || iy !== 0) {
+      const len = Math.hypot(ix, iy);
+      ix /= len; iy /= len;
+      player.dirX = ix;
+      player.dirY = iy;
+      player.vx += ix * player.accel;
+      player.vy += iy * player.accel;
+      player.bob += 0.25;
     }
 
-    player.x = Math.max(0, Math.min(canvas.width - player.size, player.x));
-    player.y = Math.max(0, Math.min(canvas.height - player.size, player.y));
+    // Apply Friction & Clamp Speed
+    player.vx *= FRICTION;
+    player.vy *= FRICTION;
+    const pSpeed = Math.hypot(player.vx, player.vy);
+    if (pSpeed > player.maxSpeed + 2) {
+      player.vx = (player.vx / pSpeed) * (player.maxSpeed + 2);
+      player.vy = (player.vy / pSpeed) * (player.maxSpeed + 2);
+    }
+
+    player.x += player.vx;
+    player.y += player.vy;
+
+    // Wall Collisions with Slight Bounce
+    if (player.x < player.radius) { player.x = player.radius; player.vx *= -0.3; }
+    if (player.x > canvas.width - player.radius) { player.x = canvas.width - player.radius; player.vx *= -0.3; }
+    if (player.y < player.radius) { player.y = player.radius; player.vy *= -0.3; }
+    if (player.y > canvas.height - player.radius) { player.y = canvas.height - player.radius; player.vy *= -0.3; }
 
     if (player.attackTimer > 0) {
       player.attackTimer--;
       if (player.attackTimer === 0) player.attacking = false;
     }
+    if (player.attackCooldown > 0) player.attackCooldown--;
     if (player.invincible > 0) player.invincible--;
 
+    // Grow Crops
     for (let p of plots) {
       if (p.stage === 1) {
         p.growth += 0.004;
@@ -320,24 +410,65 @@
       }
     }
 
+    // Spawn Enemies
     spawnTimer++;
-    if (spawnTimer > 150) {
+    if (spawnTimer > 140) {
       spawnEnemy();
       spawnTimer = 0;
     }
 
-    for (let en of enemies) {
+    // Update Enemies (Physics + Separation)
+    for (let i = 0; i < enemies.length; i++) {
+      const en = enemies[i];
+      en.squish += 0.12;
+      if (en.flash > 0) en.flash--;
+
       const dx = player.x - en.x;
       const dy = player.y - en.y;
-      const dist = Math.hypot(dx, dy);
-      if (dist > 0) {
-        en.x += (dx / dist) * en.speed;
-        en.y += (dy / dist) * en.speed;
+      const dist = Math.hypot(dx, dy) || 1;
+
+      en.vx += (dx / dist) * en.accel;
+      en.vy += (dy / dist) * en.accel;
+
+      // Enemy-to-enemy bounce separation
+      for (let j = i + 1; j < enemies.length; j++) {
+        const other = enemies[j];
+        const sdx = other.x - en.x;
+        const sdy = other.y - en.y;
+        const sdist = Math.hypot(sdx, sdy) || 0.01;
+        const minDist = en.radius + other.radius + 2;
+        if (sdist < minDist) {
+          const push = (minDist - sdist) * 0.25;
+          const nx = sdx / sdist;
+          const ny = sdy / sdist;
+          en.vx -= nx * push;
+          en.vy -= ny * push;
+          other.vx += nx * push;
+          other.vy += ny * push;
+        }
       }
 
-      if (dist < 24 && player.invincible === 0) {
+      en.vx *= ENEMY_FRICTION;
+      en.vy *= ENEMY_FRICTION;
+      en.x += en.vx;
+      en.y += en.vy;
+
+      // Player Damage & Knockback Impulse
+      if (dist < player.radius + en.radius && player.invincible === 0) {
         player.hp -= 15;
         player.invincible = 45;
+        addShake(7, 12);
+
+        const nx = dx / dist;
+        const ny = dy / dist;
+        player.vx += nx * 8;
+        player.vy += ny * 8;
+        en.vx -= nx * 6;
+        en.vy -= ny * 6;
+
+        spawnParticles(player.x, player.y, '#3a86ff', 10, 3.5);
+        spawnText(player.x, player.y - 20, '-15', '#ff4d6d');
+
         document.getElementById('hp').textContent = Math.max(0, player.hp);
         if (player.hp <= 0) {
           gameOver = true;
@@ -345,12 +476,40 @@
         }
       }
     }
+
+    // Update Particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const pt = particles[i];
+      pt.x += pt.vx;
+      pt.y += pt.vy;
+      pt.vx *= 0.9;
+      pt.vy *= 0.9;
+      pt.life -= 0.04;
+      if (pt.life <= 0) particles.splice(i, 1);
+    }
+
+    // Update Floating Texts
+    for (let i = floatingTexts.length - 1; i >= 0; i--) {
+      const ft = floatingTexts[i];
+      ft.y += ft.vy;
+      ft.life -= 0.025;
+      if (ft.life <= 0) floatingTexts.splice(i, 1);
+    }
   }
 
   function draw() {
+    ctx.save();
+    if (shakeTime > 0) {
+      const sx = (Math.random() - 0.5) * shakeIntensity * 2;
+      const sy = (Math.random() - 0.5) * shakeIntensity * 2;
+      ctx.translate(sx, sy);
+    }
+
+    // Grass background
     ctx.fillStyle = '#55a630';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
+    // Farm Plots
     for (let p of plots) {
       ctx.fillStyle = '#6f4e37';
       ctx.fillRect(p.x, p.y, p.size, p.size);
@@ -361,39 +520,89 @@
       if (p.stage === 1) {
         ctx.fillStyle = '#aacc00';
         ctx.beginPath();
-        ctx.arc(p.x + p.size/2, p.y + p.size/2, 6 + p.growth * 8, 0, Math.PI * 2);
+        ctx.arc(p.x + p.size / 2, p.y + p.size / 2, 6 + p.growth * 8, 0, Math.PI * 2);
         ctx.fill();
       } else if (p.stage === 2) {
         ctx.fillStyle = '#ffd60a';
         ctx.beginPath();
-        ctx.arc(p.x + p.size/2, p.y + p.size/2, 16, 0, Math.PI * 2);
+        ctx.arc(p.x + p.size / 2, p.y + p.size / 2, 16, 0, Math.PI * 2);
         ctx.fill();
       }
     }
 
+    // Enemies (Squishy 2D Slimes)
     for (let en of enemies) {
-      ctx.fillStyle = '#ff4d6d';
+      const wobbleX = Math.sin(en.squish) * 2;
+      const wobbleY = Math.cos(en.squish) * 1.5;
+
+      // Shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.22)';
       ctx.beginPath();
-      ctx.roundRect(en.x, en.y, en.size, en.size, 8);
+      ctx.ellipse(en.x, en.y + en.radius - 1, en.radius, en.radius * 0.45, 0, 0, Math.PI * 2);
       ctx.fill();
+
+      // Body
+      ctx.fillStyle = en.flash > 0 ? '#ffffff' : '#ff4d6d';
+      ctx.beginPath();
+      ctx.ellipse(en.x, en.y, en.radius + wobbleX, en.radius - wobbleY, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Eyes
       ctx.fillStyle = '#fff';
-      ctx.fillRect(en.x + 5, en.y + 7, 4, 4);
-      ctx.fillRect(en.x + 15, en.y + 7, 4, 4);
+      ctx.fillRect(en.x - 6, en.y - 4, 4, 4);
+      ctx.fillRect(en.x + 2, en.y - 4, 4, 4);
     }
 
-    ctx.fillStyle = player.invincible % 10 > 5 ? '#ffffff' : '#3a86ff';
-    ctx.fillRect(player.x, player.y, player.size, player.size);
-    ctx.fillStyle = '#f4d35e';
-    ctx.fillRect(player.x - 4, player.y - 6, player.size + 8, 10);
+    // Player Shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.25)';
+    ctx.beginPath();
+    ctx.ellipse(player.x, player.y + player.radius + 1, player.radius, player.radius * 0.45, 0, 0, Math.PI * 2);
+    ctx.fill();
 
+    // Player Body
+    const bobOffset = Math.hypot(player.vx, player.vy) > 0.5 ? Math.sin(player.bob) * 2.5 : 0;
+    ctx.fillStyle = player.invincible % 10 > 5 ? '#ffffff' : '#3a86ff';
+    ctx.beginPath();
+    ctx.roundRect(player.x - 14, player.y - 14 + bobOffset, 28, 28, 6);
+    ctx.fill();
+
+    // Straw Hat
+    ctx.fillStyle = '#f4d35e';
+    ctx.fillRect(player.x - 18, player.y - 20 + bobOffset, 36, 9);
+
+    // Sword Arc Swing
     if (player.attacking) {
-      const sx = player.x + player.size/2 + player.dirX * 26;
-      const sy = player.y + player.size/2 + player.dirY * 26;
-      ctx.fillStyle = '#e0fbfc';
+      const angle = Math.atan2(player.dirY, player.dirX);
+      ctx.save();
+      ctx.translate(player.x, player.y);
+      ctx.rotate(angle);
+      ctx.strokeStyle = 'rgba(224, 251, 252, 0.9)';
+      ctx.lineWidth = 10;
       ctx.beginPath();
-      ctx.arc(sx, sy, 22, 0, Math.PI * 2);
+      ctx.arc(10, 0, 34, -0.9, 0.9);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Particles
+    for (let pt of particles) {
+      ctx.globalAlpha = Math.max(0, pt.life);
+      ctx.fillStyle = pt.color;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
       ctx.fill();
     }
+    ctx.globalAlpha = 1;
+
+    // Floating Texts
+    ctx.font = 'bold 16px sans-serif';
+    ctx.textAlign = 'center';
+    for (let ft of floatingTexts) {
+      ctx.globalAlpha = Math.max(0, ft.life);
+      ctx.fillStyle = ft.color;
+      ctx.fillText(ft.text, ft.x, ft.y);
+    }
+    ctx.globalAlpha = 1;
 
     if (gameOver) {
       ctx.fillStyle = 'rgba(0,0,0,0.65)';
@@ -401,8 +610,10 @@
       ctx.fillStyle = '#fff';
       ctx.font = 'bold 40px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('GAME OVER', canvas.width/2, canvas.height/2);
+      ctx.fillText('GAME OVER', canvas.width / 2, canvas.height / 2);
     }
+
+    ctx.restore();
   }
 
   function loop() {
@@ -414,3 +625,5 @@
 </script>
 </body>
 </html>
+
+After you commit the changes, wait about a minute and refresh [https://georgep9292-beep.github.io/Sm/](https://georgep9292-beep.github.io/Sm/) on your iPad to feel the new physics! What would you like to add next—a sword upgrade shop, bigger slime waves, or a dash button?
