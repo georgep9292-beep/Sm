@@ -1,10 +1,9 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Crop & Clash: Pixel RPG</title>
+  <title>Crop & Clash: Open World Pixel RPG</title>
   <style>
     * {
       box-sizing: border-box;
@@ -46,11 +45,11 @@
       pointer-events: none;
     }
     .hud-pill {
-      background: rgba(15, 23, 42, 0.84);
+      background: rgba(15, 23, 42, 0.88);
       border: 2px solid #475569;
       border-radius: 10px;
       padding: 6px 12px;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 700;
       display: flex;
       align-items: center;
@@ -58,8 +57,8 @@
       box-shadow: 0 4px 12px rgba(0,0,0,0.45);
     }
     .hp-track {
-      width: 96px;
-      height: 12px;
+      width: 86px;
+      height: 11px;
       background: #090d16;
       border-radius: 6px;
       overflow: hidden;
@@ -118,7 +117,7 @@
       border: 2px solid rgba(255, 255, 255, 0.35);
       color: #fff;
       font-weight: 800;
-      font-size: 12px;
+      font-size: 11px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -127,33 +126,31 @@
       box-shadow: 0 6px 16px rgba(0,0,0,0.45);
       touch-action: none;
     }
-    .round-btn:active {
-      transform: scale(0.92);
-    }
-    .btn-interact { background: rgba(234, 179, 8, 0.78); }
-    .btn-eat { background: rgba(16, 185, 129, 0.78); }
-    .btn-dash { background: rgba(14, 165, 233, 0.78); }
-    .btn-swing { background: rgba(225, 29, 72, 0.85); font-size: 13px; }
+    .round-btn:active { transform: scale(0.92); }
+    .btn-interact { background: rgba(234, 179, 8, 0.82); }
+    .btn-eat { background: rgba(16, 185, 129, 0.82); }
+    .btn-dash { background: rgba(14, 165, 233, 0.82); }
+    .btn-swing { background: rgba(225, 29, 72, 0.86); font-size: 12px; }
 
-    /* Shop Drawer */
-    #shopModal {
+    /* Shared Modal Style */
+    .modal-box {
       display: none;
       position: fixed;
       top: 50%;
       left: 50%;
       transform: translate(-50%, -50%);
-      width: min(92vw, 540px);
-      max-height: 82vh;
-      background: rgba(15, 23, 42, 0.97);
+      width: min(94vw, 620px);
+      max-height: 88vh;
+      background: rgba(15, 23, 42, 0.98);
       border: 3px solid #eab308;
       border-radius: 14px;
       padding: 14px;
       flex-direction: column;
       z-index: 20;
       overflow-y: auto;
-      box-shadow: 0 20px 50px rgba(0,0,0,0.8);
+      box-shadow: 0 20px 50px rgba(0,0,0,0.85);
     }
-    .shop-header {
+    .modal-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -161,14 +158,14 @@
       padding-bottom: 8px;
       margin-bottom: 10px;
     }
-    .shop-header h2 { margin: 0; font-size: 17px; color: #facc15; }
+    .modal-header h2 { margin: 0; font-size: 17px; color: #facc15; }
     .close-btn {
       background: #ef4444; color: #fff; border: none;
       border-radius: 8px; padding: 6px 12px; font-weight: 700;
     }
-    .shop-tabs { display: flex; gap: 8px; margin-bottom: 10px; }
+    .shop-tabs { display: flex; gap: 6px; margin-bottom: 10px; }
     .shop-tabs button {
-      flex: 1; padding: 8px; border: none; border-radius: 8px;
+      flex: 1; padding: 8px 6px; border: none; border-radius: 8px;
       font-weight: 700; font-size: 12px; background: #334155; color: #cbd5e1;
     }
     .shop-tabs button.active { background: #facc15; color: #0f172a; }
@@ -184,6 +181,71 @@
     }
     .shop-item button.sell-btn { background: #10b981; color: #022c22; }
     .shop-item button:disabled { background: #334155; color: #64748b; }
+
+    /* Anvil Selectors & Canvas */
+    .forge-controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .forge-group {
+      background: #1e293b;
+      border: 1px solid #475569;
+      border-radius: 8px;
+      padding: 7px;
+      font-size: 11px;
+    }
+    .forge-group label {
+      display: block;
+      font-weight: 700;
+      color: #facc15;
+      margin-bottom: 4px;
+    }
+    .forge-group select {
+      width: 100%;
+      padding: 6px;
+      border-radius: 6px;
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid #64748b;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    #anvilCanvas {
+      width: 100%;
+      height: 136px;
+      background: #18151f;
+      border: 2px solid #475569;
+      border-radius: 10px;
+      display: block;
+      margin: 6px 0 8px;
+      image-rendering: pixelated;
+    }
+    .anvil-stats {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      background: #1e293b;
+      padding: 7px 10px;
+      border-radius: 8px;
+    }
+    .anvil-action-btn {
+      width: 100%;
+      padding: 11px;
+      border: none;
+      border-radius: 10px;
+      background: #f97316;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 800;
+    }
+    .anvil-action-btn:disabled {
+      background: #334155;
+      color: #94a3b8;
+    }
 
     #restartBtn {
       display: none;
@@ -211,10 +273,10 @@
       <span id="hpText">100/100</span>
     </div>
     <div class="hud-pill">
-      <span>💰 <span id="gold">0</span>g</span>
+      <span>💰 <span id="gold">40</span>g</span>
       <span>📍 <span id="zoneLabel">Farm</span></span>
-      <span>⚔️<span id="swordLv">1</span> 🛡️<span id="armorLv">0</span></span>
-      <span>🌾Lv.<span id="farmLv">1</span> 👷<span id="workerCount">0</span></span>
+      <span>⚔️<span id="swordPowerHud">1</span> ⛏️<span id="pickPowerHud">1</span> 🛡️<span id="armorPowerHud">0</span></span>
+      <span>🧱 I:<span id="hudIron">0</span> G:<span id="hudGoldOre">0</span> R:<span id="hudRuby">0</span> ★:<span id="hudStar">0</span></span>
     </div>
   </div>
 
@@ -225,66 +287,127 @@
   </div>
 
   <div class="pad-right">
-    <button class="round-btn btn-interact" id="actBtn"><span>🌾</span><span>USE</span></button>
+    <button class="round-btn btn-interact" id="actBtn"><span>🛒</span><span>USE</span></button>
     <button class="round-btn btn-eat" id="foodBtn"><span>🍖</span><span id="foodSub">2</span></button>
     <button class="round-btn btn-dash" id="dashBtn"><span>⚡</span><span>DASH</span></button>
     <button class="round-btn btn-swing" id="swordBtn"><span>⚔️</span><span>HIT</span></button>
   </div>
 
-  <div id="shopModal">
-    <div class="shop-header">
-      <h2>🏪 Shop & Farm</h2>
+  <!-- Interactive Shop Modal -->
+  <div class="modal-box" id="shopModal">
+    <div class="modal-header">
+      <h2>🏪 Interactive Shop</h2>
       <button class="close-btn" id="closeShopBtn">Close</button>
     </div>
     <div class="shop-tabs">
-      <button id="tabGear" class="active">Sell & Gear</button>
-      <button id="tabFarm">Farm, Animals & Workers</button>
+      <button id="tabSeeds" class="active">Buy Seeds</button>
+      <button id="tabSell">Sell Food & Ores</button>
+      <button id="tabFarm">Farm & Crew</button>
     </div>
 
-    <div class="shop-grid" id="panelGear">
+    <div class="shop-grid" id="panelSeeds">
       <div class="shop-item">
-        <div><b>Sell Crops</b> (<span id="sCrops">0</span>)<br><small>18g each</small></div>
-        <button class="sell-btn" id="sellCropsBtn">Sell All</button>
+        <div><b>Turnip Seeds</b> (Have: <span id="invTurnipSeed">2</span>)<br><small>Cost: 10g • Grows Turnip (22g)</small></div>
+        <button id="buyTurnipSeed">Buy Seed (10g)</button>
       </div>
       <div class="shop-item">
-        <div><b>Sell Ores</b> (<span id="sOres">0</span>)<br><small>Coal 12 / Iron 28 / Gold 50 / Ruby 110g</small></div>
-        <button class="sell-btn" id="sellOresBtn">Sell All</button>
+        <div><b>Sunberry Seeds</b> (Have: <span id="invBerrySeed">0</span>)<br><small>Cost: 24g • Grows Sunberry (52g)</small></div>
+        <button id="buyBerrySeed">Buy Seed (24g)</button>
       </div>
       <div class="shop-item">
-        <div><b>Buy Steak</b> (<span id="sFood">2</span>)<br><small>Heals +50 HP</small></div>
-        <button id="buyFoodBtn">Buy (20g)</button>
+        <div><b>Starfruit Seeds</b> (Have: <span id="invStarSeed">0</span>)<br><small>Cost: 45g • Grows Starfruit (95g or Anvil)</small></div>
+        <button id="buyStarSeed">Buy Seed (45g)</button>
       </div>
       <div class="shop-item">
-        <div><b>Upgrade Sword</b> (Lv.<span id="sSword">1</span>)<br><small>+DMG & Pickaxe Power</small></div>
-        <button id="buySwordBtn">Upgrade (50g)</button>
+        <div><b>Steak Meal</b> (Have: <span id="invSteak">2</span>)<br><small>Cost: 20g • Heals +50 HP</small></div>
+        <button id="buySteak">Buy Steak (20g)</button>
+      </div>
+    </div>
+
+    <div class="shop-grid" id="panelSell" style="display:none;">
+      <div class="shop-item">
+        <div><b>Turnips</b> (Have: <span id="invTurnip">0</span>)<br><small>Sell value: 22g each</small></div>
+        <button class="sell-btn" id="sellTurnipBtn">Sell All</button>
+      </div>
+      <div class="shop-item">
+        <div><b>Sunberries</b> (Have: <span id="invBerry">0</span>)<br><small>Sell value: 52g each</small></div>
+        <button class="sell-btn" id="sellBerryBtn">Sell All</button>
+      </div>
+      <div class="shop-item">
+        <div><b>Starfruits</b> (Have: <span id="invStar">0</span>)<br><small>Sell value: 95g each (or use at Anvil)</small></div>
+        <button class="sell-btn" id="sellStarBtn">Sell All</button>
+      </div>
+      <div class="shop-item">
+        <div><b>Eggs & Milk</b> (<span id="invDairy">0</span>)<br><small>Egg 12g • Milk 26g</small></div>
+        <button class="sell-btn" id="sellDairyBtn">Sell All</button>
       </div>
       <div class="shop-item" style="grid-column: span 2;">
-        <div><b>Upgrade Armor</b> (Lv.<span id="sArmor">0</span>)<br><small>+25 Max HP & Less Slime Damage</small></div>
-        <button id="buyArmorBtn">Upgrade (60g)</button>
+        <div><b>Cave Ores</b> (<span id="invOresTotal">0</span>)<br><small>Coal 12g / Iron 28g / Gold 50g / Ruby 110g</small></div>
+        <button class="sell-btn" id="sellOresBtn">Sell All Ores</button>
       </div>
     </div>
 
     <div class="shop-grid" id="panelFarm" style="display:none;">
       <div class="shop-item">
-        <div><b>Upgrade Farm</b> (Lv.<span id="sFarmLv">1</span>/3)<br><small>+Plots & Faster Growth</small></div>
+        <div><b>Expand Farm</b> (Lv.<span id="sFarmLv">1</span>/3)<br><small>More plots & faster growth</small></div>
         <button id="buyFarmBtn">Upgrade (90g)</button>
       </div>
       <div class="shop-item">
-        <div><b>Buy Chicken</b> (<span id="sChickens">0</span>)<br><small>Auto-lays eggs (+8g)</small></div>
-        <button id="buyChickenBtn">Buy (45g)</button>
-      </div>
-      <div class="shop-item">
-        <div><b>Buy Cow</b> (<span id="sCows">0</span>)<br><small>Auto-milk (+22g)</small></div>
-        <button id="buyCowBtn">Buy (110g)</button>
-      </div>
-      <div class="shop-item">
-        <div><b>Hire Worker</b> (<span id="sWorkers">0</span>)<br><small>Auto-plants & harvests</small></div>
+        <div><b>Hire Worker</b> (<span id="sWorkers">0</span>)<br><small>Auto-plants seeds & harvests</small></div>
         <button id="buyWorkerBtn">Hire (80g)</button>
       </div>
-      <div class="shop-item" style="grid-column: span 2;">
-        <div><b>Upgrade Workers</b> (Lv.<span id="sWorkerLv">1</span>)<br><small>Workers walk & farm faster</small></div>
-        <button id="buyWorkerLvBtn">Upgrade (100g)</button>
+      <div class="shop-item">
+        <div><b>Buy Chicken</b> (<span id="sChickens">0</span>) / <b>Cow</b> (<span id="sCows">0</span>)<br><small>Produce food to sell</small></div>
+        <div style="display:flex; gap:6px; margin-top:6px;">
+          <button id="buyChickenBtn" style="flex:1; margin-top:0;">Chicken (45g)</button>
+          <button id="buyCowBtn" style="flex:1; margin-top:0;">Cow (110g)</button>
+        </div>
       </div>
+      <div class="shop-item">
+        <div><b>Current Gear Power</b><br><small>⚔️ Sword Pwr <span id="sSwordPwr">1</span> • ⛏️ Pick Pwr <span id="sPickPwr">1</span> • 🛡️ Armor Pwr <span id="sArmorPwr">0</span></small></div>
+        <small style="color:#facc15; margin-top:6px;">Higher anvil quality = bigger power jump!</small>
+      </div>
+    </div>
+  </div>
+
+  <!-- Blacksmith's Anvil Mini-Game Modal -->
+  <div class="modal-box" id="anvilModal">
+    <div class="modal-header">
+      <h2>🔨 Blacksmith's Anvil</h2>
+      <button class="close-btn" id="closeAnvilBtn">Close</button>
+    </div>
+
+    <div class="forge-controls">
+      <div class="forge-group">
+        <label for="forgeGearSelect">1. Choose Gear</label>
+        <select id="forgeGearSelect">
+          <option value="sword">⚔️ Sword (Pwr 1)</option>
+          <option value="pickaxe">⛏️ Pickaxe (Pwr 1)</option>
+          <option value="armor">🛡️ Armor (Pwr 0)</option>
+        </select>
+      </div>
+      <div class="forge-group">
+        <label for="forgeMatSelect">2. Choose Material + 20g</label>
+        <select id="forgeMatSelect">
+          <option value="iron">Iron Ore (Have: 0)</option>
+          <option value="goldOre">Gold Ore (Have: 0)</option>
+          <option value="ruby">Ruby (Have: 0)</option>
+          <option value="star">Starfruit (Have: 0)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="anvil-stats">
+      <span id="anvilStepBadge">READY TO FORGE</span>
+      <span id="anvilRankPreview">RANK: --</span>
+      <span id="anvilQuality">QUALITY: +0</span>
+    </div>
+
+    <canvas id="anvilCanvas" width="540" height="136"></canvas>
+
+    <button class="anvil-action-btn" id="anvilPrimaryBtn">START FORGE (20g + 1 Material)</button>
+    <div id="anvilResultMsg" style="text-align:center; font-size:12px; color:#cbd5e1; margin-top:6px; min-height:18px;">
+      Masterwork (55+) = +3 Lv & Bonus Power • Superior (38+) = +2 Lv & Bonus Power
     </div>
   </div>
 
@@ -294,12 +417,19 @@
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
   const shopModal = document.getElementById('shopModal');
+  const anvilModal = document.getElementById('anvilModal');
+  const anvilCanvas = document.getElementById('anvilCanvas');
+  const actx = anvilCanvas.getContext('2d');
   const restartBtn = document.getElementById('restartBtn');
 
-  // Logical pixel-art virtual resolution scaled to full screen
   const VIEW_W = 640;
   const VIEW_H = 384;
+  const WORLD_W = 1200;
+  const WORLD_H = 900;
   const TILE = 32;
+  const FOG_CELL = 48;
+  const FOG_COLS = Math.ceil(WORLD_W / FOG_CELL);
+  const FOG_ROWS = Math.ceil(WORLD_H / FOG_CELL);
 
   function resizeCanvas() {
     canvas.width = VIEW_W;
@@ -308,7 +438,6 @@
   resizeCanvas();
   window.addEventListener('resize', resizeCanvas);
 
-  // Sound Effects
   let audioCtx = null;
   function beep(freq, dur = 0.08, type = 'square', vol = 0.04) {
     try {
@@ -326,39 +455,70 @@
     } catch (e) {}
   }
 
-  // Game State
   let zone = 'farm';
   let caveFloor = 1;
-  let gold = 0;
+  let gold = 40;
   let gameOver = false;
   let shopOpen = false;
+  let anvilOpen = false;
   let shakeTime = 0, shakeIntensity = 0;
 
-  let inv = { crops: 0, coal: 0, iron: 0, goldOre: 0, ruby: 0, food: 2 };
+  let inv = {
+    turnipSeed: 2, berrySeed: 0, starSeed: 0,
+    turnip: 0, berry: 0, star: 0,
+    eggs: 0, milk: 0, steak: 2,
+    coal: 0, iron: 0, goldOre: 0, ruby: 0
+  };
+
   let farmLv = 1;
   let workerLv = 1;
   let animals = [];
   let workers = [];
 
   const player = {
-    x: 320, y: 230, radius: 12,
-    vx: 0, vy: 0, accel: 1.05,
+    x: 560, y: 460, radius: 12,
+    vx: 0, vy: 0, accel: 1.1,
     hp: 100, maxHp: 100,
-    swordLv: 1, armorLv: 0,
+    swordLv: 1, swordBonusPwr: 0,
+    pickLv: 1, pickBonusPwr: 0,
+    armorLv: 0, armorBonusPwr: 0,
     dirX: 1, dirY: 0,
     attacking: false, attackTimer: 0, attackCooldown: 0,
     dashTimer: 0, dashCooldown: 0,
     invincible: 0, bob: 0
   };
 
-  // 12 Plots arranged cleanly in two rows
+  function getSwordPower() { return player.swordLv + player.swordBonusPwr; }
+  function getPickPower() { return player.pickLv + player.pickBonusPwr; }
+  function getArmorPower() { return player.armorLv + player.armorBonusPwr; }
+
+  const cam = { x: 0, y: 0 };
+
+  let farmFog = Array.from({ length: FOG_ROWS }, () => Array(FOG_COLS).fill(false));
+  let caveFog = Array.from({ length: FOG_ROWS }, () => Array(FOG_COLS).fill(false));
+
+  const shopStall = { x: 760, y: 340, w: 84, h: 56 };
+  const anvilStation = { x: 870, y: 356, w: 40, h: 36 };
+  const cavePortal = { x: 568, y: 120, w: 64, h: 40 };
+  const caveExitPortal = { x: 568, y: 780, w: 64, h: 40 };
+  const caveDownStairs = { x: 572, y: 90, w: 56, h: 40 };
+
+  const wildNodes = [
+    { x: 180, y: 170, type: 'berry', cooldown: 0 },
+    { x: 990, y: 180, type: 'berry', cooldown: 0 },
+    { x: 210, y: 730, type: 'turnip', cooldown: 0 },
+    { x: 980, y: 720, type: 'star', cooldown: 0 },
+    { x: 1080, y: 460, type: 'chest', opened: false }
+  ];
+
   const plots = [];
   for (let r = 0; r < 2; r++) {
     for (let c = 0; c < 6; c++) {
       plots.push({
-        x: 112 + c * 44,
-        y: 196 + r * 46,
-        size: 36,
+        x: 380 + c * 42,
+        y: 440 + r * 44,
+        size: 34,
+        cropType: 'turnip',
         stage: 0,
         growth: 0,
         unlockLv: c < 4 ? 1 : (c === 4 ? 2 : 3)
@@ -366,10 +526,22 @@
     }
   }
 
-  const shopStall = { x: 472, y: 84, w: 76, h: 52 };
-  const cavePortal = { x: 288, y: 20, w: 64, h: 36 };
-  const caveExitPortal = { x: 288, y: 328, w: 64, h: 36 };
-  const caveDownStairs = { x: 292, y: 24, w: 56, h: 36 };
+  const forge = {
+    phase: 'idle',
+    gear: 'sword',
+    mat: 'iron',
+    quality: 0,
+    heat: 0.25,
+    heatTimer: 0,
+    strikesLeft: 3,
+    cursorPos: 0.5,
+    cursorDir: 1,
+    quenchX: 390,
+    quenchY: 74,
+    quenchVx: 0,
+    quenchVy: 0,
+    quenchFlying: false
+  };
 
   let rocks = [];
   let enemies = [];
@@ -377,11 +549,21 @@
   let floatingTexts = [];
   let spawnTimer = 0;
 
+  function revealFog(grid, x, y, radiusCells = 2) {
+    const col = Math.floor(x / FOG_CELL);
+    const row = Math.floor(y / FOG_CELL);
+    for (let r = row - radiusCells; r <= row + radiusCells; r++) {
+      for (let c = col - radiusCells; c <= col + radiusCells; c++) {
+        if (r >= 0 && r < FOG_ROWS && c >= 0 && c < FOG_COLS) grid[r][c] = true;
+      }
+    }
+  }
+
   function spawnAnimal(type) {
     animals.push({
       type,
-      x: 130 + Math.random() * 360,
-      y: 105 + Math.random() * 68,
+      x: 420 + Math.random() * 340,
+      y: 260 + Math.random() * 140,
       vx: (Math.random() - 0.5) * 1.1,
       vy: (Math.random() - 0.5) * 1.1,
       timer: type === 'chicken' ? 360 : 480
@@ -389,22 +571,19 @@
   }
 
   function spawnWorker() {
-    workers.push({
-      x: 120 + Math.random() * 140,
-      y: 190 + Math.random() * 80,
-      cooldown: 0
-    });
+    workers.push({ x: 420 + Math.random() * 180, y: 430 + Math.random() * 90, cooldown: 0 });
   }
 
   function saveGame() {
     try {
-      localStorage.setItem('cropClashPixelSave', JSON.stringify({
+      localStorage.setItem('cropClashOpenWorldV4', JSON.stringify({
         gold, inv, farmLv, workerLv,
         chickens: animals.filter(a => a.type === 'chicken').length,
         cows: animals.filter(a => a.type === 'cow').length,
         workerCount: workers.length,
-        swordLv: player.swordLv,
-        armorLv: player.armorLv,
+        swordLv: player.swordLv, swordBonusPwr: player.swordBonusPwr,
+        pickLv: player.pickLv, pickBonusPwr: player.pickBonusPwr,
+        armorLv: player.armorLv, armorBonusPwr: player.armorBonusPwr,
         maxHp: player.maxHp
       }));
     } catch (e) {}
@@ -412,15 +591,19 @@
 
   function loadGame() {
     try {
-      const raw = localStorage.getItem('cropClashPixelSave');
+      const raw = localStorage.getItem('cropClashOpenWorldV4');
       if (!raw) return;
       const d = JSON.parse(raw);
-      gold = d.gold || 0;
+      if (typeof d.gold === 'number') gold = d.gold;
       if (d.inv) inv = { ...inv, ...d.inv };
       farmLv = d.farmLv || 1;
       workerLv = d.workerLv || 1;
       player.swordLv = d.swordLv || 1;
+      player.swordBonusPwr = d.swordBonusPwr || 0;
+      player.pickLv = d.pickLv || 1;
+      player.pickBonusPwr = d.pickBonusPwr || 0;
       player.armorLv = d.armorLv || 0;
+      player.armorBonusPwr = d.armorBonusPwr || 0;
       player.maxHp = d.maxHp || 100;
       player.hp = player.maxHp;
       animals = [];
@@ -443,133 +626,348 @@
     floatingTexts.push({ x, y, text, color, vy: -1.1, life: 1 });
   }
 
+  function getForgeRankInfo(q) {
+    if (q >= 55) return { rank: 'MASTERWORK', lvGain: 3, extraPwr: 2, hpBonus: 35, color: '#facc15' };
+    if (q >= 38) return { rank: 'SUPERIOR', lvGain: 2, extraPwr: 1, hpBonus: 25, color: '#38bdf8' };
+    if (q >= 22) return { rank: 'FINE', lvGain: 1, extraPwr: 1, hpBonus: 20, color: '#4ade80' };
+    return { rank: 'ROUGH', lvGain: 1, extraPwr: 0, hpBonus: 15, color: '#cbd5e1' };
+  }
+
+  function syncAnvilSelectors() {
+    const gearSel = document.getElementById('forgeGearSelect');
+    const prevGear = gearSel.value;
+    gearSel.innerHTML = `
+      <option value="sword">⚔️ Sword (Pwr ${getSwordPower()})</option>
+      <option value="pickaxe">⛏️ Pickaxe (Pwr ${getPickPower()})</option>
+      <option value="armor">🛡️ Armor (Pwr ${getArmorPower()})</option>
+    `;
+    gearSel.value = ['sword', 'pickaxe', 'armor'].includes(prevGear) ? prevGear : 'sword';
+
+    const matSel = document.getElementById('forgeMatSelect');
+    const prevMat = matSel.value;
+    matSel.innerHTML = `
+      <option value="iron">Iron Ore (Have: ${inv.iron})</option>
+      <option value="goldOre">Gold Ore (Have: ${inv.goldOre})</option>
+      <option value="ruby">Ruby (Have: ${inv.ruby})</option>
+      <option value="star">Starfruit (Have: ${inv.star})</option>
+    `;
+    matSel.value = ['iron', 'goldOre', 'ruby', 'star'].includes(prevMat) ? prevMat : 'iron';
+  }
+
   function updateHUD() {
     const pct = Math.max(0, Math.min(100, (player.hp / player.maxHp) * 100));
     document.getElementById('hpFill').style.width = `${pct}%`;
     document.getElementById('hpText').textContent = `${Math.max(0, Math.ceil(player.hp))}/${player.maxHp}`;
     document.getElementById('gold').textContent = gold;
-    document.getElementById('swordLv').textContent = player.swordLv;
-    document.getElementById('armorLv').textContent = player.armorLv;
-    document.getElementById('farmLv').textContent = farmLv;
-    document.getElementById('workerCount').textContent = workers.length;
     document.getElementById('zoneLabel').textContent = zone === 'farm' ? 'Farm' : (caveFloor % 5 === 0 ? `BOSS F${caveFloor}` : `Cave F${caveFloor}`);
-    document.getElementById('foodSub').textContent = inv.food;
+    document.getElementById('swordPowerHud').textContent = getSwordPower();
+    document.getElementById('pickPowerHud').textContent = getPickPower();
+    document.getElementById('armorPowerHud').textContent = getArmorPower();
+    document.getElementById('hudIron').textContent = inv.iron;
+    document.getElementById('hudGoldOre').textContent = inv.goldOre;
+    document.getElementById('hudRuby').textContent = inv.ruby;
+    document.getElementById('hudStar').textContent = inv.star;
+    document.getElementById('foodSub').textContent = inv.steak;
 
-    const totalOres = inv.coal + inv.iron + inv.goldOre + inv.ruby;
-    document.getElementById('sCrops').textContent = inv.crops;
-    document.getElementById('sOres').textContent = totalOres;
-    document.getElementById('sFood').textContent = inv.food;
-    document.getElementById('sSword').textContent = player.swordLv;
-    document.getElementById('sArmor').textContent = player.armorLv;
+    document.getElementById('invTurnipSeed').textContent = inv.turnipSeed;
+    document.getElementById('invBerrySeed').textContent = inv.berrySeed;
+    document.getElementById('invStarSeed').textContent = inv.starSeed;
+    document.getElementById('invSteak').textContent = inv.steak;
+    document.getElementById('buyTurnipSeed').disabled = gold < 10;
+    document.getElementById('buyBerrySeed').disabled = gold < 24;
+    document.getElementById('buyStarSeed').disabled = gold < 45;
+    document.getElementById('buySteak').disabled = gold < 20;
+
+    const dairyTotal = inv.eggs + inv.milk;
+    const oresTotal = inv.coal + inv.iron + inv.goldOre + inv.ruby;
+    document.getElementById('invTurnip').textContent = inv.turnip;
+    document.getElementById('invBerry').textContent = inv.berry;
+    document.getElementById('invStar').textContent = inv.star;
+    document.getElementById('invDairy').textContent = dairyTotal;
+    document.getElementById('invOresTotal').textContent = oresTotal;
+    document.getElementById('sellTurnipBtn').disabled = inv.turnip === 0;
+    document.getElementById('sellBerryBtn').disabled = inv.berry === 0;
+    document.getElementById('sellStarBtn').disabled = inv.star === 0;
+    document.getElementById('sellDairyBtn').disabled = dairyTotal === 0;
+    document.getElementById('sellOresBtn').disabled = oresTotal === 0;
 
     const chickens = animals.filter(a => a.type === 'chicken').length;
     const cows = animals.filter(a => a.type === 'cow').length;
-    document.getElementById('sFarmLv').textContent = farmLv;
-    document.getElementById('sChickens').textContent = chickens;
-    document.getElementById('sCows').textContent = cows;
-    document.getElementById('sWorkers').textContent = workers.length;
-    document.getElementById('sWorkerLv').textContent = workerLv;
-
-    const swordCost = player.swordLv * 50;
-    const armorCost = (player.armorLv + 1) * 60;
     const farmCost = farmLv === 1 ? 90 : (farmLv === 2 ? 180 : 0);
+    const workerCost = 80 + workers.length * 45;
     const chickenCost = 45 + chickens * 15;
     const cowCost = 110 + cows * 30;
-    const workerCost = 80 + workers.length * 45;
-    const workerLvCost = workerLv * 100;
 
-    document.getElementById('buySwordBtn').textContent = `Upgrade (${swordCost}g)`;
-    document.getElementById('buySwordBtn').disabled = gold < swordCost;
-    document.getElementById('buyArmorBtn').textContent = `Upgrade (${armorCost}g)`;
-    document.getElementById('buyArmorBtn').disabled = gold < armorCost;
-    document.getElementById('buyFoodBtn').disabled = gold < 20;
-    document.getElementById('sellCropsBtn').disabled = inv.crops === 0;
-    document.getElementById('sellOresBtn').disabled = totalOres === 0;
+    document.getElementById('sFarmLv').textContent = farmLv;
+    document.getElementById('sWorkers').textContent = workers.length;
+    document.getElementById('sChickens').textContent = chickens;
+    document.getElementById('sCows').textContent = cows;
+    document.getElementById('sSwordPwr').textContent = getSwordPower();
+    document.getElementById('sPickPwr').textContent = getPickPower();
+    document.getElementById('sArmorPwr').textContent = getArmorPower();
 
     document.getElementById('buyFarmBtn').textContent = farmLv >= 3 ? 'MAXED' : `Upgrade (${farmCost}g)`;
     document.getElementById('buyFarmBtn').disabled = farmLv >= 3 || gold < farmCost;
-    document.getElementById('buyChickenBtn').textContent = `Buy (${chickenCost}g)`;
-    document.getElementById('buyChickenBtn').disabled = gold < chickenCost;
-    document.getElementById('buyCowBtn').textContent = `Buy (${cowCost}g)`;
-    document.getElementById('buyCowBtn').disabled = gold < cowCost;
     document.getElementById('buyWorkerBtn').textContent = `Hire (${workerCost}g)`;
     document.getElementById('buyWorkerBtn').disabled = gold < workerCost;
-    document.getElementById('buyWorkerLvBtn').textContent = `Upgrade (${workerLvCost}g)`;
-    document.getElementById('buyWorkerLvBtn').disabled = workers.length === 0 || gold < workerLvCost;
+    document.getElementById('buyChickenBtn').textContent = `Chicken (${chickenCost}g)`;
+    document.getElementById('buyChickenBtn').disabled = gold < chickenCost;
+    document.getElementById('buyCowBtn').textContent = `Cow (${cowCost}g)`;
+    document.getElementById('buyCowBtn').disabled = gold < cowCost;
+
+    syncAnvilSelectors();
+    const chosenMat = document.getElementById('forgeMatSelect').value;
+    const pBtn = document.getElementById('anvilPrimaryBtn');
+    const rankInfo = getForgeRankInfo(forge.quality);
+    document.getElementById('anvilQuality').textContent = `QUALITY: +${forge.quality}`;
+    const rankEl = document.getElementById('anvilRankPreview');
+    rankEl.textContent = forge.phase === 'idle' ? 'RANK: --' : `RANK: ${rankInfo.rank}`;
+    rankEl.style.color = forge.phase === 'idle' ? '#cbd5e1' : rankInfo.color;
+
+    if (forge.phase === 'idle' || forge.phase === 'done') {
+      document.getElementById('anvilStepBadge').textContent = 'ANVIL READY';
+      pBtn.textContent = 'START FORGE (20g + 1 Mat)';
+      pBtn.disabled = gold < 20 || (inv[chosenMat] || 0) < 1;
+    } else if (forge.phase === 'heat') {
+      document.getElementById('anvilStepBadge').textContent = `STEP 1/3 • HEAT (${forge.heatTimer.toFixed(1)}s)`;
+      pBtn.textContent = 'PUMP BELLOWS!';
+      pBtn.disabled = false;
+    } else if (forge.phase === 'hammer') {
+      document.getElementById('anvilStepBadge').textContent = `STEP 2/3 • STRIKE (${forge.strikesLeft} left)`;
+      pBtn.textContent = 'HAMMER STRIKE!';
+      pBtn.disabled = false;
+    } else if (forge.phase === 'quench') {
+      document.getElementById('anvilStepBadge').textContent = 'STEP 3/3 • QUENCH';
+      pBtn.textContent = 'LAUNCH QUENCH!';
+      pBtn.disabled = forge.quenchFlying;
+    }
   }
 
-  // Shop Tabs & Buttons
-  document.getElementById('tabGear').onclick = () => {
-    document.getElementById('tabGear').classList.add('active');
-    document.getElementById('tabFarm').classList.remove('active');
-    document.getElementById('panelGear').style.display = 'grid';
-    document.getElementById('panelFarm').style.display = 'none';
-  };
-  document.getElementById('tabFarm').onclick = () => {
-    document.getElementById('tabFarm').classList.add('active');
-    document.getElementById('tabGear').classList.remove('active');
-    document.getElementById('panelFarm').style.display = 'grid';
-    document.getElementById('panelGear').style.display = 'none';
-  };
+  document.getElementById('forgeMatSelect').onchange = updateHUD;
+
+  function setShopTab(tab) {
+    ['Seeds', 'Sell', 'Farm'].forEach(t => {
+      document.getElementById('tab' + t).classList.toggle('active', t === tab);
+      document.getElementById('panel' + t).style.display = (t === tab) ? 'grid' : 'none';
+    });
+  }
+  document.getElementById('tabSeeds').onclick = () => setShopTab('Seeds');
+  document.getElementById('tabSell').onclick = () => setShopTab('Sell');
+  document.getElementById('tabFarm').onclick = () => setShopTab('Farm');
 
   function openShop() { shopOpen = true; shopModal.style.display = 'flex'; updateHUD(); beep(440, 0.06, 'sine'); }
   function closeShop() { shopOpen = false; shopModal.style.display = 'none'; }
   document.getElementById('closeShopBtn').onclick = closeShop;
 
-  document.getElementById('sellCropsBtn').onclick = () => {
-    const e = inv.crops * 18;
-    if (e > 0) { gold += e; inv.crops = 0; beep(620, 0.1, 'triangle'); saveGame(); updateHUD(); }
+  function openAnvil() {
+    anvilOpen = true;
+    anvilModal.style.display = 'flex';
+    if (forge.phase === 'done') forge.phase = 'idle';
+    updateHUD();
+    beep(390, 0.07, 'triangle');
+  }
+  function closeAnvil() {
+    anvilOpen = false;
+    anvilModal.style.display = 'none';
+    if (forge.phase !== 'idle' && forge.phase !== 'done') forge.phase = 'idle';
+  }
+  document.getElementById('closeAnvilBtn').onclick = closeAnvil;
+
+  const matBonusMap = { iron: 8, star: 14, goldOre: 20, ruby: 28 };
+  document.getElementById('anvilPrimaryBtn').onclick = () => {
+    if (forge.phase === 'idle' || forge.phase === 'done') {
+      forge.gear = document.getElementById('forgeGearSelect').value;
+      forge.mat = document.getElementById('forgeMatSelect').value;
+      if (gold < 20 || (inv[forge.mat] || 0) < 1) return;
+      gold -= 20;
+      inv[forge.mat] -= 1;
+      forge.phase = 'heat';
+      forge.quality = matBonusMap[forge.mat] || 8;
+      forge.heat = 0.22;
+      forge.heatTimer = 4.0;
+      document.getElementById('anvilResultMsg').textContent = `Forging ${forge.gear.toUpperCase()} — pump bellows toward center!`;
+      beep(500, 0.08, 'triangle');
+      updateHUD();
+    } else if (forge.phase === 'heat') {
+      forge.heat = Math.min(1.05, forge.heat + 0.14);
+      beep(320 + forge.heat * 300, 0.04, 'sine', 0.03);
+      if (forge.heat >= 1.0) {
+        forge.phase = 'hammer';
+        forge.strikesLeft = 3;
+        forge.cursorPos = 0.1;
+        forge.cursorDir = 1;
+        document.getElementById('anvilResultMsg').textContent = 'Overheated! Moving to Hammer Strikes...';
+      }
+    } else if (forge.phase === 'hammer') {
+      const distFromCenter = Math.abs(forge.cursorPos - 0.5);
+      let pts = 2;
+      if (distFromCenter < 0.06) { pts = 16; beep(880, 0.09, 'square'); }
+      else if (distFromCenter < 0.16) { pts = 11; beep(660, 0.08, 'square'); }
+      else if (distFromCenter < 0.28) { pts = 6; beep(520, 0.07, 'triangle'); }
+      else { beep(220, 0.07, 'sawtooth'); }
+      forge.quality += pts;
+      forge.strikesLeft -= 1;
+      if (forge.strikesLeft <= 0) {
+        forge.phase = 'quench';
+        forge.quenchX = 390;
+        forge.quenchY = 72;
+        forge.quenchVx = 0;
+        forge.quenchVy = 0;
+        forge.quenchFlying = false;
+        document.getElementById('anvilResultMsg').textContent = 'Strikes complete! Tap Launch Quench!';
+      }
+      updateHUD();
+    } else if (forge.phase === 'quench' && !forge.quenchFlying) {
+      forge.quenchFlying = true;
+      forge.quenchVx = -5.4;
+      forge.quenchVy = -4.2;
+      beep(420, 0.08, 'triangle');
+      updateHUD();
+    }
   };
-  document.getElementById('sellOresBtn').onclick = () => {
-    const e = inv.coal * 12 + inv.iron * 28 + inv.goldOre * 50 + inv.ruby * 110;
-    if (e > 0) { gold += e; inv.coal = inv.iron = inv.goldOre = inv.ruby = 0; beep(680, 0.12, 'triangle'); saveGame(); updateHUD(); }
-  };
-  document.getElementById('buyFoodBtn').onclick = () => {
-    if (gold >= 20) { gold -= 20; inv.food += 1; beep(520, 0.08, 'sine'); saveGame(); updateHUD(); }
-  };
-  document.getElementById('buySwordBtn').onclick = () => {
-    const c = player.swordLv * 50;
-    if (gold >= c) { gold -= c; player.swordLv += 1; beep(740, 0.12, 'square'); saveGame(); updateHUD(); }
-  };
-  document.getElementById('buyArmorBtn').onclick = () => {
-    const c = (player.armorLv + 1) * 60;
-    if (gold >= c) { gold -= c; player.armorLv += 1; player.maxHp += 25; player.hp = player.maxHp; beep(780, 0.12, 'square'); saveGame(); updateHUD(); }
-  };
-  document.getElementById('buyFarmBtn').onclick = () => {
-    const c = farmLv === 1 ? 90 : 180;
-    if (farmLv < 3 && gold >= c) { gold -= c; farmLv += 1; beep(660, 0.14, 'triangle'); saveGame(); updateHUD(); }
-  };
-  document.getElementById('buyChickenBtn').onclick = () => {
-    const c = 45 + animals.filter(a => a.type === 'chicken').length * 15;
-    if (gold >= c) { gold -= c; spawnAnimal('chicken'); beep(590, 0.09, 'sine'); saveGame(); updateHUD(); }
-  };
-  document.getElementById('buyCowBtn').onclick = () => {
-    const c = 110 + animals.filter(a => a.type === 'cow').length * 30;
-    if (gold >= c) { gold -= c; spawnAnimal('cow'); beep(400, 0.12, 'sine'); saveGame(); updateHUD(); }
-  };
-  document.getElementById('buyWorkerBtn').onclick = () => {
-    const c = 80 + workers.length * 45;
-    if (gold >= c) { gold -= c; spawnWorker(); beep(700, 0.12, 'triangle'); saveGame(); updateHUD(); }
-  };
-  document.getElementById('buyWorkerLvBtn').onclick = () => {
-    const c = workerLv * 100;
-    if (workers.length > 0 && gold >= c) { gold -= c; workerLv += 1; beep(820, 0.14, 'square'); saveGame(); updateHUD(); }
-  };
+
+  function finishForge() {
+    forge.phase = 'done';
+    forge.quenchFlying = false;
+    const info = getForgeRankInfo(forge.quality);
+
+    if (forge.gear === 'sword') {
+      player.swordLv += info.lvGain;
+      player.swordBonusPwr += info.extraPwr;
+    } else if (forge.gear === 'pickaxe') {
+      player.pickLv += info.lvGain;
+      player.pickBonusPwr += info.extraPwr;
+    } else if (forge.gear === 'armor') {
+      player.armorLv += info.lvGain;
+      player.armorBonusPwr += info.extraPwr;
+      player.maxHp += info.hpBonus;
+      player.hp = player.maxHp;
+    }
+
+    const totalPwr = forge.gear === 'sword' ? getSwordPower() : (forge.gear === 'pickaxe' ? getPickPower() : getArmorPower());
+    document.getElementById('anvilResultMsg').textContent =
+      `${info.rank} (Quality +${forge.quality})! ${forge.gear.toUpperCase()} is now Power ${totalPwr}!`;
+    beep(880, 0.16, 'square');
+    saveGame();
+    updateHUD();
+  }
+
+  function updateAnvilMiniGame(dt) {
+    if (!anvilOpen) return;
+    if (forge.phase === 'heat') {
+      forge.heatTimer -= dt;
+      forge.heat = Math.max(0, forge.heat - dt * 0.16);
+      if (forge.heatTimer <= 0) {
+        const diff = Math.abs(forge.heat - 0.52);
+        const bonus = diff < 0.1 ? 20 : (diff < 0.22 ? 13 : 5);
+        forge.quality += bonus;
+        forge.phase = 'hammer';
+        forge.strikesLeft = 3;
+        forge.cursorPos = 0.1;
+        forge.cursorDir = 1;
+        document.getElementById('anvilResultMsg').textContent = `Heat locked (+${bonus} pts)! Strike 3 times near center!`;
+        updateHUD();
+      } else {
+        document.getElementById('anvilStepBadge').textContent = `STEP 1/3 • HEAT (${forge.heatTimer.toFixed(1)}s)`;
+        document.getElementById('anvilQuality').textContent = `QUALITY: +${forge.quality}`;
+        const rInfo = getForgeRankInfo(forge.quality);
+        const rEl = document.getElementById('anvilRankPreview');
+        rEl.textContent = `RANK: ${rInfo.rank}`;
+        rEl.style.color = rInfo.color;
+      }
+    } else if (forge.phase === 'hammer') {
+      forge.cursorPos += forge.cursorDir * dt * 1.15;
+      if (forge.cursorPos >= 0.95) { forge.cursorPos = 0.95; forge.cursorDir = -1; }
+      if (forge.cursorPos <= 0.05) { forge.cursorPos = 0.05; forge.cursorDir = 1; }
+    } else if (forge.phase === 'quench' && forge.quenchFlying) {
+      forge.quenchX += forge.quenchVx;
+      forge.quenchY += forge.quenchVy;
+      forge.quenchVy += 0.22;
+      if (forge.quenchX >= 55 && forge.quenchX <= 150 && forge.quenchY >= 80 && forge.quenchY <= 126) {
+        forge.quality += 16;
+        finishForge();
+      } else if (forge.quenchY > 130 || forge.quenchX < 10) {
+        forge.quality += 3;
+        finishForge();
+      }
+    }
+
+    actx.clearRect(0, 0, anvilCanvas.width, anvilCanvas.height);
+    actx.fillStyle = '#18151f';
+    actx.fillRect(0, 0, 540, 136);
+    actx.fillStyle = '#5c3a21';
+    actx.fillRect(0, 114, 540, 22);
+
+    if (forge.phase === 'quench') {
+      actx.fillStyle = '#2563eb';
+      actx.fillRect(66, 80, 74, 34);
+      actx.fillStyle = '#93c5fd';
+      actx.fillRect(72, 80, 62, 7);
+      actx.fillStyle = '#64748b';
+      actx.fillRect(365, 82, 54, 14);
+      actx.fillRect(378, 96, 28, 18);
+      actx.fillStyle = '#fb923c';
+      actx.fillRect(Math.round(forge.quenchX - 12), Math.round(forge.quenchY - 4), 24, 8);
+    } else {
+      actx.fillStyle = '#475569';
+      actx.fillRect(225, 68, 90, 16);
+      actx.fillRect(246, 84, 48, 30);
+      actx.fillStyle = '#fb923c';
+      actx.fillRect(242, 62, 56, 6);
+
+      const bx = 80, by = 16, bw = 380, bh = 20;
+      actx.fillStyle = '#334155';
+      actx.fillRect(bx, by, bw, bh);
+      actx.fillStyle = '#22c55e';
+      actx.fillRect(bx + bw * 0.36, by, bw * 0.28, bh);
+      actx.fillStyle = '#facc15';
+      actx.fillRect(bx + bw * 0.45, by, bw * 0.1, bh);
+
+      const markerVal = forge.phase === 'heat' ? forge.heat : forge.cursorPos;
+      const mx = Math.max(bx, Math.min(bx + bw - 6, bx + markerVal * bw));
+      actx.fillStyle = '#ffffff';
+      actx.fillRect(Math.round(mx), by - 3, 6, bh + 6);
+    }
+  }
+
+  document.getElementById('buyTurnipSeed').onclick = () => { if (gold >= 10) { gold -= 10; inv.turnipSeed += 1; beep(520, 0.07, 'sine'); saveGame(); updateHUD(); } };
+  document.getElementById('buyBerrySeed').onclick = () => { if (gold >= 24) { gold -= 24; inv.berrySeed += 1; beep(580, 0.07, 'sine'); saveGame(); updateHUD(); } };
+  document.getElementById('buyStarSeed').onclick = () => { if (gold >= 45) { gold -= 45; inv.starSeed += 1; beep(660, 0.08, 'sine'); saveGame(); updateHUD(); } };
+  document.getElementById('buySteak').onclick = () => { if (gold >= 20) { gold -= 20; inv.steak += 1; beep(520, 0.08, 'sine'); saveGame(); updateHUD(); } };
+
+  document.getElementById('sellTurnipBtn').onclick = () => { const e = inv.turnip * 22; if (e > 0) { gold += e; inv.turnip = 0; beep(620, 0.1, 'triangle'); saveGame(); updateHUD(); } };
+  document.getElementById('sellBerryBtn').onclick = () => { const e = inv.berry * 52; if (e > 0) { gold += e; inv.berry = 0; beep(660, 0.1, 'triangle'); saveGame(); updateHUD(); } };
+  document.getElementById('sellStarBtn').onclick = () => { const e = inv.star * 95; if (e > 0) { gold += e; inv.star = 0; beep(740, 0.12, 'triangle'); saveGame(); updateHUD(); } };
+  document.getElementById('sellDairyBtn').onclick = () => { const e = inv.eggs * 12 + inv.milk * 26; if (e > 0) { gold += e; inv.eggs = 0; inv.milk = 0; beep(600, 0.1, 'triangle'); saveGame(); updateHUD(); } };
+  document.getElementById('sellOresBtn').onclick = () => { const e = inv.coal * 12 + inv.iron * 28 + inv.goldOre * 50 + inv.ruby * 110; if (e > 0) { gold += e; inv.coal = inv.iron = inv.goldOre = inv.ruby = 0; beep(680, 0.12, 'triangle'); saveGame(); updateHUD(); } };
+
+  document.getElementById('buyFarmBtn').onclick = () => { const c = farmLv === 1 ? 90 : 180; if (farmLv < 3 && gold >= c) { gold -= c; farmLv += 1; beep(660, 0.14, 'triangle'); saveGame(); updateHUD(); } };
+  document.getElementById('buyWorkerBtn').onclick = () => { const c = 80 + workers.length * 45; if (gold >= c) { gold -= c; spawnWorker(); beep(700, 0.12, 'triangle'); saveGame(); updateHUD(); } };
+  document.getElementById('buyChickenBtn').onclick = () => { const c = 45 + animals.filter(a => a.type === 'chicken').length * 15; if (gold >= c) { gold -= c; spawnAnimal('chicken'); beep(590, 0.09, 'sine'); saveGame(); updateHUD(); } };
+  document.getElementById('buyCowBtn').onclick = () => { const c = 110 + animals.filter(a => a.type === 'cow').length * 30; if (gold >= c) { gold -= c; spawnAnimal('cow'); beep(400, 0.12, 'sine'); saveGame(); updateHUD(); } };
+
+  function pickSeedToPlant() {
+    if (inv.starSeed > 0) { inv.starSeed -= 1; return 'star'; }
+    if (inv.berrySeed > 0) { inv.berrySeed -= 1; return 'berry'; }
+    if (inv.turnipSeed > 0) { inv.turnipSeed -= 1; return 'turnip'; }
+    return null;
+  }
 
   function enterCave(floor) {
     zone = 'cave'; caveFloor = floor;
-    player.x = 320; player.y = 290;
+    player.x = 600; player.y = 720;
     player.vx = 0; player.vy = 0;
     enemies = []; rocks = []; spawnTimer = 0;
+    revealFog(caveFog, player.x, player.y, 3);
     beep(180, 0.14, 'sawtooth', 0.05);
 
     const isBoss = floor % 5 === 0;
-    const rCount = isBoss ? 5 : 6 + Math.min(floor, 6);
+    const rCount = isBoss ? 8 : 14 + Math.min(floor * 2, 10);
     for (let i = 0; i < rCount; i++) {
-      const x = 90 + Math.random() * 460;
-      const y = 85 + Math.random() * 200;
+      const x = 140 + Math.random() * (WORLD_W - 280);
+      const y = 150 + Math.random() * (WORLD_H - 300);
       let type = 'coal';
-      const roll = Math.random() + floor * 0.14;
+      const roll = Math.random() + floor * 0.15;
       if (roll > 1.35) type = 'ruby';
       else if (roll > 1.0) type = 'goldOre';
       else if (roll > 0.65) type = 'iron';
@@ -579,30 +977,32 @@
 
     if (isBoss) {
       enemies.push({
-        x: 320, y: 125, vx: 0, vy: 0, radius: 28, isBoss: true,
+        x: 600, y: 360, vx: 0, vy: 0, radius: 28, isBoss: true,
         accel: 0.2 + floor * 0.02, hp: 25 + floor * 12, maxHp: 25 + floor * 12,
         dmg: 18 + floor * 3, color: '#a855f7', flash: 0, squish: 0
       });
-      spawnText(320, 100, `SLIME KING F${floor}!`, '#facc15');
+      spawnText(600, 320, `SLIME KING F${floor}!`, '#facc15');
     } else {
-      for (let i = 0; i < Math.min(2 + floor, 7); i++) spawnEnemy();
-      spawnText(320, 100, `Cave Floor ${floor}`, '#facc15');
+      for (let i = 0; i < Math.min(4 + floor * 2, 14); i++) spawnEnemy();
+      spawnText(player.x, player.y - 30, `Cave Floor ${floor}`, '#facc15');
     }
     updateHUD();
   }
 
   function exitCave() {
     zone = 'farm';
-    player.x = 320; player.y = 75;
+    player.x = 600; player.y = 185;
     player.vx = 0; player.vy = 0;
     enemies = []; rocks = [];
+    revealFog(farmFog, player.x, player.y, 3);
     beep(360, 0.1, 'triangle', 0.05);
     updateHUD();
   }
 
   function spawnEnemy() {
     enemies.push({
-      x: 90 + Math.random() * 460, y: 75 + Math.random() * 140,
+      x: 150 + Math.random() * (WORLD_W - 300),
+      y: 150 + Math.random() * (WORLD_H - 300),
       vx: 0, vy: 0, radius: 12, isBoss: false,
       accel: 0.15 + caveFloor * 0.022,
       hp: 2 + caveFloor * 2, maxHp: 2 + caveFloor * 2,
@@ -613,8 +1013,8 @@
   }
 
   function eatFood() {
-    if (inv.food > 0 && player.hp < player.maxHp && !gameOver) {
-      inv.food -= 1; player.hp = Math.min(player.maxHp, player.hp + 50);
+    if (inv.steak > 0 && player.hp < player.maxHp && !gameOver) {
+      inv.steak -= 1; player.hp = Math.min(player.maxHp, player.hp + 50);
       beep(580, 0.1, 'sine');
       spawnParticles(player.x, player.y, '#10b981', 12, 3);
       spawnText(player.x, player.y - 16, '+50 HP', '#10b981');
@@ -623,31 +1023,66 @@
   }
 
   function triggerDash() {
-    if (player.dashCooldown <= 0 && !gameOver && !shopOpen) {
+    if (player.dashCooldown <= 0 && !gameOver && !shopOpen && !anvilOpen) {
       player.dashTimer = 10; player.dashCooldown = 48;
       player.invincible = Math.max(player.invincible, 14);
-      player.vx = player.dirX * 12; player.vy = player.dirY * 12;
+      player.vx = player.dirX * 12.5; player.vy = player.dirY * 12.5;
       beep(290, 0.09, 'triangle', 0.04);
       spawnParticles(player.x, player.y, '#38bdf8', 8, 2.6);
     }
   }
 
   function handleInteract() {
-    if (gameOver || shopOpen) return;
+    if (gameOver || shopOpen || anvilOpen) return;
     if (zone === 'farm') {
       if (Math.hypot(player.x - (shopStall.x + shopStall.w / 2), player.y - (shopStall.y + shopStall.h / 2)) < 68) {
         openShop(); return;
       }
+      if (Math.hypot(player.x - (anvilStation.x + anvilStation.w / 2), player.y - (anvilStation.y + anvilStation.h / 2)) < 58) {
+        openAnvil(); return;
+      }
+      for (let wn of wildNodes) {
+        if (Math.hypot(player.x - wn.x, player.y - wn.y) < 42) {
+          if (wn.type === 'chest' && !wn.opened) {
+            wn.opened = true;
+            gold += 65; inv.berrySeed += 2;
+            beep(820, 0.16, 'triangle');
+            spawnParticles(wn.x, wn.y, '#facc15', 16, 3.6);
+            spawnText(wn.x, wn.y - 14, '+65g & 2 Berry Seeds!', '#facc15');
+            saveGame(); updateHUD();
+            return;
+          } else if (wn.type !== 'chest' && wn.cooldown <= 0) {
+            wn.cooldown = 600;
+            inv[wn.type] += 1;
+            beep(580, 0.08, 'triangle');
+            spawnText(wn.x, wn.y - 12, `+1 Wild ${wn.type}`, '#a3e635');
+            saveGame(); updateHUD();
+            return;
+          }
+        }
+      }
       for (let p of plots) {
         if (p.unlockLv > farmLv) continue;
         const px = p.x + p.size / 2, py = p.y + p.size / 2;
-        if (Math.hypot(player.x - px, player.y - py) < 48) {
+        if (Math.hypot(player.x - px, player.y - py) < 46) {
           if (p.stage === 0) {
-            p.stage = 1; p.growth = 0; beep(340, 0.06, 'sine');
-            spawnParticles(px, py, '#a3e635', 6, 2); spawnText(px, py - 10, 'Planted', '#ecfccb');
+            const seed = pickSeedToPlant();
+            if (!seed) {
+              spawnText(px, py - 12, 'No Seeds! Buy in Shop', '#fca5a5');
+            } else {
+              p.cropType = seed;
+              p.stage = 1; p.growth = 0;
+              beep(340, 0.06, 'sine');
+              spawnParticles(px, py, '#a3e635', 6, 2);
+              spawnText(px, py - 12, `Planted ${seed}`, '#ecfccb');
+              saveGame(); updateHUD();
+            }
           } else if (p.stage === 2) {
-            p.stage = 0; inv.crops += 1; beep(560, 0.09, 'triangle');
-            spawnParticles(px, py, '#facc15', 10, 3.2); spawnText(px, py - 10, '+1 Crop', '#facc15');
+            p.stage = 0;
+            inv[p.cropType] += 1;
+            beep(560, 0.09, 'triangle');
+            spawnParticles(px, py, '#facc15', 10, 3.2);
+            spawnText(px, py - 12, `+1 ${p.cropType}`, '#facc15');
             saveGame(); updateHUD();
           }
           return;
@@ -657,22 +1092,25 @@
   }
 
   function triggerAttack() {
-    if (player.attackCooldown <= 0 && !gameOver && !shopOpen) {
-      player.attacking = true; player.attackTimer = 11; player.attackCooldown = 15;
+    if (player.attackCooldown <= 0 && !gameOver && !shopOpen && !anvilOpen) {
+      player.attacking = true; player.attackTimer = 11;
+      player.attackCooldown = Math.max(8, 16 - getPickPower());
       player.vx += player.dirX * 3; player.vy += player.dirY * 3;
       beep(240, 0.06, 'sawtooth', 0.03);
 
+      const swordPwr = getSwordPower();
+      const pickPwr = getPickPower();
       const reach = 46, hitX = player.x + player.dirX * 24, hitY = player.y + player.dirY * 24;
       let hit = false;
 
       for (let i = enemies.length - 1; i >= 0; i--) {
         const en = enemies[i];
         if (Math.hypot(hitX - en.x, hitY - en.y) < reach + en.radius) {
-          hit = true; en.hp -= player.swordLv; en.flash = 8;
+          hit = true; en.hp -= swordPwr; en.flash = 8;
           const dx = en.x - player.x, dy = en.y - player.y, l = Math.hypot(dx, dy) || 1;
           const kb = en.isBoss ? 4 : 8.5;
           en.vx += (dx / l) * kb; en.vy += (dy / l) * kb;
-          spawnParticles(en.x, en.y, en.color, 7, 3); spawnText(en.x, en.y - en.radius, `-${player.swordLv}`, '#fff');
+          spawnParticles(en.x, en.y, en.color, 7, 3); spawnText(en.x, en.y - en.radius, `-${swordPwr}`, '#fff');
           if (en.hp <= 0) {
             enemies.splice(i, 1);
             const dropG = en.isBoss ? 120 + caveFloor * 25 : 8 + caveFloor * 4;
@@ -690,11 +1128,12 @@
         for (let i = rocks.length - 1; i >= 0; i--) {
           const rk = rocks[i];
           if (Math.hypot(hitX - rk.x, hitY - rk.y) < reach + rk.r) {
-            hit = true; rk.hp -= player.swordLv; rk.flash = 6;
+            hit = true; rk.hp -= pickPwr; rk.flash = 6;
             beep(660, 0.04, 'triangle', 0.04); spawnParticles(rk.x, rk.y, '#cbd5e1', 6, 2.8);
             if (rk.hp <= 0) {
-              inv[rk.type] += 1;
-              const labels = { coal: '+1 Coal', iron: '+1 Iron', goldOre: '+1 Gold', ruby: '+1 Ruby!' };
+              const qty = (pickPwr >= 4 && rk.type !== 'ruby') ? 2 : 1;
+              inv[rk.type] += qty;
+              const labels = { coal: `+${qty} Coal`, iron: `+${qty} Iron`, goldOre: `+${qty} Gold`, ruby: `+${qty} Ruby!` };
               spawnText(rk.x, rk.y - 14, labels[rk.type], '#facc15');
               spawnParticles(rk.x, rk.y, '#facc15', 12, 3.6);
               rocks.splice(i, 1); saveGame(); updateHUD();
@@ -706,7 +1145,6 @@
     }
   }
 
-  // Thumbstick & Keyboard Controls
   const keys = {};
   let stickVec = { x: 0, y: 0 };
   const stickZone = document.getElementById('stickZone');
@@ -721,19 +1159,14 @@
     let dx = clientX - cx;
     let dy = clientY - cy;
     const dist = Math.hypot(dx, dy);
-    if (dist > maxR) {
-      dx = (dx / dist) * maxR;
-      dy = (dy / dist) * maxR;
-    }
+    if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
     stickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
     stickVec.x = dist > 6 ? dx / maxR : 0;
     stickVec.y = dist > 6 ? dy / maxR : 0;
   }
 
   function resetStick() {
-    stickId = null;
-    stickVec.x = 0;
-    stickVec.y = 0;
+    stickId = null; stickVec.x = 0; stickVec.y = 0;
     stickKnob.style.transform = 'translate(0px, 0px)';
   }
 
@@ -745,14 +1178,10 @@
   }, { passive: false });
   stickZone.addEventListener('touchmove', e => {
     e.preventDefault();
-    for (let t of e.changedTouches) {
-      if (t.identifier === stickId) updateStick(t.clientX, t.clientY);
-    }
+    for (let t of e.changedTouches) if (t.identifier === stickId) updateStick(t.clientX, t.clientY);
   }, { passive: false });
   stickZone.addEventListener('touchend', e => {
-    for (let t of e.changedTouches) {
-      if (t.identifier === stickId) resetStick();
-    }
+    for (let t of e.changedTouches) if (t.identifier === stickId) resetStick();
   });
   stickZone.addEventListener('touchcancel', resetStick);
 
@@ -777,10 +1206,12 @@
 
   restartBtn.onclick = () => {
     player.hp = player.maxHp; gameOver = false; restartBtn.style.display = 'none';
-    exitCave(); player.x = 320; player.y = 230; updateHUD();
+    exitCave(); player.x = 560; player.y = 460; updateHUD();
   };
 
   function updateFarmAutomation() {
+    for (let wn of wildNodes) if (wn.cooldown > 0) wn.cooldown--;
+
     const growSpeed = 0.004 + (farmLv - 1) * 0.0025;
     for (let p of plots) {
       if (p.unlockLv <= farmLv && p.stage === 1) {
@@ -791,14 +1222,12 @@
 
     for (let a of animals) {
       a.x += a.vx; a.y += a.vy;
-      if (a.x < 100 || a.x > 440) a.vx *= -1;
-      if (a.y < 85 || a.y > 175) a.vy *= -1;
+      if (a.x < 360 || a.x > 760) a.vx *= -1;
+      if (a.y < 230 || a.y > 410) a.vy *= -1;
       a.timer--;
       if (a.timer <= 0) {
-        const earn = a.type === 'chicken' ? 8 : 22;
-        gold += earn;
-        a.timer = a.type === 'chicken' ? 360 : 480;
-        if (zone === 'farm') spawnText(a.x, a.y - 12, `+${earn}g`, '#facc15');
+        if (a.type === 'chicken') { inv.eggs += 1; a.timer = 360; if (zone === 'farm') spawnText(a.x, a.y - 12, '+1 Egg', '#fef08a'); }
+        else { inv.milk += 1; a.timer = 480; if (zone === 'farm') spawnText(a.x, a.y - 12, '+1 Milk', '#e0f2fe'); }
         updateHUD();
       }
     }
@@ -809,7 +1238,7 @@
       let target = null, bestDist = Infinity;
       for (let p of plots) {
         if (p.unlockLv > farmLv) continue;
-        if (p.stage === 2 || p.stage === 0) {
+        if (p.stage === 2 || (p.stage === 0 && (inv.turnipSeed + inv.berrySeed + inv.starSeed > 0))) {
           const px = p.x + p.size / 2, py = p.y + p.size / 2;
           const d = Math.hypot(w.x - px, w.y - py) * (p.stage === 2 ? 0.5 : 1);
           if (d < bestDist) { bestDist = d; target = p; }
@@ -820,10 +1249,12 @@
         const dx = px - w.x, dy = py - w.y, d = Math.hypot(dx, dy) || 1;
         if (d > 6) { w.x += (dx / d) * wSpeed; w.y += (dy / d) * wSpeed; }
         else {
-          if (target.stage === 0) { target.stage = 1; target.growth = 0; w.cooldown = Math.max(12, 38 - workerLv * 6); }
-          else if (target.stage === 2) {
-            target.stage = 0; inv.crops += 1;
-            if (zone === 'farm') spawnText(px, py - 10, '+1 Crop', '#a3e635');
+          if (target.stage === 0) {
+            const seed = pickSeedToPlant();
+            if (seed) { target.cropType = seed; target.stage = 1; target.growth = 0; w.cooldown = Math.max(12, 38 - workerLv * 6); }
+          } else if (target.stage === 2) {
+            target.stage = 0; inv[target.cropType] += 1;
+            if (zone === 'farm') spawnText(px, py - 10, `+1 ${target.cropType}`, '#a3e635');
             updateHUD(); w.cooldown = Math.max(12, 38 - workerLv * 6);
           }
         }
@@ -831,8 +1262,9 @@
     }
   }
 
-  function update() {
-    if (gameOver || shopOpen) return;
+  function update(dt) {
+    updateAnvilMiniGame(dt);
+    if (gameOver || shopOpen || anvilOpen) return;
     if (shakeTime > 0) shakeTime--;
     updateFarmAutomation();
 
@@ -849,10 +1281,7 @@
       const nLen = Math.hypot(nx, ny) || 1;
       player.dirX = nx / nLen;
       player.dirY = ny / nLen;
-      if (player.dashTimer <= 0) {
-        player.vx += nx * player.accel;
-        player.vy += ny * player.accel;
-      }
+      if (player.dashTimer <= 0) { player.vx += nx * player.accel; player.vy += ny * player.accel; }
       player.bob += 0.24;
     }
 
@@ -860,22 +1289,29 @@
     player.vy *= player.dashTimer > 0 ? 0.91 : 0.8;
     player.x += player.vx; player.y += player.vy;
 
-    const padX = 36, padY = 32;
-    if (player.x < padX) { player.x = padX; player.vx *= -0.3; }
-    if (player.x > VIEW_W - padX) { player.x = VIEW_W - padX; player.vx *= -0.3; }
-    if (player.y < padY) { player.y = padY; player.vy *= -0.3; }
-    if (player.y > VIEW_H - padY) { player.y = VIEW_H - padY; player.vy *= -0.3; }
+    const margin = 28;
+    if (player.x < margin) { player.x = margin; player.vx *= -0.3; }
+    if (player.x > WORLD_W - margin) { player.x = WORLD_W - margin; player.vx *= -0.3; }
+    if (player.y < margin) { player.y = margin; player.vy *= -0.3; }
+    if (player.y > WORLD_H - margin) { player.y = WORLD_H - margin; player.vy *= -0.3; }
+
+    revealFog(zone === 'farm' ? farmFog : caveFog, player.x, player.y, 2);
+
+    const targetCamX = Math.max(0, Math.min(WORLD_W - VIEW_W, player.x - VIEW_W / 2));
+    const targetCamY = Math.max(0, Math.min(WORLD_H - VIEW_H, player.y - VIEW_H / 2));
+    cam.x += (targetCamX - cam.x) * 0.14;
+    cam.y += (targetCamY - cam.y) * 0.14;
 
     if (zone === 'farm') {
-      if (Math.abs(player.x - (cavePortal.x + cavePortal.w / 2)) < 36 && player.y < cavePortal.y + cavePortal.h + 8) {
+      if (Math.abs(player.x - (cavePortal.x + cavePortal.w / 2)) < 38 && Math.abs(player.y - (cavePortal.y + cavePortal.h / 2)) < 32) {
         enterCave(1);
       }
     } else {
-      if (Math.abs(player.x - (caveExitPortal.x + caveExitPortal.w / 2)) < 36 && player.y > caveExitPortal.y - 8) {
+      if (Math.abs(player.x - (caveExitPortal.x + caveExitPortal.w / 2)) < 38 && Math.abs(player.y - (caveExitPortal.y + caveExitPortal.h / 2)) < 32) {
         exitCave();
-      } else if (Math.abs(player.x - (caveDownStairs.x + caveDownStairs.w / 2)) < 34 && player.y < caveDownStairs.y + caveDownStairs.h + 8) {
+      } else if (Math.abs(player.x - (caveDownStairs.x + caveDownStairs.w / 2)) < 36 && Math.abs(player.y - (caveDownStairs.y + caveDownStairs.h / 2)) < 32) {
         if (!enemies.some(e => e.isBoss)) enterCave(caveFloor + 1);
-        else spawnText(320, 82, 'Defeat Boss First!', '#f43f5e');
+        else spawnText(player.x, player.y - 24, 'Defeat Boss First!', '#f43f5e');
       }
     }
 
@@ -887,9 +1323,10 @@
 
     if (zone === 'cave' && caveFloor % 5 !== 0) {
       spawnTimer++;
-      if (spawnTimer > 210 && enemies.length < 7 + caveFloor) { spawnEnemy(); spawnTimer = 0; }
+      if (spawnTimer > 220 && enemies.length < 10 + caveFloor * 2) { spawnEnemy(); spawnTimer = 0; }
     }
 
+    const armorPwr = getArmorPower();
     for (let i = 0; i < enemies.length; i++) {
       const en = enemies[i];
       en.squish += 0.12; if (en.flash > 0) en.flash--;
@@ -907,7 +1344,7 @@
       en.vx *= 0.87; en.vy *= 0.87; en.x += en.vx; en.y += en.vy;
 
       if (dist < player.radius + en.radius && player.invincible === 0) {
-        const reduced = Math.max(2, en.dmg - player.armorLv * 3);
+        const reduced = Math.max(2, en.dmg - armorPwr * 3);
         player.hp -= reduced; player.invincible = 45; addShake(8, 10); beep(130, 0.15, 'sawtooth', 0.06);
         player.vx += (dx / dist) * 7.5; player.vy += (dy / dist) * 7.5;
         en.vx -= (dx / dist) * 5.5; en.vy -= (dy / dist) * 5.5;
@@ -927,36 +1364,34 @@
     }
   }
 
-  function drawPixelTileGrid(c1, c2) {
-    for (let y = 0; y < VIEW_H; y += TILE) {
-      for (let x = 0; x < VIEW_W; x += TILE) {
-        ctx.fillStyle = ((x / TILE + y / TILE) % 2 === 0) ? c1 : c2;
-        ctx.fillRect(x, y, TILE, TILE);
+  function drawWorldTileGrid(c1, c2) {
+    const startCol = Math.floor(cam.x / TILE);
+    const endCol = Math.ceil((cam.x + VIEW_W) / TILE);
+    const startRow = Math.floor(cam.y / TILE);
+    const endRow = Math.ceil((cam.y + VIEW_H) / TILE);
+    for (let r = startRow; r < endRow; r++) {
+      for (let c = startCol; c < endCol; c++) {
+        ctx.fillStyle = ((r + c) % 2 === 0) ? c1 : c2;
+        ctx.fillRect(c * TILE, r * TILE, TILE, TILE);
       }
     }
   }
 
   function drawFarmerSprite(x, y, bob, flash, dashing) {
     const py = Math.round(y + bob);
-    // Shadow
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
     ctx.fillRect(Math.round(x - 10), Math.round(y + 10), 20, 5);
-    // Boots
     ctx.fillStyle = '#451a03';
     ctx.fillRect(Math.round(x - 7), py + 6, 5, 5);
     ctx.fillRect(Math.round(x + 2), py + 6, 5, 5);
-    // Overalls
     ctx.fillStyle = dashing ? '#38bdf8' : '#2563eb';
     ctx.fillRect(Math.round(x - 8), py - 2, 16, 9);
-    // Head
     ctx.fillStyle = flash ? '#ffffff' : '#fcd34d';
     ctx.fillRect(Math.round(x - 7), py - 12, 14, 10);
-    // Eyes
     ctx.fillStyle = '#0f172a';
     const lookX = player.dirX < -0.25 ? -3 : (player.dirX > 0.25 ? 1 : -1);
     ctx.fillRect(Math.round(x + lookX), py - 9, 2, 3);
     ctx.fillRect(Math.round(x + lookX + 4), py - 9, 2, 3);
-    // Straw Hat
     ctx.fillStyle = '#eab308';
     ctx.fillRect(Math.round(x - 11), py - 15, 22, 3);
     ctx.fillRect(Math.round(x - 7), py - 19, 14, 4);
@@ -967,229 +1402,192 @@
     if (shakeTime > 0) {
       ctx.translate(Math.round((Math.random() - 0.5) * shakeIntensity * 2), Math.round((Math.random() - 0.5) * shakeIntensity * 2));
     }
+    ctx.translate(-Math.round(cam.x), -Math.round(cam.y));
+
+    const cropColor = { turnip: '#e879f9', berry: '#fb7185', star: '#facc15' };
 
     if (zone === 'farm') {
-      drawPixelTileGrid('#58a632', '#4d962b');
+      drawWorldTileGrid('#58a632', '#4d962b');
+      ctx.fillStyle = '#8b5a2b';
+      ctx.fillRect(480, 456, 330, 14);
+      ctx.fillRect(794, 385, 14, 85);
+      ctx.fillRect(800, 368, 90, 12);
 
-      // Stone border trim
-      ctx.fillStyle = '#365314';
-      ctx.fillRect(0, 0, VIEW_W, 12);
-      ctx.fillRect(0, VIEW_H - 12, VIEW_W, 12);
-      ctx.fillRect(0, 0, 12, VIEW_H);
-      ctx.fillRect(VIEW_W - 12, 0, 12, VIEW_H);
+      ctx.strokeStyle = '#365314'; ctx.lineWidth = 14;
+      ctx.strokeRect(0, 0, WORLD_W, WORLD_H);
 
-      // Cave Entrance Arch
-      ctx.fillStyle = '#1e293b';
-      ctx.fillRect(cavePortal.x, cavePortal.y, cavePortal.w, cavePortal.h);
-      ctx.strokeStyle = '#64748b';
-      ctx.lineWidth = 4;
-      ctx.strokeRect(cavePortal.x, cavePortal.y, cavePortal.w, cavePortal.h);
+      ctx.fillStyle = '#1e293b'; ctx.fillRect(cavePortal.x, cavePortal.y, cavePortal.w, cavePortal.h);
+      ctx.strokeStyle = '#64748b'; ctx.lineWidth = 4; ctx.strokeRect(cavePortal.x, cavePortal.y, cavePortal.w, cavePortal.h);
+      ctx.fillStyle = '#facc15'; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center';
+      ctx.fillText('CAVE', cavePortal.x + cavePortal.w / 2, cavePortal.y + 24);
+
+      ctx.fillStyle = '#78350f'; ctx.fillRect(shopStall.x + 8, shopStall.y + 18, shopStall.w - 16, shopStall.h - 18);
+      ctx.fillStyle = '#dc2626'; ctx.fillRect(shopStall.x, shopStall.y, shopStall.w, 18);
       ctx.fillStyle = '#facc15';
-      ctx.font = 'bold 11px monospace';
-      ctx.textAlign = 'center';
-      ctx.fillText('CAVE', cavePortal.x + cavePortal.w / 2, cavePortal.y + 22);
+      for (let sx = shopStall.x; sx < shopStall.x + shopStall.w; sx += 16) ctx.fillRect(sx, shopStall.y, 8, 18);
+      ctx.fillStyle = '#fef08a'; ctx.font = 'bold 10px monospace';
+      ctx.fillText('SHOP', shopStall.x + shopStall.w / 2, shopStall.y + 42);
 
-      // Pixel Shop Stall
-      ctx.fillStyle = '#78350f';
-      ctx.fillRect(shopStall.x + 8, shopStall.y + 18, shopStall.w - 16, shopStall.h - 18);
-      ctx.fillStyle = '#dc2626';
-      ctx.fillRect(shopStall.x, shopStall.y, shopStall.w, 18);
-      ctx.fillStyle = '#facc15';
-      for (let sx = shopStall.x; sx < shopStall.x + shopStall.w; sx += 16) {
-        ctx.fillRect(sx, shopStall.y, 8, 18);
+      ctx.fillStyle = 'rgba(0,0,0,0.3)';
+      ctx.fillRect(anvilStation.x + 4, anvilStation.y + 26, 32, 6);
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(anvilStation.x + 4, anvilStation.y + 8, 32, 8);
+      ctx.fillRect(anvilStation.x + 11, anvilStation.y + 16, 18, 12);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(anvilStation.x + 6, anvilStation.y + 9, 28, 3);
+      ctx.fillStyle = '#f97316';
+      ctx.font = 'bold 9px monospace';
+      ctx.fillText('ANVIL', anvilStation.x + anvilStation.w / 2, anvilStation.y - 3);
+
+      for (let wn of wildNodes) {
+        const wx = Math.round(wn.x), wy = Math.round(wn.y);
+        if (wn.type === 'chest') {
+          ctx.fillStyle = wn.opened ? '#57534e' : '#d97706';
+          ctx.fillRect(wx - 11, wy - 8, 22, 16);
+          ctx.fillStyle = '#facc15'; ctx.fillRect(wx - 2, wy - 2, 4, 4);
+        } else {
+          ctx.fillStyle = wn.cooldown > 0 ? '#3f6212' : '#16a34a';
+          ctx.fillRect(wx - 10, wy - 8, 20, 16);
+          if (wn.cooldown <= 0) {
+            ctx.fillStyle = cropColor[wn.type] || '#facc15';
+            ctx.fillRect(wx - 5, wy - 4, 4, 4); ctx.fillRect(wx + 2, wy + 1, 4, 4);
+          }
+        }
       }
 
-      // Farm Plots
       for (let p of plots) {
         if (p.unlockLv > farmLv) {
-          ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
-          ctx.lineWidth = 2;
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)'; ctx.lineWidth = 2;
           ctx.strokeRect(p.x, p.y, p.size, p.size);
           continue;
         }
-        ctx.fillStyle = '#7c4d2b';
-        ctx.fillRect(p.x, p.y, p.size, p.size);
-        ctx.strokeStyle = '#4a2c16';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(p.x, p.y, p.size, p.size);
-
+        ctx.fillStyle = '#7c4d2b'; ctx.fillRect(p.x, p.y, p.size, p.size);
+        ctx.strokeStyle = '#4a2c16'; ctx.lineWidth = 2; ctx.strokeRect(p.x, p.y, p.size, p.size);
         if (p.stage === 1) {
           const r = 4 + Math.floor(p.growth * 6);
           ctx.fillStyle = '#84cc16';
           ctx.fillRect(Math.round(p.x + p.size / 2 - r / 2), Math.round(p.y + p.size / 2 - r / 2), r, r);
         } else if (p.stage === 2) {
-          ctx.fillStyle = '#facc15';
-          ctx.fillRect(p.x + 10, p.y + 12, 16, 16);
-          ctx.fillStyle = '#22c55e';
-          ctx.fillRect(p.x + 15, p.y + 6, 6, 7);
+          ctx.fillStyle = cropColor[p.cropType] || '#facc15';
+          ctx.fillRect(p.x + 9, p.y + 11, 16, 16);
+          ctx.fillStyle = '#22c55e'; ctx.fillRect(p.x + 14, p.y + 5, 6, 7);
         }
       }
 
-      // Animals
       for (let a of animals) {
         const ax = Math.round(a.x), ay = Math.round(a.y);
         if (a.type === 'chicken') {
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(ax - 6, ay - 5, 12, 10);
-          ctx.fillStyle = '#f97316';
-          ctx.fillRect(ax + 6, ay - 2, 4, 3);
-          ctx.fillStyle = '#ef4444';
-          ctx.fillRect(ax - 1, ay - 8, 4, 3);
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(ax - 6, ay - 5, 12, 10);
+          ctx.fillStyle = '#f97316'; ctx.fillRect(ax + 6, ay - 2, 4, 3);
+          ctx.fillStyle = '#ef4444'; ctx.fillRect(ax - 1, ay - 8, 4, 3);
         } else {
-          ctx.fillStyle = '#f8fafc';
-          ctx.fillRect(ax - 11, ay - 8, 22, 15);
-          ctx.fillStyle = '#1e293b';
-          ctx.fillRect(ax - 6, ay - 6, 7, 6);
-          ctx.fillRect(ax + 3, ay, 6, 5);
-          ctx.fillStyle = '#fda4af';
-          ctx.fillRect(ax + 10, ay - 3, 4, 6);
+          ctx.fillStyle = '#f8fafc'; ctx.fillRect(ax - 11, ay - 8, 22, 15);
+          ctx.fillStyle = '#1e293b'; ctx.fillRect(ax - 6, ay - 6, 7, 6); ctx.fillRect(ax + 3, ay, 6, 5);
+          ctx.fillStyle = '#fda4af'; ctx.fillRect(ax + 10, ay - 3, 4, 6);
         }
       }
 
-      // Workers
       for (let w of workers) {
         const wx = Math.round(w.x), wy = Math.round(w.y);
-        ctx.fillStyle = '#10b981';
-        ctx.fillRect(wx - 7, wy - 6, 14, 13);
-        ctx.fillStyle = '#fef08a';
-        ctx.fillRect(wx - 9, wy - 10, 18, 4);
+        ctx.fillStyle = '#10b981'; ctx.fillRect(wx - 7, wy - 6, 14, 13);
+        ctx.fillStyle = '#fef08a'; ctx.fillRect(wx - 9, wy - 10, 18, 4);
       }
     } else {
-      // Cave Tiles
-      drawPixelTileGrid('#27303f', '#1f2733');
-      ctx.strokeStyle = '#0f172a';
-      ctx.lineWidth = 10;
-      ctx.strokeRect(0, 0, VIEW_W, VIEW_H);
+      drawWorldTileGrid('#27303f', '#1f2733');
+      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 14; ctx.strokeRect(0, 0, WORLD_W, WORLD_H);
 
-      // Stairs Deeper
       const bossAlive = enemies.some(e => e.isBoss);
       ctx.fillStyle = bossAlive ? '#334155' : '#090d16';
       ctx.fillRect(caveDownStairs.x, caveDownStairs.y, caveDownStairs.w, caveDownStairs.h);
-      ctx.strokeStyle = bossAlive ? '#64748b' : '#facc15';
-      ctx.lineWidth = 3;
+      ctx.strokeStyle = bossAlive ? '#64748b' : '#facc15'; ctx.lineWidth = 3;
       ctx.strokeRect(caveDownStairs.x, caveDownStairs.y, caveDownStairs.w, caveDownStairs.h);
-      ctx.fillStyle = bossAlive ? '#94a3b8' : '#facc15';
-      ctx.font = 'bold 10px monospace';
-      ctx.textAlign = 'center';
-      ctx.fillText(bossAlive ? 'BOSS' : `F${caveFloor + 1}`, caveDownStairs.x + caveDownStairs.w / 2, caveDownStairs.y + 22);
+      ctx.fillStyle = bossAlive ? '#94a3b8' : '#facc15'; ctx.font = 'bold 10px monospace'; ctx.textAlign = 'center';
+      ctx.fillText(bossAlive ? 'BOSS' : `F${caveFloor + 1}`, caveDownStairs.x + caveDownStairs.w / 2, caveDownStairs.y + 24);
 
-      // Exit to Farm
       ctx.fillStyle = '#3f7d20';
       ctx.fillRect(caveExitPortal.x, caveExitPortal.y, caveExitPortal.w, caveExitPortal.h);
-      ctx.fillStyle = '#ecfccb';
-      ctx.font = 'bold 10px monospace';
-      ctx.fillText('FARM', caveExitPortal.x + caveExitPortal.w / 2, caveExitPortal.y + 22);
+      ctx.fillStyle = '#ecfccb'; ctx.font = 'bold 10px monospace';
+      ctx.fillText('FARM', caveExitPortal.x + caveExitPortal.w / 2, caveExitPortal.y + 24);
 
-      // Ore Rocks
       const oreColors = { coal: '#334155', iron: '#e2e8f0', goldOre: '#facc15', ruby: '#f43f5e' };
       for (let rk of rocks) {
         if (rk.flash > 0) rk.flash--;
         const rx = Math.round(rk.x), ry = Math.round(rk.y);
-        ctx.fillStyle = rk.flash > 0 ? '#ffffff' : '#64748b';
-        ctx.fillRect(rx - 12, ry - 10, 24, 20);
-        ctx.fillStyle = oreColors[rk.type];
-        ctx.fillRect(rx - 8, ry - 6, 6, 6);
-        ctx.fillRect(rx + 2, ry + 1, 6, 6);
+        ctx.fillStyle = rk.flash > 0 ? '#ffffff' : '#64748b'; ctx.fillRect(rx - 12, ry - 10, 24, 20);
+        ctx.fillStyle = oreColors[rk.type]; ctx.fillRect(rx - 8, ry - 6, 6, 6); ctx.fillRect(rx + 2, ry + 1, 6, 6);
       }
     }
 
-    // Slimes & Boss
     for (let en of enemies) {
       const ex = Math.round(en.x), ey = Math.round(en.y);
-      const wx = Math.round(Math.sin(en.squish) * 2);
-      const wy = Math.round(Math.cos(en.squish) * 1.5);
+      const wx = Math.round(Math.sin(en.squish) * 2), wy = Math.round(Math.cos(en.squish) * 1.5);
       const r = en.radius;
-
-      ctx.fillStyle = 'rgba(0,0,0,0.32)';
-      ctx.fillRect(ex - r, ey + r - 3, r * 2, 5);
-
-      ctx.fillStyle = en.flash > 0 ? '#ffffff' : en.color;
-      ctx.fillRect(ex - r - wx, ey - r + wy, (r + wx) * 2, (r - wy) * 2);
-
-      if (en.isBoss) {
-        ctx.fillStyle = '#facc15';
-        ctx.fillRect(ex - 12, ey - r - 9, 24, 7);
-      }
+      ctx.fillStyle = 'rgba(0,0,0,0.32)'; ctx.fillRect(ex - r, ey + r - 3, r * 2, 5);
+      ctx.fillStyle = en.flash > 0 ? '#ffffff' : en.color; ctx.fillRect(ex - r - wx, ey - r + wy, (r + wx) * 2, (r - wy) * 2);
+      if (en.isBoss) { ctx.fillStyle = '#facc15'; ctx.fillRect(ex - 12, ey - r - 9, 24, 7); }
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(ex - (en.isBoss ? 8 : 4), ey - 4, en.isBoss ? 5 : 3, en.isBoss ? 5 : 3);
       ctx.fillRect(ex + (en.isBoss ? 3 : 1), ey - 4, en.isBoss ? 5 : 3, en.isBoss ? 5 : 3);
-
       if (en.hp < en.maxHp) {
         const bw = r * 2;
-        ctx.fillStyle = '#090d16';
-        ctx.fillRect(ex - bw / 2, ey - r - 6, bw, 3);
-        ctx.fillStyle = '#ef4444';
-        ctx.fillRect(ex - bw / 2, ey - r - 6, Math.round(bw * (en.hp / en.maxHp)), 3);
+        ctx.fillStyle = '#090d16'; ctx.fillRect(ex - bw / 2, ey - r - 6, bw, 3);
+        ctx.fillStyle = '#ef4444'; ctx.fillRect(ex - bw / 2, ey - r - 6, Math.round(bw * (en.hp / en.maxHp)), 3);
       }
     }
 
-    // Farmer
     const bob = Math.hypot(player.vx, player.vy) > 0.4 ? Math.sin(player.bob) * 2 : 0;
-    drawFarmerSprite(
-      player.x,
-      player.y,
-      bob,
-      player.invincible % 10 > 5,
-      player.dashTimer > 0
-    );
+    drawFarmerSprite(player.x, player.y, bob, player.invincible % 10 > 5, player.dashTimer > 0);
 
-    // Sword / Pickaxe Slash
     if (player.attacking) {
       const a = Math.atan2(player.dirY, player.dirX);
-      ctx.save();
-      ctx.translate(Math.round(player.x), Math.round(player.y));
-      ctx.rotate(a);
-      ctx.strokeStyle = '#e0f2fe';
-      ctx.lineWidth = 6;
-      ctx.beginPath();
-      ctx.arc(6, 0, 26, -0.9, 0.9);
-      ctx.stroke();
-      ctx.restore();
+      ctx.save(); ctx.translate(Math.round(player.x), Math.round(player.y)); ctx.rotate(a);
+      ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.arc(6, 0, 26, -0.9, 0.9); ctx.stroke(); ctx.restore();
     }
 
-    // Particles
-    for (let pt of particles) {
-      ctx.globalAlpha = Math.max(0, pt.life);
-      ctx.fillStyle = pt.color;
-      ctx.fillRect(Math.round(pt.x), Math.round(pt.y), pt.size, pt.size);
+    const activeFog = zone === 'farm' ? farmFog : caveFog;
+    const startCol = Math.max(0, Math.floor(cam.x / FOG_CELL));
+    const endCol = Math.min(FOG_COLS - 1, Math.ceil((cam.x + VIEW_W) / FOG_CELL));
+    const startRow = Math.max(0, Math.floor(cam.y / FOG_CELL));
+    const endRow = Math.min(FOG_ROWS - 1, Math.ceil((cam.y + VIEW_H) / FOG_CELL));
+    ctx.fillStyle = 'rgba(7, 11, 20, 0.72)';
+    for (let r = startRow; r <= endRow; r++) {
+      for (let c = startCol; c <= endCol; c++) {
+        if (!activeFog[r][c]) ctx.fillRect(c * FOG_CELL, r * FOG_CELL, FOG_CELL, FOG_CELL);
+      }
     }
+
+    for (let pt of particles) { ctx.globalAlpha = Math.max(0, pt.life); ctx.fillStyle = pt.color; ctx.fillRect(Math.round(pt.x), Math.round(pt.y), pt.size, pt.size); }
+    ctx.globalAlpha = 1;
+    ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center';
+    for (let ft of floatingTexts) { ctx.globalAlpha = Math.max(0, ft.life); ctx.fillStyle = ft.color; ctx.fillText(ft.text, Math.round(ft.x), Math.round(ft.y)); }
     ctx.globalAlpha = 1;
 
-    // Floating Text
-    ctx.font = 'bold 11px monospace';
-    ctx.textAlign = 'center';
-    for (let ft of floatingTexts) {
-      ctx.globalAlpha = Math.max(0, ft.life);
-      ctx.fillStyle = ft.color;
-      ctx.fillText(ft.text, Math.round(ft.x), Math.round(ft.y));
-    }
-    ctx.globalAlpha = 1;
+    ctx.restore();
 
-    // Cave Lantern Vignette
     if (zone === 'cave') {
-      const grad = ctx.createRadialGradient(player.x, player.y, 35, player.x, player.y, 220);
-      grad.addColorStop(0, 'rgba(0,0,0,0)');
-      grad.addColorStop(1, 'rgba(2,6,23,0.65)');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+      const px = player.x - cam.x, py = player.y - cam.y;
+      const grad = ctx.createRadialGradient(px, py, 35, px, py, 230);
+      grad.addColorStop(0, 'rgba(0,0,0,0)'); grad.addColorStop(1, 'rgba(2,6,23,0.65)');
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
     }
 
     if (gameOver) {
-      ctx.fillStyle = 'rgba(0,0,0,0.72)';
-      ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 28px monospace';
+      ctx.fillStyle = 'rgba(0,0,0,0.72)'; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 28px monospace'; ctx.textAlign = 'center';
       ctx.fillText('KNOCKED OUT', VIEW_W / 2, VIEW_H / 2 - 12);
     }
-
-    ctx.restore();
   }
 
-  function loop() {
-    update();
+  let lastTime = performance.now();
+  function loop(now = performance.now()) {
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+    update(dt);
     draw();
     requestAnimationFrame(loop);
   }
+  revealFog(farmFog, player.x, player.y, 3);
   loadGame();
   updateHUD();
   loop();
