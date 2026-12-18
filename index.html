@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Crop & Clash: 3D Diorama Pixel RPG</title>
+  <title>Crop & Clash: True 3D RPG</title>
   <style>
     * {
       box-sizing: border-box;
@@ -28,7 +28,6 @@
       width: 100vw;
       height: 100vh;
       display: block;
-      image-rendering: pixelated;
       touch-action: none;
     }
     .top-hud {
@@ -127,10 +126,10 @@
       touch-action: none;
     }
     .round-btn:active { transform: scale(0.92); }
-    .btn-interact { background: rgba(234, 179, 8, 0.82); }
-    .btn-eat { background: rgba(16, 185, 129, 0.82); }
-    .btn-dash { background: rgba(14, 165, 233, 0.82); }
-    .btn-swing { background: rgba(225, 29, 72, 0.86); font-size: 12px; }
+    .btn-interact { background: rgba(234, 179, 8, 0.85); }
+    .btn-eat { background: rgba(16, 185, 129, 0.85); }
+    .btn-dash { background: rgba(14, 165, 233, 0.85); }
+    .btn-swing { background: rgba(225, 29, 72, 0.88); font-size: 12px; }
 
     /* Shared Modal Style */
     .modal-box {
@@ -263,6 +262,7 @@
       z-index: 25;
     }
   </style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 </head>
 <body>
 
@@ -415,28 +415,82 @@
 
 <script>
   const canvas = document.getElementById('game');
-  const ctx = canvas.getContext('2d');
   const shopModal = document.getElementById('shopModal');
   const anvilModal = document.getElementById('anvilModal');
   const anvilCanvas = document.getElementById('anvilCanvas');
   const actx = anvilCanvas.getContext('2d');
   const restartBtn = document.getElementById('restartBtn');
 
-  const VIEW_W = 640;
-  const VIEW_H = 384;
-  const WORLD_W = 1200;
-  const WORLD_H = 900;
-  const TILE = 32;
-  const FOG_CELL = 48;
-  const FOG_COLS = Math.ceil(WORLD_W / FOG_CELL);
-  const FOG_ROWS = Math.ceil(WORLD_H / FOG_CELL);
+  // True 3D Three.js Setup
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x1b263b);
+  scene.fog = new THREE.FogExp2(0x1b263b, 0.011);
 
-  function resizeCanvas() {
-    canvas.width = VIEW_W;
-    canvas.height = VIEW_H;
+  const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 200);
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  const ambientLight = new THREE.AmbientLight(0xffffff, 0.65);
+  scene.add(ambientLight);
+
+  const dirLight = new THREE.DirectionalLight(0xfff5d6, 0.95);
+  dirLight.position.set(16, 26, 18);
+  dirLight.castShadow = true;
+  dirLight.shadow.mapSize.width = 1024;
+  dirLight.shadow.mapSize.height = 1024;
+  dirLight.shadow.camera.near = 2;
+  dirLight.shadow.camera.far = 90;
+  const d = 28;
+  dirLight.shadow.camera.left = -d;
+  dirLight.shadow.camera.right = d;
+  dirLight.shadow.camera.top = d;
+  dirLight.shadow.camera.bottom = -d;
+  scene.add(dirLight);
+  scene.add(dirLight.target);
+
+  // World units (1 unit = ~28px in old layout)
+  const HALF_W = 22;
+  const HALF_D = 18;
+
+  // Ground plane + checkerboard tiles
+  const groundMat = new THREE.MeshStandardMaterial({ color: 0x4ea32b, roughness: 0.9 });
+  const groundMesh = new THREE.Mesh(new THREE.BoxGeometry(HALF_W * 2 + 2, 1, HALF_D * 2 + 2), groundMat);
+  groundMesh.position.set(0, -0.5, 0);
+  groundMesh.receiveShadow = true;
+  scene.add(groundMesh);
+
+  const tileGroup = new THREE.Group();
+  scene.add(tileGroup);
+  const tileGeo = new THREE.BoxGeometry(2, 0.06, 2);
+  const farmTileLight = new THREE.MeshStandardMaterial({ color: 0x5ab532, roughness: 0.88 });
+  const farmTileDark = new THREE.MeshStandardMaterial({ color: 0x4a9c28, roughness: 0.88 });
+  const caveTileLight = new THREE.MeshStandardMaterial({ color: 0x2a3444, roughness: 0.9 });
+  const caveTileDark = new THREE.MeshStandardMaterial({ color: 0x202836, roughness: 0.9 });
+
+  function buildTileGrid(isCave) {
+    while (tileGroup.children.length) tileGroup.remove(tileGroup.children[0]);
+    for (let x = -HALF_W; x < HALF_W; x += 2) {
+      for (let z = -HALF_D; z < HALF_D; z += 2) {
+        const idx = (Math.abs(x) + Math.abs(z)) / 2;
+        const mat = isCave
+          ? (idx % 2 === 0 ? caveTileLight : caveTileDark)
+          : (idx % 2 === 0 ? farmTileLight : farmTileDark);
+        const m = new THREE.Mesh(tileGeo, mat);
+        m.position.set(x + 1, 0.01, z + 1);
+        m.receiveShadow = true;
+        tileGroup.add(m);
+      }
+    }
   }
-  resizeCanvas();
-  window.addEventListener('resize', resizeCanvas);
 
   let audioCtx = null;
   function beep(freq, dur = 0.08, type = 'square', vol = 0.04) {
@@ -477,13 +531,12 @@
 
   // Slower, steadier pace
   const player = {
-    x: 560, y: 460, radius: 12,
-    vx: 0, vy: 0, accel: 0.72,
+    x: 0, z: 3, vx: 0, vz: 0, accel: 0.022,
     hp: 100, maxHp: 100,
     swordLv: 1, swordBonusPwr: 0,
     pickLv: 1, pickBonusPwr: 0,
     armorLv: 0, armorBonusPwr: 0,
-    dirX: 1, dirY: 0,
+    dirX: 0, dirZ: -1,
     attacking: false, attackTimer: 0, attackCooldown: 0,
     dashTimer: 0, dashCooldown: 0,
     invincible: 0, bob: 0
@@ -493,97 +546,200 @@
   function getPickPower() { return player.pickLv + player.pickBonusPwr; }
   function getArmorPower() { return player.armorLv + player.armorBonusPwr; }
 
-  const cam = { x: 0, y: 0 };
+  // 3D Farmer Character Mesh
+  const playerMesh = new THREE.Group();
+  const bodyMesh = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.0, 0.65), new THREE.MeshStandardMaterial({ color: 0x2563eb }));
+  bodyMesh.position.y = 0.8; bodyMesh.castShadow = true;
+  const headMesh = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.8, 0.8), new THREE.MeshStandardMaterial({ color: 0xfcd34d }));
+  headMesh.position.y = 1.7; headMesh.castShadow = true;
+  const hatBrim = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.14, 1.4), new THREE.MeshStandardMaterial({ color: 0xfacc15 }));
+  hatBrim.position.y = 2.08; hatBrim.castShadow = true;
+  const hatTop = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.35, 0.85), new THREE.MeshStandardMaterial({ color: 0xfacc15 }));
+  hatTop.position.y = 2.3; hatTop.castShadow = true;
+  const swordMesh = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 1.1), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.6, roughness: 0.3 }));
+  swordMesh.position.set(0.65, 1.0, -0.4); swordMesh.castShadow = true;
+  playerMesh.add(bodyMesh, headMesh, hatBrim, hatTop, swordMesh);
+  scene.add(playerMesh);
 
-  let farmFog = Array.from({ length: FOG_ROWS }, () => Array(FOG_COLS).fill(false));
-  let caveFog = Array.from({ length: FOG_ROWS }, () => Array(FOG_COLS).fill(false));
+  // World groups
+  const farmGroup = new THREE.Group();
+  const caveGroup = new THREE.Group();
+  const entityGroup = new THREE.Group();
+  const fxGroup = new THREE.Group();
+  scene.add(farmGroup, caveGroup, entityGroup, fxGroup);
 
-  const shopStall = { x: 760, y: 340, w: 84, h: 56 };
-  const anvilStation = { x: 870, y: 356, w: 40, h: 36 };
-  const cavePortal = { x: 568, y: 120, w: 64, h: 40 };
-  const caveExitPortal = { x: 568, y: 780, w: 64, h: 40 };
-  const caveDownStairs = { x: 572, y: 90, w: 56, h: 40 };
+  const shopPos = { x: 6, z: -1 };
+  const anvilPos = { x: 9.5, z: -1 };
+  const cavePortalPos = { x: 0, z: -11 };
+  const caveExitPos = { x: 0, z: 12 };
+  const caveDownPos = { x: 0, z: -12 };
 
-  // 3D-style trees around the farm perimeter for diorama depth
-  const farmTrees = [
-    { x: 110, y: 110 }, { x: 260, y: 95 }, { x: 920, y: 115 }, { x: 1070, y: 140 },
-    { x: 120, y: 540 }, { x: 1080, y: 580 }, { x: 320, y: 810 }, { x: 860, y: 800 }
+  const treeCoords = [
+    [-16, -12], [-10, -13], [11, -12], [16, -10],
+    [-16, 6], [16, 8], [-9, 13], [10, 13]
   ];
 
-  const wildNodes = [
-    { x: 180, y: 170, type: 'berry', cooldown: 0 },
-    { x: 990, y: 180, type: 'berry', cooldown: 0 },
-    { x: 210, y: 730, type: 'turnip', cooldown: 0 },
-    { x: 980, y: 720, type: 'star', cooldown: 0 },
-    { x: 1080, y: 460, type: 'chest', opened: false }
-  ];
+  // Build 3D Farm Props
+  function buildFarmScene() {
+    while (farmGroup.children.length) farmGroup.remove(farmGroup.children[0]);
+    groundMat.color.setHex(0x4ea32b);
+    scene.background.setHex(0x38bdf8);
+    scene.fog.color.setHex(0x38bdf8);
+    buildTileGrid(false);
 
+    // 3D Trees
+    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x78350f });
+    const leafMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.8 });
+    const leafTopMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.75 });
+    for (let [tx, tz] of treeCoords) {
+      const tr = new THREE.Group();
+      const trunk = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.8, 0.7), trunkMat);
+      trunk.position.y = 0.9; trunk.castShadow = true;
+      const canopy = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.8, 2.6), leafMat);
+      canopy.position.y = 2.5; canopy.castShadow = true;
+      const top = new THREE.Mesh(new THREE.BoxGeometry(1.7, 1.1, 1.7), leafTopMat);
+      top.position.y = 3.7; top.castShadow = true;
+      tr.add(trunk, canopy, top);
+      tr.position.set(tx, 0, tz);
+      farmGroup.add(tr);
+    }
+
+    // 3D Shop Stall
+    const shop = new THREE.Group();
+    const sBase = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.0, 2.4), new THREE.MeshStandardMaterial({ color: 0x92400e }));
+    sBase.position.y = 1.0; sBase.castShadow = true; sBase.receiveShadow = true;
+    const sRoof = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.55, 2.8), new THREE.MeshStandardMaterial({ color: 0xef4444 }));
+    sRoof.position.y = 2.25; sRoof.castShadow = true;
+    const sStripe = new THREE.Mesh(new THREE.BoxGeometry(3.84, 0.25, 2.84), new THREE.MeshStandardMaterial({ color: 0xfacc15 }));
+    sStripe.position.y = 2.25;
+    shop.add(sBase, sRoof, sStripe);
+    shop.position.set(shopPos.x, 0, shopPos.z);
+    farmGroup.add(shop);
+
+    // 3D Anvil
+    const anvil = new THREE.Group();
+    const aFoot = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.35, 1.0), new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7, roughness: 0.3 }));
+    aFoot.position.y = 0.175; aFoot.castShadow = true;
+    const aNeck = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.5, 0.65), new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.7, roughness: 0.3 }));
+    aNeck.position.y = 0.6; aNeck.castShadow = true;
+    const aTop = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.4, 1.05), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.8, roughness: 0.25 }));
+    aTop.position.y = 1.0; aTop.castShadow = true;
+    anvil.add(aFoot, aNeck, aTop);
+    anvil.position.set(anvilPos.x, 0, anvilPos.z);
+    farmGroup.add(anvil);
+
+    // 3D Cave Archway
+    const arch = new THREE.Group();
+    const leftP = new THREE.Mesh(new THREE.BoxGeometry(0.8, 3.0, 1.2), new THREE.MeshStandardMaterial({ color: 0x475569 }));
+    leftP.position.set(-1.6, 1.5, 0); leftP.castShadow = true;
+    const rightP = new THREE.Mesh(new THREE.BoxGeometry(0.8, 3.0, 1.2), new THREE.MeshStandardMaterial({ color: 0x475569 }));
+    rightP.position.set(1.6, 1.5, 0); rightP.castShadow = true;
+    const lintel = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.8, 1.4), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+    lintel.position.set(0, 3.2, 0); lintel.castShadow = true;
+    const portalGlow = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.4, 0.3), new THREE.MeshStandardMaterial({ color: 0x0f172a, emissive: 0x1e1b4b }));
+    portalGlow.position.set(0, 1.2, 0);
+    arch.add(leftP, rightP, lintel, portalGlow);
+    arch.position.set(cavePortalPos.x, 0, cavePortalPos.z);
+    farmGroup.add(arch);
+  }
+
+  // Farm Plots Data & 3D Meshes
   const plots = [];
   for (let r = 0; r < 2; r++) {
     for (let c = 0; c < 6; c++) {
+      const x = -5.5 + c * 2.1;
+      const z = 1.5 + r * 2.2;
+      const soilMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(1.6, 0.24, 1.6),
+        new THREE.MeshStandardMaterial({ color: 0x7c4a21, roughness: 0.95 })
+      );
+      soilMesh.position.set(x, 0.12, z);
+      soilMesh.receiveShadow = true;
+      scene.add(soilMesh);
+
+      const cropMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(0.7, 0.7, 0.7),
+        new THREE.MeshStandardMaterial({ color: 0xfacc15 })
+      );
+      cropMesh.position.set(x, 0.5, z);
+      cropMesh.visible = false;
+      cropMesh.castShadow = true;
+      scene.add(cropMesh);
+
       plots.push({
-        x: 380 + c * 42,
-        y: 440 + r * 44,
-        size: 34,
-        cropType: 'turnip',
-        stage: 0,
-        growth: 0,
-        unlockLv: c < 4 ? 1 : (c === 4 ? 2 : 3)
+        x, z, cropType: 'turnip', stage: 0, growth: 0,
+        unlockLv: c < 4 ? 1 : (c === 4 ? 2 : 3),
+        soilMesh, cropMesh
       });
     }
   }
 
+  // Wild Nodes & 3D Chest/Bushes
+  const wildNodes = [
+    { x: -12, z: -9, type: 'berry', cooldown: 0, mesh: null },
+    { x: 12, z: -9, type: 'berry', cooldown: 0, mesh: null },
+    { x: -12, z: 9, type: 'turnip', cooldown: 0, mesh: null },
+    { x: 12, z: 9, type: 'star', cooldown: 0, mesh: null },
+    { x: 13.5, z: 1.5, type: 'chest', opened: false, mesh: null }
+  ];
+  for (let wn of wildNodes) {
+    const color = wn.type === 'chest' ? 0xf59e0b : 0x22c55e;
+    const m = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.9, 1.1), new THREE.MeshStandardMaterial({ color }));
+    m.position.set(wn.x, 0.45, wn.z);
+    m.castShadow = true;
+    scene.add(m);
+    wn.mesh = m;
+  }
+
   const forge = {
-    phase: 'idle',
-    gear: 'sword',
-    mat: 'iron',
-    quality: 0,
-    heat: 0.25,
-    heatTimer: 0,
-    strikesLeft: 3,
-    cursorPos: 0.5,
-    cursorDir: 1,
-    quenchX: 390,
-    quenchY: 72,
-    quenchVx: 0,
-    quenchVy: 0,
-    quenchFlying: false
+    phase: 'idle', gear: 'sword', mat: 'iron', quality: 0,
+    heat: 0.25, heatTimer: 0, strikesLeft: 3,
+    cursorPos: 0.5, cursorDir: 1,
+    quenchX: 390, quenchY: 72, quenchVx: 0, quenchVy: 0, quenchFlying: false
   };
 
   let rocks = [];
   let enemies = [];
-  let particles = [];
+  let fxMeshes = [];
   let floatingTexts = [];
   let spawnTimer = 0;
 
-  function revealFog(grid, x, y, radiusCells = 2) {
-    const col = Math.floor(x / FOG_CELL);
-    const row = Math.floor(y / FOG_CELL);
-    for (let r = row - radiusCells; r <= row + radiusCells; r++) {
-      for (let c = col - radiusCells; c <= col + radiusCells; c++) {
-        if (r >= 0 && r < FOG_ROWS && c >= 0 && c < FOG_COLS) grid[r][c] = true;
-      }
-    }
-  }
-
   function spawnAnimal(type) {
+    const mesh = new THREE.Mesh(
+      new THREE.BoxGeometry(type === 'cow' ? 1.5 : 0.85, type === 'cow' ? 1.1 : 0.75, type === 'cow' ? 1.0 : 0.75),
+      new THREE.MeshStandardMaterial({ color: type === 'cow' ? 0xf8fafc : 0xffffff })
+    );
+    mesh.castShadow = true;
+    scene.add(mesh);
     animals.push({
       type,
-      x: 420 + Math.random() * 340,
-      y: 260 + Math.random() * 140,
-      vx: (Math.random() - 0.5) * 0.75,
-      vy: (Math.random() - 0.5) * 0.75,
-      timer: type === 'chicken' ? 420 : 540
+      x: -4 + Math.random() * 8,
+      z: -6 + Math.random() * 4,
+      vx: (Math.random() - 0.5) * 0.025,
+      vz: (Math.random() - 0.5) * 0.025,
+      timer: type === 'chicken' ? 420 : 540,
+      mesh
     });
   }
 
   function spawnWorker() {
-    workers.push({ x: 420 + Math.random() * 180, y: 430 + Math.random() * 90, cooldown: 0 });
+    const mesh = new THREE.Mesh(
+      new THREE.BoxGeometry(0.85, 1.35, 0.75),
+      new THREE.MeshStandardMaterial({ color: 0x10b981 })
+    );
+    mesh.castShadow = true;
+    scene.add(mesh);
+    workers.push({
+      x: -3 + Math.random() * 6,
+      z: 2 + Math.random() * 2,
+      cooldown: 0,
+      mesh
+    });
   }
 
   function saveGame() {
     try {
-      localStorage.setItem('cropClash3DDiorama', JSON.stringify({
+      localStorage.setItem('cropClashTrue3D', JSON.stringify({
         gold, inv, farmLv, workerLv,
         chickens: animals.filter(a => a.type === 'chicken').length,
         cows: animals.filter(a => a.type === 'cow').length,
@@ -598,7 +754,7 @@
 
   function loadGame() {
     try {
-      const raw = localStorage.getItem('cropClash3DDiorama');
+      const raw = localStorage.getItem('cropClashTrue3D');
       if (!raw) return;
       const d = JSON.parse(raw);
       if (typeof d.gold === 'number') gold = d.gold;
@@ -613,24 +769,33 @@
       player.armorBonusPwr = d.armorBonusPwr || 0;
       player.maxHp = d.maxHp || 100;
       player.hp = player.maxHp;
+      for (let a of animals) scene.remove(a.mesh);
       animals = [];
       for (let i = 0; i < (d.chickens || 0); i++) spawnAnimal('chicken');
       for (let i = 0; i < (d.cows || 0); i++) spawnAnimal('cow');
+      for (let w of workers) scene.remove(w.mesh);
       workers = [];
       for (let i = 0; i < (d.workerCount || 0); i++) spawnWorker();
     } catch (e) {}
   }
 
-  function addShake(i, t) { shakeIntensity = i; shakeTime = t; }
-  function spawnParticles(x, y, color, count = 8, speed = 2.6) {
+  function addShake(i, t) { shakeIntensity = i * 0.04; shakeTime = t; }
+
+  function spawnBurst3D(x, z, color, count = 8) {
+    const mat = new THREE.MeshBasicMaterial({ color });
+    const geo = new THREE.BoxGeometry(0.24, 0.24, 0.24);
     for (let i = 0; i < count; i++) {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(x, 0.6, z);
       const a = Math.random() * Math.PI * 2;
-      const m = (0.35 + Math.random() * 0.65) * speed;
-      particles.push({ x, y, vx: Math.cos(a) * m, vy: Math.sin(a) * m, size: 3 + Math.floor(Math.random() * 3), color, life: 1 });
+      const sp = 0.04 + Math.random() * 0.08;
+      fxGroup.add(m);
+      fxMeshes.push({ mesh: m, vx: Math.cos(a) * sp, vy: 0.06 + Math.random() * 0.06, vz: Math.sin(a) * sp, life: 1 });
     }
   }
+
   function spawnText(x, y, text, color) {
-    floatingTexts.push({ x, y, text, color, vy: -0.85, life: 1 });
+    floatingTexts.push({ x, y, text, color, life: 1 });
   }
 
   function getForgeRankInfo(q) {
@@ -964,74 +1129,123 @@
     return null;
   }
 
+  function clearEntities() {
+    for (let e of enemies) entityGroup.remove(e.mesh);
+    enemies = [];
+    for (let r of rocks) entityGroup.remove(r.mesh);
+    rocks = [];
+  }
+
+  function setFarmVisibility(visible) {
+    farmGroup.visible = visible;
+    for (let p of plots) {
+      p.soilMesh.visible = visible && p.unlockLv <= farmLv;
+      p.cropMesh.visible = visible && p.unlockLv <= farmLv && p.stage > 0;
+    }
+    for (let wn of wildNodes) wn.mesh.visible = visible;
+    for (let a of animals) a.mesh.visible = visible;
+    for (let w of workers) w.mesh.visible = visible;
+  }
+
+  function spawnEnemy3D(isBoss = false) {
+    const color = isBoss ? 0xa855f7 : (caveFloor >= 4 ? 0xa855f7 : (caveFloor >= 2 ? 0xec4899 : 0xf43f5e));
+    const r = isBoss ? 1.5 : 0.72;
+    const mesh = new THREE.Mesh(
+      new THREE.BoxGeometry(r * 1.6, r * 1.3, r * 1.6),
+      new THREE.MeshStandardMaterial({ color, roughness: 0.4 })
+    );
+    const x = isBoss ? 0 : (-13 + Math.random() * 26);
+    const z = isBoss ? -4 : (-11 + Math.random() * 18);
+    mesh.position.set(x, r * 0.65, z);
+    mesh.castShadow = true;
+    entityGroup.add(mesh);
+
+    enemies.push({
+      x, z, vx: 0, vz: 0, radius: r, isBoss,
+      accel: isBoss ? (0.004 + caveFloor * 0.0005) : (0.0032 + Math.min(caveFloor * 0.0004, 0.0022)),
+      hp: isBoss ? (25 + caveFloor * 12) : (2 + caveFloor * 2),
+      maxHp: isBoss ? (25 + caveFloor * 12) : (2 + caveFloor * 2),
+      dmg: isBoss ? (16 + caveFloor * 2) : (7 + caveFloor * 2),
+      color, squish: Math.random() * Math.PI * 2, mesh
+    });
+  }
+
   function enterCave(floor) {
     zone = 'cave'; caveFloor = floor;
-    player.x = 600; player.y = 720;
-    player.vx = 0; player.vy = 0;
-    enemies = []; rocks = []; spawnTimer = 0;
-    revealFog(caveFog, player.x, player.y, 3);
-    beep(180, 0.14, 'sawtooth', 0.05);
+    player.x = 0; player.z = 10;
+    player.vx = 0; player.vz = 0;
+    clearEntities();
+    setFarmVisibility(false);
+    while (caveGroup.children.length) caveGroup.remove(caveGroup.children[0]);
+
+    groundMat.color.setHex(0x1e293b);
+    scene.background.setHex(0x090d16);
+    scene.fog.color.setHex(0x090d16);
+    buildTileGrid(true);
+
+    // 3D Exit & Next-Floor Pads
+    const exitPad = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.2, 1.6), new THREE.MeshStandardMaterial({ color: 0x4ade80, emissive: 0x14532d }));
+    exitPad.position.set(caveExitPos.x, 0.1, caveExitPos.z);
+    caveGroup.add(exitPad);
 
     const isBoss = floor % 5 === 0;
-    const rCount = isBoss ? 6 : 11 + Math.min(floor, 6);
+    const downPad = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.2, 1.6), new THREE.MeshStandardMaterial({ color: isBoss ? 0x64748b : 0xfacc15, emissive: isBoss ? 0x1e293b : 0x713f12 }));
+    downPad.position.set(caveDownPos.x, 0.1, caveDownPos.z);
+    caveGroup.add(downPad);
+
+    beep(180, 0.14, 'sawtooth', 0.05);
+
+    const oreColorMap = { coal: 0x334155, iron: 0xe2e8f0, goldOre: 0xfacc15, ruby: 0xf43f5e };
+    const rCount = isBoss ? 6 : 10 + Math.min(floor, 5);
     for (let i = 0; i < rCount; i++) {
-      const x = 140 + Math.random() * (WORLD_W - 280);
-      const y = 150 + Math.random() * (WORLD_H - 300);
+      const x = -14 + Math.random() * 28;
+      const z = -10 + Math.random() * 19;
       let type = 'coal';
       const roll = Math.random() + floor * 0.15;
       if (roll > 1.35) type = 'ruby';
       else if (roll > 1.0) type = 'goldOre';
       else if (roll > 0.65) type = 'iron';
       const hpMap = { coal: 2, iron: 4, goldOre: 6, ruby: 9 };
-      rocks.push({ x, y, r: 15, type, hp: hpMap[type], maxHp: hpMap[type], flash: 0 });
+      const mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(1.15, 1.0, 1.15),
+        new THREE.MeshStandardMaterial({ color: oreColorMap[type], roughness: 0.6 })
+      );
+      mesh.position.set(x, 0.5, z);
+      mesh.castShadow = true;
+      entityGroup.add(mesh);
+      rocks.push({ x, z, r: 0.85, type, hp: hpMap[type], maxHp: hpMap[type], mesh });
     }
 
     if (isBoss) {
-      enemies.push({
-        x: 600, y: 360, vx: 0, vy: 0, radius: 28, isBoss: true,
-        accel: 0.11 + floor * 0.012, hp: 25 + floor * 12, maxHp: 25 + floor * 12,
-        dmg: 16 + floor * 2, color: '#a855f7', flash: 0, squish: 0
-      });
-      spawnEnemy();
-      spawnText(600, 320, `SLIME KING F${floor}!`, '#facc15');
+      spawnEnemy3D(true);
+      spawnEnemy3D(false);
+      spawnText(window.innerWidth / 2, 110, `SLIME KING F${floor}!`, '#facc15');
     } else {
-      // Lower monster count at a time (2 to 6 slimes)
-      const count = Math.min(2 + floor, 6);
-      for (let i = 0; i < count; i++) spawnEnemy();
-      spawnText(player.x, player.y - 30, `Cave Floor ${floor}`, '#facc15');
+      const count = Math.min(2 + floor, 5);
+      for (let i = 0; i < count; i++) spawnEnemy3D(false);
+      spawnText(window.innerWidth / 2, 110, `Cave Floor ${floor}`, '#facc15');
     }
     updateHUD();
   }
 
   function exitCave() {
     zone = 'farm';
-    player.x = 600; player.y = 185;
-    player.vx = 0; player.vy = 0;
-    enemies = []; rocks = [];
-    revealFog(farmFog, player.x, player.y, 3);
+    player.x = 0; player.z = -8.5;
+    player.vx = 0; player.vz = 0;
+    clearEntities();
+    while (caveGroup.children.length) caveGroup.remove(caveGroup.children[0]);
+    buildFarmScene();
+    setFarmVisibility(true);
     beep(360, 0.1, 'triangle', 0.05);
     updateHUD();
-  }
-
-  function spawnEnemy() {
-    enemies.push({
-      x: 180 + Math.random() * (WORLD_W - 360),
-      y: 180 + Math.random() * (WORLD_H - 360),
-      vx: 0, vy: 0, radius: 12, isBoss: false,
-      accel: 0.085 + Math.min(caveFloor * 0.01, 0.06),
-      hp: 2 + caveFloor * 2, maxHp: 2 + caveFloor * 2,
-      dmg: 7 + caveFloor * 2,
-      color: caveFloor >= 4 ? '#a855f7' : (caveFloor >= 2 ? '#ec4899' : '#f43f5e'),
-      flash: 0, squish: Math.random() * Math.PI * 2
-    });
   }
 
   function eatFood() {
     if (inv.steak > 0 && player.hp < player.maxHp && !gameOver) {
       inv.steak -= 1; player.hp = Math.min(player.maxHp, player.hp + 50);
       beep(580, 0.1, 'sine');
-      spawnParticles(player.x, player.y, '#10b981', 12, 2.5);
-      spawnText(player.x, player.y - 16, '+50 HP', '#10b981');
+      spawnBurst3D(player.x, player.z, 0x10b981, 12);
+      spawnText(window.innerWidth / 2, window.innerHeight * 0.42, '+50 HP', '#10b981');
       saveGame(); updateHUD();
     }
   }
@@ -1040,36 +1254,38 @@
     if (player.dashCooldown <= 0 && !gameOver && !shopOpen && !anvilOpen) {
       player.dashTimer = 9; player.dashCooldown = 55;
       player.invincible = Math.max(player.invincible, 14);
-      player.vx = player.dirX * 9.5; player.vy = player.dirY * 9.5;
+      player.vx = player.dirX * 0.34; player.vz = player.dirZ * 0.34;
       beep(290, 0.09, 'triangle', 0.04);
-      spawnParticles(player.x, player.y, '#38bdf8', 8, 2.2);
+      spawnBurst3D(player.x, player.z, 0x38bdf8, 8);
     }
   }
 
   function handleInteract() {
     if (gameOver || shopOpen || anvilOpen) return;
     if (zone === 'farm') {
-      if (Math.hypot(player.x - (shopStall.x + shopStall.w / 2), player.y - (shopStall.y + shopStall.h / 2)) < 68) {
+      if (Math.hypot(player.x - shopPos.x, player.z - shopPos.z) < 3.4) {
         openShop(); return;
       }
-      if (Math.hypot(player.x - (anvilStation.x + anvilStation.w / 2), player.y - (anvilStation.y + anvilStation.h / 2)) < 58) {
+      if (Math.hypot(player.x - anvilPos.x, player.z - anvilPos.z) < 2.8) {
         openAnvil(); return;
       }
       for (let wn of wildNodes) {
-        if (Math.hypot(player.x - wn.x, player.y - wn.y) < 42) {
+        if (Math.hypot(player.x - wn.x, player.z - wn.z) < 2.3) {
           if (wn.type === 'chest' && !wn.opened) {
             wn.opened = true;
+            wn.mesh.material.color.setHex(0x78716c);
             gold += 65; inv.berrySeed += 2;
             beep(820, 0.16, 'triangle');
-            spawnParticles(wn.x, wn.y, '#facc15', 16, 3.0);
-            spawnText(wn.x, wn.y - 14, '+65g & 2 Berry Seeds!', '#facc15');
+            spawnBurst3D(wn.x, wn.z, 0xfacc15, 16);
+            spawnText(window.innerWidth / 2, window.innerHeight * 0.38, '+65g & 2 Berry Seeds!', '#facc15');
             saveGame(); updateHUD();
             return;
           } else if (wn.type !== 'chest' && wn.cooldown <= 0) {
             wn.cooldown = 600;
+            wn.mesh.scale.setScalar(0.5);
             inv[wn.type] += 1;
             beep(580, 0.08, 'triangle');
-            spawnText(wn.x, wn.y - 12, `+1 Wild ${wn.type}`, '#a3e635');
+            spawnText(window.innerWidth / 2, window.innerHeight * 0.38, `+1 Wild ${wn.type}`, '#a3e635');
             saveGame(); updateHUD();
             return;
           }
@@ -1077,26 +1293,24 @@
       }
       for (let p of plots) {
         if (p.unlockLv > farmLv) continue;
-        const px = p.x + p.size / 2, py = p.y + p.size / 2;
-        if (Math.hypot(player.x - px, player.y - py) < 46) {
+        if (Math.hypot(player.x - p.x, player.z - p.z) < 2.2) {
           if (p.stage === 0) {
             const seed = pickSeedToPlant();
             if (!seed) {
-              spawnText(px, py - 12, 'No Seeds! Buy in Shop', '#fca5a5');
+              spawnText(window.innerWidth / 2, window.innerHeight * 0.4, 'No Seeds! Buy in Shop', '#fca5a5');
             } else {
-              p.cropType = seed;
-              p.stage = 1; p.growth = 0;
+              p.cropType = seed; p.stage = 1; p.growth = 0;
               beep(340, 0.06, 'sine');
-              spawnParticles(px, py, '#a3e635', 6, 1.8);
-              spawnText(px, py - 12, `Planted ${seed}`, '#ecfccb');
+              spawnBurst3D(p.x, p.z, 0xa3e635, 6);
+              spawnText(window.innerWidth / 2, window.innerHeight * 0.4, `Planted ${seed}`, '#ecfccb');
               saveGame(); updateHUD();
             }
           } else if (p.stage === 2) {
-            p.stage = 0;
+            p.stage = 0; p.cropMesh.visible = false;
             inv[p.cropType] += 1;
             beep(560, 0.09, 'triangle');
-            spawnParticles(px, py, '#facc15', 10, 2.6);
-            spawnText(px, py - 12, `+1 ${p.cropType}`, '#facc15');
+            spawnBurst3D(p.x, p.z, 0xfacc15, 10);
+            spawnText(window.innerWidth / 2, window.innerHeight * 0.4, `+1 ${p.cropType}`, '#facc15');
             saveGame(); updateHUD();
           }
           return;
@@ -1108,31 +1322,35 @@
   function triggerAttack() {
     if (player.attackCooldown <= 0 && !gameOver && !shopOpen && !anvilOpen) {
       player.attacking = true; player.attackTimer = 12;
-      player.attackCooldown = Math.max(12, 20 - getPickPower());
-      player.vx += player.dirX * 2.2; player.vy += player.dirY * 2.2;
+      player.attackCooldown = Math.max(14, 22 - getPickPower());
+      player.vx += player.dirX * 0.08; player.vz += player.dirZ * 0.08;
       beep(240, 0.06, 'sawtooth', 0.03);
 
       const swordPwr = getSwordPower();
       const pickPwr = getPickPower();
-      const reach = 46, hitX = player.x + player.dirX * 24, hitY = player.y + player.dirY * 24;
+      const reach = 2.6;
+      const hitX = player.x + player.dirX * 1.3;
+      const hitZ = player.z + player.dirZ * 1.3;
       let hit = false;
 
       for (let i = enemies.length - 1; i >= 0; i--) {
         const en = enemies[i];
-        if (Math.hypot(hitX - en.x, hitY - en.y) < reach + en.radius) {
-          hit = true; en.hp -= swordPwr; en.flash = 8;
-          const dx = en.x - player.x, dy = en.y - player.y, l = Math.hypot(dx, dy) || 1;
-          const kb = en.isBoss ? 3.5 : 7.5;
-          en.vx += (dx / l) * kb; en.vy += (dy / l) * kb;
-          spawnParticles(en.x, en.y, en.color, 7, 2.5); spawnText(en.x, en.y - en.radius, `-${swordPwr}`, '#fff');
+        if (Math.hypot(hitX - en.x, hitZ - en.z) < reach + en.radius) {
+          hit = true; en.hp -= swordPwr;
+          const dx = en.x - player.x, dz = en.z - player.z, l = Math.hypot(dx, dz) || 1;
+          const kb = en.isBoss ? 0.14 : 0.32;
+          en.vx += (dx / l) * kb; en.vz += (dz / l) * kb;
+          spawnBurst3D(en.x, en.z, en.color, 7);
+          spawnText(window.innerWidth / 2, window.innerHeight * 0.36, `-${swordPwr}`, '#fff');
           if (en.hp <= 0) {
+            entityGroup.remove(en.mesh);
             enemies.splice(i, 1);
             const dropG = en.isBoss ? 120 + caveFloor * 25 : 8 + caveFloor * 4;
             gold += dropG;
-            if (en.isBoss) { inv.ruby += 2; spawnText(en.x, en.y - 30, '+2 Ruby!', '#f43f5e'); }
+            if (en.isBoss) { inv.ruby += 2; spawnText(window.innerWidth / 2, window.innerHeight * 0.3, '+2 Ruby!', '#f43f5e'); }
             beep(en.isBoss ? 880 : 480, 0.14, 'square');
-            spawnParticles(en.x, en.y, en.color, en.isBoss ? 24 : 10, 3.4);
-            spawnText(en.x, en.y - 16, `+${dropG}g`, '#facc15');
+            spawnBurst3D(en.x, en.z, en.color, en.isBoss ? 22 : 10);
+            spawnText(window.innerWidth / 2, window.innerHeight * 0.35, `+${dropG}g`, '#facc15');
             saveGame(); updateHUD();
           }
         }
@@ -1141,15 +1359,17 @@
       if (zone === 'cave') {
         for (let i = rocks.length - 1; i >= 0; i--) {
           const rk = rocks[i];
-          if (Math.hypot(hitX - rk.x, hitY - rk.y) < reach + rk.r) {
-            hit = true; rk.hp -= pickPwr; rk.flash = 6;
-            beep(660, 0.04, 'triangle', 0.04); spawnParticles(rk.x, rk.y, '#cbd5e1', 6, 2.4);
+          if (Math.hypot(hitX - rk.x, hitZ - rk.z) < reach + rk.r) {
+            hit = true; rk.hp -= pickPwr;
+            beep(660, 0.04, 'triangle', 0.04);
+            spawnBurst3D(rk.x, rk.z, 0xcbd5e1, 6);
             if (rk.hp <= 0) {
               const qty = (pickPwr >= 4 && rk.type !== 'ruby') ? 2 : 1;
               inv[rk.type] += qty;
               const labels = { coal: `+${qty} Coal`, iron: `+${qty} Iron`, goldOre: `+${qty} Gold`, ruby: `+${qty} Ruby!` };
-              spawnText(rk.x, rk.y - 14, labels[rk.type], '#facc15');
-              spawnParticles(rk.x, rk.y, '#facc15', 12, 3.0);
+              spawnText(window.innerWidth / 2, window.innerHeight * 0.36, labels[rk.type], '#facc15');
+              spawnBurst3D(rk.x, rk.z, 0xfacc15, 12);
+              entityGroup.remove(rk.mesh);
               rocks.splice(i, 1); saveGame(); updateHUD();
             }
           }
@@ -1220,55 +1440,76 @@
 
   restartBtn.onclick = () => {
     player.hp = player.maxHp; gameOver = false; restartBtn.style.display = 'none';
-    exitCave(); player.x = 560; player.y = 460; updateHUD();
+    exitCave(); player.x = 0; player.z = 3; updateHUD();
   };
 
+  const cropHex = { turnip: 0xe879f9, berry: 0xfb7185, star: 0xfacc15 };
+
   function updateFarmAutomation() {
-    for (let wn of wildNodes) if (wn.cooldown > 0) wn.cooldown--;
+    for (let wn of wildNodes) {
+      if (wn.cooldown > 0) {
+        wn.cooldown--;
+        if (wn.cooldown === 0) wn.mesh.scale.setScalar(1);
+      }
+    }
 
     const growSpeed = 0.003 + (farmLv - 1) * 0.002;
     for (let p of plots) {
-      if (p.unlockLv <= farmLv && p.stage === 1) {
+      const unlocked = zone === 'farm' && p.unlockLv <= farmLv;
+      p.soilMesh.visible = unlocked;
+      if (!unlocked) { p.cropMesh.visible = false; continue; }
+      if (p.stage === 1) {
         p.growth += growSpeed;
+        p.cropMesh.visible = true;
+        p.cropMesh.material.color.setHex(cropHex[p.cropType] || 0xa3e635);
+        const s = 0.35 + p.growth * 0.65;
+        p.cropMesh.scale.setScalar(s);
         if (p.growth >= 1) p.stage = 2;
+      } else if (p.stage === 2) {
+        p.cropMesh.visible = true;
+        p.cropMesh.material.color.setHex(cropHex[p.cropType] || 0xfacc15);
+        p.cropMesh.scale.setScalar(1.1);
+      } else {
+        p.cropMesh.visible = false;
       }
     }
 
     for (let a of animals) {
-      a.x += a.vx; a.y += a.vy;
-      if (a.x < 360 || a.x > 760) a.vx *= -1;
-      if (a.y < 230 || a.y > 410) a.vy *= -1;
+      a.x += a.vx; a.z += a.vz;
+      if (a.x < -7 || a.x > 5) a.vx *= -1;
+      if (a.z < -7 || a.z > -2) a.vz *= -1;
+      a.mesh.position.set(a.x, a.type === 'cow' ? 0.55 : 0.38, a.z);
+      a.mesh.visible = zone === 'farm';
       a.timer--;
       if (a.timer <= 0) {
-        if (a.type === 'chicken') { inv.eggs += 1; a.timer = 420; if (zone === 'farm') spawnText(a.x, a.y - 12, '+1 Egg', '#fef08a'); }
-        else { inv.milk += 1; a.timer = 540; if (zone === 'farm') spawnText(a.x, a.y - 12, '+1 Milk', '#e0f2fe'); }
+        if (a.type === 'chicken') { inv.eggs += 1; a.timer = 420; }
+        else { inv.milk += 1; a.timer = 540; }
         updateHUD();
       }
     }
 
-    const wSpeed = 1.05 + (workerLv - 1) * 0.4;
+    const wSpeed = 0.036 + (workerLv - 1) * 0.012;
     for (let w of workers) {
+      w.mesh.visible = zone === 'farm';
+      w.mesh.position.set(w.x, 0.68, w.z);
       if (w.cooldown > 0) { w.cooldown--; continue; }
       let target = null, bestDist = Infinity;
       for (let p of plots) {
         if (p.unlockLv > farmLv) continue;
         if (p.stage === 2 || (p.stage === 0 && (inv.turnipSeed + inv.berrySeed + inv.starSeed > 0))) {
-          const px = p.x + p.size / 2, py = p.y + p.size / 2;
-          const d = Math.hypot(w.x - px, w.y - py) * (p.stage === 2 ? 0.5 : 1);
+          const d = Math.hypot(w.x - p.x, w.z - p.z) * (p.stage === 2 ? 0.5 : 1);
           if (d < bestDist) { bestDist = d; target = p; }
         }
       }
       if (target) {
-        const px = target.x + target.size / 2, py = target.y + target.size / 2;
-        const dx = px - w.x, dy = py - w.y, d = Math.hypot(dx, dy) || 1;
-        if (d > 6) { w.x += (dx / d) * wSpeed; w.y += (dy / d) * wSpeed; }
+        const dx = target.x - w.x, dz = target.z - w.z, d = Math.hypot(dx, dz) || 1;
+        if (d > 0.35) { w.x += (dx / d) * wSpeed; w.z += (dz / d) * wSpeed; }
         else {
           if (target.stage === 0) {
             const seed = pickSeedToPlant();
             if (seed) { target.cropType = seed; target.stage = 1; target.growth = 0; w.cooldown = Math.max(16, 44 - workerLv * 6); }
           } else if (target.stage === 2) {
-            target.stage = 0; inv[target.cropType] += 1;
-            if (zone === 'farm') spawnText(px, py - 10, `+1 ${target.cropType}`, '#a3e635');
+            target.stage = 0; target.cropMesh.visible = false; inv[target.cropType] += 1;
             updateHUD(); w.cooldown = Math.max(16, 44 - workerLv * 6);
           }
         }
@@ -1291,337 +1532,138 @@
     const mag = Math.hypot(ix, iy);
     if (mag > 0.08) {
       const nx = mag > 1 ? ix / mag : ix;
-      const ny = mag > 1 ? iy / mag : iy;
-      const nLen = Math.hypot(nx, ny) || 1;
+      const nz = mag > 1 ? iy / mag : iy;
+      const nLen = Math.hypot(nx, nz) || 1;
       player.dirX = nx / nLen;
-      player.dirY = ny / nLen;
-      if (player.dashTimer <= 0) { player.vx += nx * player.accel; player.vy += ny * player.accel; }
+      player.dirZ = nz / nLen;
+      if (player.dashTimer <= 0) { player.vx += nx * player.accel; player.vz += nz * player.accel; }
       player.bob += 0.18;
     }
 
     player.vx *= player.dashTimer > 0 ? 0.9 : 0.78;
-    player.vy *= player.dashTimer > 0 ? 0.9 : 0.78;
-    player.x += player.vx; player.y += player.vy;
+    player.vz *= player.dashTimer > 0 ? 0.9 : 0.78;
+    player.x += player.vx; player.z += player.vz;
 
-    const margin = 28;
-    if (player.x < margin) { player.x = margin; player.vx *= -0.3; }
-    if (player.x > WORLD_W - margin) { player.x = WORLD_W - margin; player.vx *= -0.3; }
-    if (player.y < margin) { player.y = margin; player.vy *= -0.3; }
-    if (player.y > WORLD_H - margin) { player.y = WORLD_H - margin; player.vy *= -0.3; }
-
-    revealFog(zone === 'farm' ? farmFog : caveFog, player.x, player.y, 2);
-
-    const targetCamX = Math.max(0, Math.min(WORLD_W - VIEW_W, player.x - VIEW_W / 2));
-    const targetCamY = Math.max(0, Math.min(WORLD_H - VIEW_H, player.y - VIEW_H / 2));
-    cam.x += (targetCamX - cam.x) * 0.12;
-    cam.y += (targetCamY - cam.y) * 0.12;
+    const limX = HALF_W - 1.2, limZ = HALF_D - 1.2;
+    if (player.x < -limX) { player.x = -limX; player.vx *= -0.3; }
+    if (player.x > limX) { player.x = limX; player.vx *= -0.3; }
+    if (player.z < -limZ) { player.z = -limZ; player.vz *= -0.3; }
+    if (player.z > limZ) { player.z = limZ; player.vz *= -0.3; }
 
     if (zone === 'farm') {
-      if (Math.abs(player.x - (cavePortal.x + cavePortal.w / 2)) < 38 && Math.abs(player.y - (cavePortal.y + cavePortal.h / 2)) < 32) {
+      if (Math.hypot(player.x - cavePortalPos.x, player.z - cavePortalPos.z) < 2.2) {
         enterCave(1);
       }
     } else {
-      if (Math.abs(player.x - (caveExitPortal.x + caveExitPortal.w / 2)) < 38 && Math.abs(player.y - (caveExitPortal.y + caveExitPortal.h / 2)) < 32) {
+      if (Math.hypot(player.x - caveExitPos.x, player.z - caveExitPos.z) < 2.2) {
         exitCave();
-      } else if (Math.abs(player.x - (caveDownStairs.x + caveDownStairs.w / 2)) < 36 && Math.abs(player.y - (caveDownStairs.y + caveDownStairs.h / 2)) < 32) {
+      } else if (Math.hypot(player.x - caveDownPos.x, player.z - caveDownPos.z) < 2.1) {
         if (!enemies.some(e => e.isBoss)) enterCave(caveFloor + 1);
-        else spawnText(player.x, player.y - 24, 'Defeat Boss First!', '#f43f5e');
+        else spawnText(window.innerWidth / 2, window.innerHeight * 0.36, 'Defeat Boss First!', '#f43f5e');
       }
     }
 
-    if (player.attackTimer > 0) { player.attackTimer--; if (player.attackTimer === 0) player.attacking = false; }
+    if (player.attackTimer > 0) {
+      player.attackTimer--;
+      swordMesh.rotation.x = -1.1;
+      if (player.attackTimer === 0) { player.attacking = false; swordMesh.rotation.x = 0; }
+    }
     if (player.attackCooldown > 0) player.attackCooldown--;
     if (player.dashTimer > 0) player.dashTimer--;
     if (player.dashCooldown > 0) player.dashCooldown--;
     if (player.invincible > 0) player.invincible--;
 
-    // Slower monster respawns & lower cap so fewer monsters appear at once
-    const maxCap = Math.min(3 + Math.floor(caveFloor / 2), 6);
+    // Fewer monsters at a time & slower respawns
+    const maxCap = Math.min(2 + Math.floor(caveFloor / 2), 5);
     if (zone === 'cave' && caveFloor % 5 !== 0) {
       spawnTimer++;
-      if (spawnTimer > 380 && enemies.length < maxCap) { spawnEnemy(); spawnTimer = 0; }
+      if (spawnTimer > 420 && enemies.length < maxCap) { spawnEnemy3D(false); spawnTimer = 0; }
     }
 
     const armorPwr = getArmorPower();
     for (let i = 0; i < enemies.length; i++) {
       const en = enemies[i];
-      en.squish += 0.09; if (en.flash > 0) en.flash--;
-      const dx = player.x - en.x, dy = player.y - en.y, dist = Math.hypot(dx, dy) || 1;
-      en.vx += (dx / dist) * en.accel; en.vy += (dy / dist) * en.accel;
+      en.squish += 0.09;
+      const dx = player.x - en.x, dz = player.z - en.z, dist = Math.hypot(dx, dz) || 1;
+      en.vx += (dx / dist) * en.accel; en.vz += (dz / dist) * en.accel;
       for (let j = i + 1; j < enemies.length; j++) {
-        const o = enemies[j], sdx = o.x - en.x, sdy = o.y - en.y, sd = Math.hypot(sdx, sdy) || 0.1;
-        const minD = en.radius + o.radius + 4;
+        const o = enemies[j], sdx = o.x - en.x, sdz = o.z - en.z, sd = Math.hypot(sdx, sdz) || 0.01;
+        const minD = en.radius + o.radius + 0.3;
         if (sd < minD) {
-          const push = (minD - sd) * 0.25;
-          en.vx -= (sdx / sd) * push; en.vy -= (sdy / sd) * push;
-          o.vx += (sdx / sd) * push; o.vy += (sdy / sd) * push;
+          const push = (minD - sd) * 0.15;
+          en.vx -= (sdx / sd) * push; en.vz -= (sdz / sd) * push;
+          o.vx += (sdx / sd) * push; o.vz += (sdz / sd) * push;
         }
       }
-      en.vx *= 0.85; en.vy *= 0.85; en.x += en.vx; en.y += en.vy;
+      en.vx *= 0.85; en.vz *= 0.85; en.x += en.vx; en.z += en.vz;
+      const bounceY = Math.abs(Math.sin(en.squish)) * 0.35;
+      en.mesh.position.set(en.x, en.radius * 0.65 + bounceY, en.z);
+      en.mesh.scale.set(1 + Math.sin(en.squish) * 0.08, 1 - Math.sin(en.squish) * 0.08, 1);
 
-      if (dist < player.radius + en.radius && player.invincible === 0) {
+      if (dist < 0.75 + en.radius && player.invincible === 0) {
         const reduced = Math.max(2, en.dmg - armorPwr * 3);
         player.hp -= reduced; player.invincible = 50; addShake(7, 8); beep(130, 0.15, 'sawtooth', 0.06);
-        player.vx += (dx / dist) * 6.5; player.vy += (dy / dist) * 6.5;
-        en.vx -= (dx / dist) * 5.0; en.vy -= (dy / dist) * 5.0;
-        spawnText(player.x, player.y - 18, `-${reduced}`, '#f43f5e');
+        player.vx += (dx / dist) * 0.22; player.vz += (dz / dist) * 0.22;
+        en.vx -= (dx / dist) * 0.16; en.vz -= (dz / dist) * 0.16;
+        spawnText(window.innerWidth / 2, window.innerHeight * 0.38, `-${reduced}`, '#f43f5e');
         updateHUD();
         if (player.hp <= 0) { gameOver = true; restartBtn.style.display = 'block'; }
       }
     }
 
-    for (let i = particles.length - 1; i >= 0; i--) {
-      const pt = particles[i]; pt.x += pt.vx; pt.y += pt.vy; pt.vx *= 0.9; pt.vy *= 0.9; pt.life -= 0.035;
-      if (pt.life <= 0) particles.splice(i, 1);
+    for (let i = fxMeshes.length - 1; i >= 0; i--) {
+      const f = fxMeshes[i];
+      f.mesh.position.x += f.vx; f.mesh.position.y += f.vy; f.mesh.position.z += f.vz;
+      f.vy -= 0.005;
+      f.life -= 0.035;
+      f.mesh.scale.setScalar(Math.max(0.01, f.life));
+      if (f.life <= 0) { fxGroup.remove(f.mesh); fxMeshes.splice(i, 1); }
     }
+
     for (let i = floatingTexts.length - 1; i >= 0; i--) {
-      const ft = floatingTexts[i]; ft.y += ft.vy; ft.life -= 0.022;
+      const ft = floatingTexts[i]; ft.y -= 0.7; ft.life -= 0.022;
       if (ft.life <= 0) floatingTexts.splice(i, 1);
     }
+
+    const bobY = Math.hypot(player.vx, player.vz) > 0.01 ? Math.abs(Math.sin(player.bob)) * 0.14 : 0;
+    playerMesh.position.set(player.x, bobY, player.z);
+    playerMesh.rotation.y = Math.atan2(-player.dirX, -player.dirZ);
+    playerMesh.visible = !(player.invincible > 0 && player.invincible % 10 > 5);
+
+    const sx = shakeTime > 0 ? (Math.random() - 0.5) * shakeIntensity : 0;
+    const sz = shakeTime > 0 ? (Math.random() - 0.5) * shakeIntensity : 0;
+    camera.position.lerp(new THREE.Vector3(player.x + sx, 13.5, player.z + 13.5 + sz), 0.1);
+    camera.lookAt(player.x, 0.8, player.z - 1.5);
+    dirLight.position.set(player.x + 12, 22, player.z + 12);
+    dirLight.target.position.set(player.x, 0, player.z);
   }
 
-  function drawShaded3DBox(x, y, w, h, extrudeH, topColor, frontColor, sideColor, outlineColor) {
-    ctx.fillStyle = 'rgba(0,0,0,0.34)';
-    ctx.fillRect(x + 4, y + extrudeH + 4, w, h);
+  // Overlay 2D canvas for floating popups & game-over text cleanly over 3D WebGL
+  const textCanvas = document.createElement('canvas');
+  textCanvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:4;';
+  document.body.appendChild(textCanvas);
+  const tctx = textCanvas.getContext('2d');
 
-    const sideW = Math.min(8, Math.floor(w * 0.2));
-    ctx.fillStyle = sideColor;
-    ctx.fillRect(x + w - sideW, y + h, sideW, extrudeH);
-
-    ctx.fillStyle = frontColor;
-    ctx.fillRect(x, y + h, w - sideW, extrudeH);
-
-    ctx.fillStyle = topColor;
-    ctx.fillRect(x, y, w, h);
-
-    ctx.fillStyle = 'rgba(255,255,255,0.26)';
-    ctx.fillRect(x, y, w, 2);
-    ctx.fillRect(x, y, 2, h);
-
-    if (outlineColor) {
-      ctx.strokeStyle = outlineColor;
-      ctx.lineWidth = 2;
-      ctx.strokeRect(x, y, w, h + extrudeH);
+  function drawOverlay() {
+    textCanvas.width = window.innerWidth;
+    textCanvas.height = window.innerHeight;
+    tctx.clearRect(0, 0, textCanvas.width, textCanvas.height);
+    tctx.font = 'bold 16px -apple-system, sans-serif';
+    tctx.textAlign = 'center';
+    for (let ft of floatingTexts) {
+      tctx.globalAlpha = Math.max(0, ft.life);
+      tctx.fillStyle = '#0f172a';
+      tctx.fillText(ft.text, ft.x + 1, ft.y + 1);
+      tctx.fillStyle = ft.color;
+      tctx.fillText(ft.text, ft.x, ft.y);
     }
-  }
-
-  function draw3DTree(x, y) {
-    const tx = Math.round(x), ty = Math.round(y);
-    ctx.fillStyle = 'rgba(0,0,0,0.32)';
-    ctx.fillRect(tx - 12, ty + 10, 28, 10);
-    drawShaded3DBox(tx - 5, ty - 4, 10, 10, 8, '#92400e', '#78350f', '#451a03');
-    drawShaded3DBox(tx - 16, ty - 24, 32, 16, 8, '#4ade80', '#16a34a', '#14532d', '#052e16');
-    drawShaded3DBox(tx - 11, ty - 34, 22, 11, 5, '#86efac', '#22c55e', '#15803d');
-  }
-
-  function drawWorldTileGrid(c1, c2, detailColor) {
-    const startCol = Math.floor(cam.x / TILE);
-    const endCol = Math.ceil((cam.x + VIEW_W) / TILE);
-    const startRow = Math.floor(cam.y / TILE);
-    const endRow = Math.ceil((cam.y + VIEW_H) / TILE);
-    for (let r = startRow; r < endRow; r++) {
-      for (let c = startCol; c < endCol; c++) {
-        const tx = c * TILE, ty = r * TILE;
-        ctx.fillStyle = ((r + c) % 2 === 0) ? c1 : c2;
-        ctx.fillRect(tx, ty, TILE, TILE);
-        if (((r * 7 + c * 13) & 7) === 0) {
-          ctx.fillStyle = detailColor;
-          ctx.fillRect(tx + 8, ty + 12, 3, 2);
-          ctx.fillRect(tx + 20, ty + 22, 2, 3);
-        }
-      }
-    }
-  }
-
-  function drawFarmerSprite(x, y, bob, flash, dashing) {
-    const py = Math.round(y + bob);
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
-    ctx.fillRect(Math.round(x - 11), Math.round(y + 10), 22, 6);
-    ctx.fillStyle = '#3b1504';
-    ctx.fillRect(Math.round(x - 7), py + 6, 5, 5);
-    ctx.fillRect(Math.round(x + 2), py + 6, 5, 5);
-    ctx.fillStyle = dashing ? '#38bdf8' : '#1d4ed8';
-    ctx.fillRect(Math.round(x - 8), py - 2, 16, 9);
-    ctx.fillStyle = 'rgba(255,255,255,0.22)';
-    ctx.fillRect(Math.round(x - 8), py - 2, 4, 9);
-    ctx.fillStyle = flash ? '#ffffff' : '#fcd34d';
-    ctx.fillRect(Math.round(x - 7), py - 12, 14, 10);
-    ctx.fillStyle = '#0f172a';
-    const lookX = player.dirX < -0.25 ? -3 : (player.dirX > 0.25 ? 1 : -1);
-    ctx.fillRect(Math.round(x + lookX), py - 9, 2, 3);
-    ctx.fillRect(Math.round(x + lookX + 4), py - 9, 2, 3);
-    ctx.fillStyle = '#facc15';
-    ctx.fillRect(Math.round(x - 11), py - 15, 22, 3);
-    ctx.fillRect(Math.round(x - 7), py - 19, 14, 4);
-    ctx.fillStyle = '#ca8a04';
-    ctx.fillRect(Math.round(x - 7), py - 16, 14, 2);
-  }
-
-  function draw() {
-    ctx.save();
-    if (shakeTime > 0) {
-      ctx.translate(Math.round((Math.random() - 0.5) * shakeIntensity * 2), Math.round((Math.random() - 0.5) * shakeIntensity * 2));
-    }
-    ctx.translate(-Math.round(cam.x), -Math.round(cam.y));
-
-    const cropColor = { turnip: '#e879f9', berry: '#fb7185', star: '#facc15' };
-
-    if (zone === 'farm') {
-      drawWorldTileGrid('#58a632', '#4d962b', 'rgba(255,255,255,0.1)');
-      drawShaded3DBox(480, 456, 330, 10, 5, '#a16207', '#713f12', '#451a03');
-      drawShaded3DBox(794, 385, 14, 70, 5, '#a16207', '#713f12', '#451a03');
-      drawShaded3DBox(800, 368, 90, 9, 4, '#a16207', '#713f12', '#451a03');
-
-      ctx.strokeStyle = '#365314'; ctx.lineWidth = 14;
-      ctx.strokeRect(0, 0, WORLD_W, WORLD_H);
-
-      for (let tr of farmTrees) draw3DTree(tr.x, tr.y);
-
-      drawShaded3DBox(cavePortal.x, cavePortal.y, cavePortal.w, cavePortal.h - 10, 10, '#334155', '#1e293b', '#0f172a', '#64748b');
-      ctx.fillStyle = '#facc15'; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center';
-      ctx.fillText('CAVE', cavePortal.x + cavePortal.w / 2, cavePortal.y + 20);
-
-      drawShaded3DBox(shopStall.x + 8, shopStall.y + 18, shopStall.w - 16, shopStall.h - 26, 8, '#a16207', '#713f12', '#451a03', '#451a03');
-      drawShaded3DBox(shopStall.x, shopStall.y - 4, shopStall.w, 18, 5, '#ef4444', '#b91c1c', '#7f1d1d');
-      ctx.fillStyle = '#facc15';
-      for (let sx = shopStall.x; sx < shopStall.x + shopStall.w; sx += 16) ctx.fillRect(sx, shopStall.y - 4, 8, 18);
-      ctx.fillStyle = '#fef08a'; ctx.font = 'bold 10px monospace';
-      ctx.fillText('SHOP', shopStall.x + shopStall.w / 2, shopStall.y + 39);
-
-      drawShaded3DBox(anvilStation.x + 11, anvilStation.y + 16, 18, 7, 6, '#475569', '#334155', '#1e293b');
-      drawShaded3DBox(anvilStation.x + 4, anvilStation.y + 7, 32, 7, 6, '#cbd5e1', '#64748b', '#334155');
-      ctx.fillStyle = '#f97316';
-      ctx.font = 'bold 9px monospace';
-      ctx.fillText('ANVIL', anvilStation.x + anvilStation.w / 2, anvilStation.y - 4);
-
-      for (let wn of wildNodes) {
-        const wx = Math.round(wn.x), wy = Math.round(wn.y);
-        if (wn.type === 'chest') {
-          drawShaded3DBox(wx - 11, wy - 8, 22, 10, 6, wn.opened ? '#78716c' : '#fbbf24', wn.opened ? '#57534e' : '#d97706', wn.opened ? '#44403c' : '#92400e', '#292524');
-          ctx.fillStyle = '#fef08a'; ctx.fillRect(wx - 2, wy - 3, 4, 5);
-        } else {
-          drawShaded3DBox(wx - 10, wy - 8, 20, 10, 6, wn.cooldown > 0 ? '#65a30d' : '#4ade80', wn.cooldown > 0 ? '#4d7c0f' : '#16a34a', wn.cooldown > 0 ? '#365314' : '#14532d');
-          if (wn.cooldown <= 0) {
-            ctx.fillStyle = cropColor[wn.type] || '#facc15';
-            ctx.fillRect(wx - 5, wy - 5, 4, 4); ctx.fillRect(wx + 2, wy, 4, 4);
-          }
-        }
-      }
-
-      for (let p of plots) {
-        if (p.unlockLv > farmLv) {
-          ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)'; ctx.lineWidth = 2;
-          ctx.strokeRect(p.x, p.y, p.size, p.size);
-          continue;
-        }
-        drawShaded3DBox(p.x, p.y, p.size, p.size - 5, 5, '#9a6238', '#6b3e1e', '#452611', '#3b1e0c');
-        if (p.stage === 1) {
-          const r = 4 + Math.floor(p.growth * 6);
-          drawShaded3DBox(Math.round(p.x + p.size / 2 - r / 2), Math.round(p.y + p.size / 2 - r / 2), r, r, 3, '#a3e635', '#65a30d', '#3f6212');
-        } else if (p.stage === 2) {
-          drawShaded3DBox(p.x + 9, p.y + 10, 16, 12, 4, cropColor[p.cropType] || '#facc15', '#c026d3', '#86198f');
-          ctx.fillStyle = '#4ade80'; ctx.fillRect(p.x + 14, p.y + 3, 6, 7);
-        }
-      }
-
-      for (let a of animals) {
-        const ax = Math.round(a.x), ay = Math.round(a.y);
-        if (a.type === 'chicken') {
-          drawShaded3DBox(ax - 6, ay - 5, 12, 7, 4, '#ffffff', '#e2e8f0', '#94a3b8');
-          ctx.fillStyle = '#f97316'; ctx.fillRect(ax + 6, ay - 2, 4, 3);
-        } else {
-          drawShaded3DBox(ax - 11, ay - 8, 22, 11, 5, '#ffffff', '#e2e8f0', '#94a3b8');
-          ctx.fillStyle = '#1e293b'; ctx.fillRect(ax - 6, ay - 6, 7, 6); ctx.fillRect(ax + 3, ay, 6, 5);
-        }
-      }
-
-      for (let w of workers) {
-        const wx = Math.round(w.x), wy = Math.round(w.y);
-        drawShaded3DBox(wx - 7, wy - 6, 14, 9, 4, '#6ee7b7', '#10b981', '#047857');
-        ctx.fillStyle = '#fef08a'; ctx.fillRect(wx - 9, wy - 10, 18, 4);
-      }
-    } else {
-      drawWorldTileGrid('#27303f', '#1f2733', 'rgba(148,163,184,0.12)');
-      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 14;
-      ctx.strokeRect(0, 0, WORLD_W, WORLD_H);
-
-      const bossAlive = enemies.some(e => e.isBoss);
-      drawShaded3DBox(caveDownStairs.x, caveDownStairs.y, caveDownStairs.w, caveDownStairs.h - 8, 8, bossAlive ? '#475569' : '#1e293b', '#0f172a', '#020617', bossAlive ? '#64748b' : '#facc15');
-      ctx.fillStyle = bossAlive ? '#94a3b8' : '#facc15'; ctx.font = 'bold 10px monospace'; ctx.textAlign = 'center';
-      ctx.fillText(bossAlive ? 'BOSS' : `F${caveFloor + 1}`, caveDownStairs.x + caveDownStairs.w / 2, caveDownStairs.y + 20);
-
-      drawShaded3DBox(caveExitPortal.x, caveExitPortal.y, caveExitPortal.w, caveExitPortal.h - 8, 8, '#65a30d', '#3f6212', '#1a2e05');
-      ctx.fillStyle = '#ecfccb'; ctx.font = 'bold 10px monospace';
-      ctx.fillText('FARM', caveExitPortal.x + caveExitPortal.w / 2, caveExitPortal.y + 20);
-
-      const oreColors = { coal: '#334155', iron: '#f1f5f9', goldOre: '#fde047', ruby: '#fb7185' };
-      for (let rk of rocks) {
-        if (rk.flash > 0) rk.flash--;
-        const rx = Math.round(rk.x), ry = Math.round(rk.y);
-        drawShaded3DBox(rx - 12, ry - 10, 24, 14, 7, rk.flash > 0 ? '#ffffff' : '#94a3b8', '#64748b', '#334155', '#1e293b');
-        ctx.fillStyle = oreColors[rk.type]; ctx.fillRect(rx - 8, ry - 6, 6, 6); ctx.fillRect(rx + 2, ry, 6, 6);
-      }
-    }
-
-    for (let en of enemies) {
-      const ex = Math.round(en.x), ey = Math.round(en.y);
-      const wx = Math.round(Math.sin(en.squish) * 2), wy = Math.round(Math.cos(en.squish) * 1.5);
-      const r = en.radius;
-      ctx.fillStyle = 'rgba(0,0,0,0.36)'; ctx.fillRect(ex - r, ey + r - 2, r * 2, 6);
-      ctx.fillStyle = en.flash > 0 ? '#ffffff' : en.color; ctx.fillRect(ex - r - wx, ey - r + wy, (r + wx) * 2, (r - wy) * 2);
-      ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fillRect(ex - r - wx + 2, ey - r + wy + 2, (r + wx) * 2 - 4, 4);
-      if (en.isBoss) { ctx.fillStyle = '#facc15'; ctx.fillRect(ex - 12, ey - r - 9, 24, 7); }
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(ex - (en.isBoss ? 8 : 4), ey - 4, en.isBoss ? 5 : 3, en.isBoss ? 5 : 3);
-      ctx.fillRect(ex + (en.isBoss ? 3 : 1), ey - 4, en.isBoss ? 5 : 3, en.isBoss ? 5 : 3);
-      if (en.hp < en.maxHp) {
-        const bw = r * 2;
-        ctx.fillStyle = '#090d16'; ctx.fillRect(ex - bw / 2, ey - r - 6, bw, 3);
-        ctx.fillStyle = '#ef4444'; ctx.fillRect(ex - bw / 2, ey - r - 6, Math.round(bw * (en.hp / en.maxHp)), 3);
-      }
-    }
-
-    const bob = Math.hypot(player.vx, player.vy) > 0.35 ? Math.sin(player.bob) * 2 : 0;
-    drawFarmerSprite(player.x, player.y, bob, player.invincible % 10 > 5, player.dashTimer > 0);
-
-    if (player.attacking) {
-      const a = Math.atan2(player.dirY, player.dirX);
-      ctx.save(); ctx.translate(Math.round(player.x), Math.round(player.y)); ctx.rotate(a);
-      ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 6;
-      ctx.beginPath(); ctx.arc(6, 0, 26, -0.9, 0.9); ctx.stroke(); ctx.restore();
-    }
-
-    const activeFog = zone === 'farm' ? farmFog : caveFog;
-    const startCol = Math.max(0, Math.floor(cam.x / FOG_CELL));
-    const endCol = Math.min(FOG_COLS - 1, Math.ceil((cam.x + VIEW_W) / FOG_CELL));
-    const startRow = Math.max(0, Math.floor(cam.y / FOG_CELL));
-    const endRow = Math.min(FOG_ROWS - 1, Math.ceil((cam.y + VIEW_H) / FOG_CELL));
-    ctx.fillStyle = 'rgba(7, 11, 20, 0.72)';
-    for (let r = startRow; r <= endRow; r++) {
-      for (let c = startCol; c <= endCol; c++) {
-        if (!activeFog[r][c]) ctx.fillRect(c * FOG_CELL, r * FOG_CELL, FOG_CELL, FOG_CELL);
-      }
-    }
-
-    for (let pt of particles) { ctx.globalAlpha = Math.max(0, pt.life); ctx.fillStyle = pt.color; ctx.fillRect(Math.round(pt.x), Math.round(pt.y), pt.size, pt.size); }
-    ctx.globalAlpha = 1;
-    ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center';
-    for (let ft of floatingTexts) { ctx.globalAlpha = Math.max(0, ft.life); ctx.fillStyle = ft.color; ctx.fillText(ft.text, Math.round(ft.x), Math.round(ft.y)); }
-    ctx.globalAlpha = 1;
-
-    ctx.restore();
-
-    if (zone === 'cave') {
-      const px = player.x - cam.x, py = player.y - cam.y;
-      const grad = ctx.createRadialGradient(px, py, 35, px, py, 230);
-      grad.addColorStop(0, 'rgba(0,0,0,0)'); grad.addColorStop(1, 'rgba(2,6,23,0.65)');
-      ctx.fillStyle = grad; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-    }
-
+    tctx.globalAlpha = 1;
     if (gameOver) {
-      ctx.fillStyle = 'rgba(0,0,0,0.72)'; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 28px monospace'; ctx.textAlign = 'center';
-      ctx.fillText('KNOCKED OUT', VIEW_W / 2, VIEW_H / 2 - 12);
+      tctx.fillStyle = 'rgba(0,0,0,0.68)';
+      tctx.fillRect(0, 0, textCanvas.width, textCanvas.height);
+      tctx.fillStyle = '#ffffff';
+      tctx.font = 'bold 32px -apple-system, sans-serif';
+      tctx.fillText('KNOCKED OUT', textCanvas.width / 2, textCanvas.height / 2 - 14);
     }
   }
 
@@ -1630,10 +1672,12 @@
     const dt = Math.min(0.05, (now - lastTime) / 1000);
     lastTime = now;
     update(dt);
-    draw();
+    renderer.render(scene, camera);
+    drawOverlay();
     requestAnimationFrame(loop);
   }
-  revealFog(farmFog, player.x, player.y, 3);
+
+  buildFarmScene();
   loadGame();
   updateHUD();
   loop();
