@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Crop & Clash: 3D-Style Pixel RPG</title>
+  <title>Crop & Clash: 3D Diorama Pixel RPG</title>
   <style>
     * {
       box-sizing: border-box;
@@ -475,9 +475,10 @@
   let animals = [];
   let workers = [];
 
+  // Slower, steadier pace
   const player = {
     x: 560, y: 460, radius: 12,
-    vx: 0, vy: 0, accel: 1.1,
+    vx: 0, vy: 0, accel: 0.72,
     hp: 100, maxHp: 100,
     swordLv: 1, swordBonusPwr: 0,
     pickLv: 1, pickBonusPwr: 0,
@@ -502,6 +503,12 @@
   const cavePortal = { x: 568, y: 120, w: 64, h: 40 };
   const caveExitPortal = { x: 568, y: 780, w: 64, h: 40 };
   const caveDownStairs = { x: 572, y: 90, w: 56, h: 40 };
+
+  // 3D-style trees around the farm perimeter for diorama depth
+  const farmTrees = [
+    { x: 110, y: 110 }, { x: 260, y: 95 }, { x: 920, y: 115 }, { x: 1070, y: 140 },
+    { x: 120, y: 540 }, { x: 1080, y: 580 }, { x: 320, y: 810 }, { x: 860, y: 800 }
+  ];
 
   const wildNodes = [
     { x: 180, y: 170, type: 'berry', cooldown: 0 },
@@ -564,9 +571,9 @@
       type,
       x: 420 + Math.random() * 340,
       y: 260 + Math.random() * 140,
-      vx: (Math.random() - 0.5) * 1.1,
-      vy: (Math.random() - 0.5) * 1.1,
-      timer: type === 'chicken' ? 360 : 480
+      vx: (Math.random() - 0.5) * 0.75,
+      vy: (Math.random() - 0.5) * 0.75,
+      timer: type === 'chicken' ? 420 : 540
     });
   }
 
@@ -576,7 +583,7 @@
 
   function saveGame() {
     try {
-      localStorage.setItem('cropClash3DStyle', JSON.stringify({
+      localStorage.setItem('cropClash3DDiorama', JSON.stringify({
         gold, inv, farmLv, workerLv,
         chickens: animals.filter(a => a.type === 'chicken').length,
         cows: animals.filter(a => a.type === 'cow').length,
@@ -591,7 +598,7 @@
 
   function loadGame() {
     try {
-      const raw = localStorage.getItem('cropClash3DStyle');
+      const raw = localStorage.getItem('cropClash3DDiorama');
       if (!raw) return;
       const d = JSON.parse(raw);
       if (typeof d.gold === 'number') gold = d.gold;
@@ -615,7 +622,7 @@
   }
 
   function addShake(i, t) { shakeIntensity = i; shakeTime = t; }
-  function spawnParticles(x, y, color, count = 8, speed = 3.2) {
+  function spawnParticles(x, y, color, count = 8, speed = 2.6) {
     for (let i = 0; i < count; i++) {
       const a = Math.random() * Math.PI * 2;
       const m = (0.35 + Math.random() * 0.65) * speed;
@@ -623,7 +630,7 @@
     }
   }
   function spawnText(x, y, text, color) {
-    floatingTexts.push({ x, y, text, color, vy: -1.1, life: 1 });
+    floatingTexts.push({ x, y, text, color, vy: -0.85, life: 1 });
   }
 
   function getForgeRankInfo(q) {
@@ -784,7 +791,7 @@
       forge.phase = 'heat';
       forge.quality = matBonusMap[forge.mat] || 8;
       forge.heat = 0.22;
-      forge.heatTimer = 4.0;
+      forge.heatTimer = 4.5;
       document.getElementById('anvilResultMsg').textContent = `Forging ${forge.gear.toUpperCase()} — pump bellows toward center!`;
       beep(500, 0.08, 'triangle');
       updateHUD();
@@ -819,8 +826,8 @@
       updateHUD();
     } else if (forge.phase === 'quench' && !forge.quenchFlying) {
       forge.quenchFlying = true;
-      forge.quenchVx = -5.4;
-      forge.quenchVy = -4.2;
+      forge.quenchVx = -5.0;
+      forge.quenchVy = -4.0;
       beep(420, 0.08, 'triangle');
       updateHUD();
     }
@@ -856,7 +863,7 @@
     if (!anvilOpen) return;
     if (forge.phase === 'heat') {
       forge.heatTimer -= dt;
-      forge.heat = Math.max(0, forge.heat - dt * 0.16);
+      forge.heat = Math.max(0, forge.heat - dt * 0.14);
       if (forge.heatTimer <= 0) {
         const diff = Math.abs(forge.heat - 0.52);
         const bonus = diff < 0.1 ? 20 : (diff < 0.22 ? 13 : 5);
@@ -876,13 +883,13 @@
         rEl.style.color = rInfo.color;
       }
     } else if (forge.phase === 'hammer') {
-      forge.cursorPos += forge.cursorDir * dt * 1.15;
+      forge.cursorPos += forge.cursorDir * dt * 0.85;
       if (forge.cursorPos >= 0.95) { forge.cursorPos = 0.95; forge.cursorDir = -1; }
       if (forge.cursorPos <= 0.05) { forge.cursorPos = 0.05; forge.cursorDir = 1; }
     } else if (forge.phase === 'quench' && forge.quenchFlying) {
       forge.quenchX += forge.quenchVx;
       forge.quenchY += forge.quenchVy;
-      forge.quenchVy += 0.22;
+      forge.quenchVy += 0.2;
       if (forge.quenchX >= 55 && forge.quenchX <= 150 && forge.quenchY >= 80 && forge.quenchY <= 126) {
         forge.quality += 16;
         finishForge();
@@ -966,7 +973,7 @@
     beep(180, 0.14, 'sawtooth', 0.05);
 
     const isBoss = floor % 5 === 0;
-    const rCount = isBoss ? 8 : 14 + Math.min(floor * 2, 10);
+    const rCount = isBoss ? 6 : 11 + Math.min(floor, 6);
     for (let i = 0; i < rCount; i++) {
       const x = 140 + Math.random() * (WORLD_W - 280);
       const y = 150 + Math.random() * (WORLD_H - 300);
@@ -982,12 +989,15 @@
     if (isBoss) {
       enemies.push({
         x: 600, y: 360, vx: 0, vy: 0, radius: 28, isBoss: true,
-        accel: 0.2 + floor * 0.02, hp: 25 + floor * 12, maxHp: 25 + floor * 12,
-        dmg: 18 + floor * 3, color: '#a855f7', flash: 0, squish: 0
+        accel: 0.11 + floor * 0.012, hp: 25 + floor * 12, maxHp: 25 + floor * 12,
+        dmg: 16 + floor * 2, color: '#a855f7', flash: 0, squish: 0
       });
+      spawnEnemy();
       spawnText(600, 320, `SLIME KING F${floor}!`, '#facc15');
     } else {
-      for (let i = 0; i < Math.min(4 + floor * 2, 14); i++) spawnEnemy();
+      // Lower monster count at a time (2 to 6 slimes)
+      const count = Math.min(2 + floor, 6);
+      for (let i = 0; i < count; i++) spawnEnemy();
       spawnText(player.x, player.y - 30, `Cave Floor ${floor}`, '#facc15');
     }
     updateHUD();
@@ -1005,12 +1015,12 @@
 
   function spawnEnemy() {
     enemies.push({
-      x: 150 + Math.random() * (WORLD_W - 300),
-      y: 150 + Math.random() * (WORLD_H - 300),
+      x: 180 + Math.random() * (WORLD_W - 360),
+      y: 180 + Math.random() * (WORLD_H - 360),
       vx: 0, vy: 0, radius: 12, isBoss: false,
-      accel: 0.15 + caveFloor * 0.022,
+      accel: 0.085 + Math.min(caveFloor * 0.01, 0.06),
       hp: 2 + caveFloor * 2, maxHp: 2 + caveFloor * 2,
-      dmg: 8 + caveFloor * 3,
+      dmg: 7 + caveFloor * 2,
       color: caveFloor >= 4 ? '#a855f7' : (caveFloor >= 2 ? '#ec4899' : '#f43f5e'),
       flash: 0, squish: Math.random() * Math.PI * 2
     });
@@ -1020,7 +1030,7 @@
     if (inv.steak > 0 && player.hp < player.maxHp && !gameOver) {
       inv.steak -= 1; player.hp = Math.min(player.maxHp, player.hp + 50);
       beep(580, 0.1, 'sine');
-      spawnParticles(player.x, player.y, '#10b981', 12, 3);
+      spawnParticles(player.x, player.y, '#10b981', 12, 2.5);
       spawnText(player.x, player.y - 16, '+50 HP', '#10b981');
       saveGame(); updateHUD();
     }
@@ -1028,11 +1038,11 @@
 
   function triggerDash() {
     if (player.dashCooldown <= 0 && !gameOver && !shopOpen && !anvilOpen) {
-      player.dashTimer = 10; player.dashCooldown = 48;
+      player.dashTimer = 9; player.dashCooldown = 55;
       player.invincible = Math.max(player.invincible, 14);
-      player.vx = player.dirX * 12.5; player.vy = player.dirY * 12.5;
+      player.vx = player.dirX * 9.5; player.vy = player.dirY * 9.5;
       beep(290, 0.09, 'triangle', 0.04);
-      spawnParticles(player.x, player.y, '#38bdf8', 8, 2.6);
+      spawnParticles(player.x, player.y, '#38bdf8', 8, 2.2);
     }
   }
 
@@ -1051,7 +1061,7 @@
             wn.opened = true;
             gold += 65; inv.berrySeed += 2;
             beep(820, 0.16, 'triangle');
-            spawnParticles(wn.x, wn.y, '#facc15', 16, 3.6);
+            spawnParticles(wn.x, wn.y, '#facc15', 16, 3.0);
             spawnText(wn.x, wn.y - 14, '+65g & 2 Berry Seeds!', '#facc15');
             saveGame(); updateHUD();
             return;
@@ -1077,7 +1087,7 @@
               p.cropType = seed;
               p.stage = 1; p.growth = 0;
               beep(340, 0.06, 'sine');
-              spawnParticles(px, py, '#a3e635', 6, 2);
+              spawnParticles(px, py, '#a3e635', 6, 1.8);
               spawnText(px, py - 12, `Planted ${seed}`, '#ecfccb');
               saveGame(); updateHUD();
             }
@@ -1085,7 +1095,7 @@
             p.stage = 0;
             inv[p.cropType] += 1;
             beep(560, 0.09, 'triangle');
-            spawnParticles(px, py, '#facc15', 10, 3.2);
+            spawnParticles(px, py, '#facc15', 10, 2.6);
             spawnText(px, py - 12, `+1 ${p.cropType}`, '#facc15');
             saveGame(); updateHUD();
           }
@@ -1097,9 +1107,9 @@
 
   function triggerAttack() {
     if (player.attackCooldown <= 0 && !gameOver && !shopOpen && !anvilOpen) {
-      player.attacking = true; player.attackTimer = 11;
-      player.attackCooldown = Math.max(8, 16 - getPickPower());
-      player.vx += player.dirX * 3; player.vy += player.dirY * 3;
+      player.attacking = true; player.attackTimer = 12;
+      player.attackCooldown = Math.max(12, 20 - getPickPower());
+      player.vx += player.dirX * 2.2; player.vy += player.dirY * 2.2;
       beep(240, 0.06, 'sawtooth', 0.03);
 
       const swordPwr = getSwordPower();
@@ -1112,16 +1122,16 @@
         if (Math.hypot(hitX - en.x, hitY - en.y) < reach + en.radius) {
           hit = true; en.hp -= swordPwr; en.flash = 8;
           const dx = en.x - player.x, dy = en.y - player.y, l = Math.hypot(dx, dy) || 1;
-          const kb = en.isBoss ? 4 : 8.5;
+          const kb = en.isBoss ? 3.5 : 7.5;
           en.vx += (dx / l) * kb; en.vy += (dy / l) * kb;
-          spawnParticles(en.x, en.y, en.color, 7, 3); spawnText(en.x, en.y - en.radius, `-${swordPwr}`, '#fff');
+          spawnParticles(en.x, en.y, en.color, 7, 2.5); spawnText(en.x, en.y - en.radius, `-${swordPwr}`, '#fff');
           if (en.hp <= 0) {
             enemies.splice(i, 1);
             const dropG = en.isBoss ? 120 + caveFloor * 25 : 8 + caveFloor * 4;
             gold += dropG;
             if (en.isBoss) { inv.ruby += 2; spawnText(en.x, en.y - 30, '+2 Ruby!', '#f43f5e'); }
             beep(en.isBoss ? 880 : 480, 0.14, 'square');
-            spawnParticles(en.x, en.y, en.color, en.isBoss ? 26 : 12, 4.2);
+            spawnParticles(en.x, en.y, en.color, en.isBoss ? 24 : 10, 3.4);
             spawnText(en.x, en.y - 16, `+${dropG}g`, '#facc15');
             saveGame(); updateHUD();
           }
@@ -1133,19 +1143,19 @@
           const rk = rocks[i];
           if (Math.hypot(hitX - rk.x, hitY - rk.y) < reach + rk.r) {
             hit = true; rk.hp -= pickPwr; rk.flash = 6;
-            beep(660, 0.04, 'triangle', 0.04); spawnParticles(rk.x, rk.y, '#cbd5e1', 6, 2.8);
+            beep(660, 0.04, 'triangle', 0.04); spawnParticles(rk.x, rk.y, '#cbd5e1', 6, 2.4);
             if (rk.hp <= 0) {
               const qty = (pickPwr >= 4 && rk.type !== 'ruby') ? 2 : 1;
               inv[rk.type] += qty;
               const labels = { coal: `+${qty} Coal`, iron: `+${qty} Iron`, goldOre: `+${qty} Gold`, ruby: `+${qty} Ruby!` };
               spawnText(rk.x, rk.y - 14, labels[rk.type], '#facc15');
-              spawnParticles(rk.x, rk.y, '#facc15', 12, 3.6);
+              spawnParticles(rk.x, rk.y, '#facc15', 12, 3.0);
               rocks.splice(i, 1); saveGame(); updateHUD();
             }
           }
         }
       }
-      if (hit) addShake(5, 7);
+      if (hit) addShake(4, 6);
     }
   }
 
@@ -1216,7 +1226,7 @@
   function updateFarmAutomation() {
     for (let wn of wildNodes) if (wn.cooldown > 0) wn.cooldown--;
 
-    const growSpeed = 0.004 + (farmLv - 1) * 0.0025;
+    const growSpeed = 0.003 + (farmLv - 1) * 0.002;
     for (let p of plots) {
       if (p.unlockLv <= farmLv && p.stage === 1) {
         p.growth += growSpeed;
@@ -1230,13 +1240,13 @@
       if (a.y < 230 || a.y > 410) a.vy *= -1;
       a.timer--;
       if (a.timer <= 0) {
-        if (a.type === 'chicken') { inv.eggs += 1; a.timer = 360; if (zone === 'farm') spawnText(a.x, a.y - 12, '+1 Egg', '#fef08a'); }
-        else { inv.milk += 1; a.timer = 480; if (zone === 'farm') spawnText(a.x, a.y - 12, '+1 Milk', '#e0f2fe'); }
+        if (a.type === 'chicken') { inv.eggs += 1; a.timer = 420; if (zone === 'farm') spawnText(a.x, a.y - 12, '+1 Egg', '#fef08a'); }
+        else { inv.milk += 1; a.timer = 540; if (zone === 'farm') spawnText(a.x, a.y - 12, '+1 Milk', '#e0f2fe'); }
         updateHUD();
       }
     }
 
-    const wSpeed = 1.4 + (workerLv - 1) * 0.55;
+    const wSpeed = 1.05 + (workerLv - 1) * 0.4;
     for (let w of workers) {
       if (w.cooldown > 0) { w.cooldown--; continue; }
       let target = null, bestDist = Infinity;
@@ -1255,11 +1265,11 @@
         else {
           if (target.stage === 0) {
             const seed = pickSeedToPlant();
-            if (seed) { target.cropType = seed; target.stage = 1; target.growth = 0; w.cooldown = Math.max(12, 38 - workerLv * 6); }
+            if (seed) { target.cropType = seed; target.stage = 1; target.growth = 0; w.cooldown = Math.max(16, 44 - workerLv * 6); }
           } else if (target.stage === 2) {
             target.stage = 0; inv[target.cropType] += 1;
             if (zone === 'farm') spawnText(px, py - 10, `+1 ${target.cropType}`, '#a3e635');
-            updateHUD(); w.cooldown = Math.max(12, 38 - workerLv * 6);
+            updateHUD(); w.cooldown = Math.max(16, 44 - workerLv * 6);
           }
         }
       }
@@ -1286,11 +1296,11 @@
       player.dirX = nx / nLen;
       player.dirY = ny / nLen;
       if (player.dashTimer <= 0) { player.vx += nx * player.accel; player.vy += ny * player.accel; }
-      player.bob += 0.24;
+      player.bob += 0.18;
     }
 
-    player.vx *= player.dashTimer > 0 ? 0.91 : 0.8;
-    player.vy *= player.dashTimer > 0 ? 0.91 : 0.8;
+    player.vx *= player.dashTimer > 0 ? 0.9 : 0.78;
+    player.vy *= player.dashTimer > 0 ? 0.9 : 0.78;
     player.x += player.vx; player.y += player.vy;
 
     const margin = 28;
@@ -1303,8 +1313,8 @@
 
     const targetCamX = Math.max(0, Math.min(WORLD_W - VIEW_W, player.x - VIEW_W / 2));
     const targetCamY = Math.max(0, Math.min(WORLD_H - VIEW_H, player.y - VIEW_H / 2));
-    cam.x += (targetCamX - cam.x) * 0.14;
-    cam.y += (targetCamY - cam.y) * 0.14;
+    cam.x += (targetCamX - cam.x) * 0.12;
+    cam.y += (targetCamY - cam.y) * 0.12;
 
     if (zone === 'farm') {
       if (Math.abs(player.x - (cavePortal.x + cavePortal.w / 2)) < 38 && Math.abs(player.y - (cavePortal.y + cavePortal.h / 2)) < 32) {
@@ -1325,33 +1335,35 @@
     if (player.dashCooldown > 0) player.dashCooldown--;
     if (player.invincible > 0) player.invincible--;
 
+    // Slower monster respawns & lower cap so fewer monsters appear at once
+    const maxCap = Math.min(3 + Math.floor(caveFloor / 2), 6);
     if (zone === 'cave' && caveFloor % 5 !== 0) {
       spawnTimer++;
-      if (spawnTimer > 220 && enemies.length < 10 + caveFloor * 2) { spawnEnemy(); spawnTimer = 0; }
+      if (spawnTimer > 380 && enemies.length < maxCap) { spawnEnemy(); spawnTimer = 0; }
     }
 
     const armorPwr = getArmorPower();
     for (let i = 0; i < enemies.length; i++) {
       const en = enemies[i];
-      en.squish += 0.12; if (en.flash > 0) en.flash--;
+      en.squish += 0.09; if (en.flash > 0) en.flash--;
       const dx = player.x - en.x, dy = player.y - en.y, dist = Math.hypot(dx, dy) || 1;
       en.vx += (dx / dist) * en.accel; en.vy += (dy / dist) * en.accel;
       for (let j = i + 1; j < enemies.length; j++) {
         const o = enemies[j], sdx = o.x - en.x, sdy = o.y - en.y, sd = Math.hypot(sdx, sdy) || 0.1;
-        const minD = en.radius + o.radius + 2;
+        const minD = en.radius + o.radius + 4;
         if (sd < minD) {
           const push = (minD - sd) * 0.25;
           en.vx -= (sdx / sd) * push; en.vy -= (sdy / sd) * push;
           o.vx += (sdx / sd) * push; o.vy += (sdy / sd) * push;
         }
       }
-      en.vx *= 0.87; en.vy *= 0.87; en.x += en.vx; en.y += en.vy;
+      en.vx *= 0.85; en.vy *= 0.85; en.x += en.vx; en.y += en.vy;
 
       if (dist < player.radius + en.radius && player.invincible === 0) {
         const reduced = Math.max(2, en.dmg - armorPwr * 3);
-        player.hp -= reduced; player.invincible = 45; addShake(8, 10); beep(130, 0.15, 'sawtooth', 0.06);
-        player.vx += (dx / dist) * 7.5; player.vy += (dy / dist) * 7.5;
-        en.vx -= (dx / dist) * 5.5; en.vy -= (dy / dist) * 5.5;
+        player.hp -= reduced; player.invincible = 50; addShake(7, 8); beep(130, 0.15, 'sawtooth', 0.06);
+        player.vx += (dx / dist) * 6.5; player.vy += (dy / dist) * 6.5;
+        en.vx -= (dx / dist) * 5.0; en.vy -= (dy / dist) * 5.0;
         spawnText(player.x, player.y - 18, `-${reduced}`, '#f43f5e');
         updateHUD();
         if (player.hp <= 0) { gameOver = true; restartBtn.style.display = 'block'; }
@@ -1359,21 +1371,20 @@
     }
 
     for (let i = particles.length - 1; i >= 0; i--) {
-      const pt = particles[i]; pt.x += pt.vx; pt.y += pt.vy; pt.vx *= 0.9; pt.vy *= 0.9; pt.life -= 0.04;
+      const pt = particles[i]; pt.x += pt.vx; pt.y += pt.vy; pt.vx *= 0.9; pt.vy *= 0.9; pt.life -= 0.035;
       if (pt.life <= 0) particles.splice(i, 1);
     }
     for (let i = floatingTexts.length - 1; i >= 0; i--) {
-      const ft = floatingTexts[i]; ft.y += ft.vy; ft.life -= 0.025;
+      const ft = floatingTexts[i]; ft.y += ft.vy; ft.life -= 0.022;
       if (ft.life <= 0) floatingTexts.splice(i, 1);
     }
   }
 
-  // Shaded 3D-style box with top highlight, front face, right side shade, and drop shadow
   function drawShaded3DBox(x, y, w, h, extrudeH, topColor, frontColor, sideColor, outlineColor) {
-    ctx.fillStyle = 'rgba(0,0,0,0.32)';
-    ctx.fillRect(x + 3, y + extrudeH + 3, w, h);
+    ctx.fillStyle = 'rgba(0,0,0,0.34)';
+    ctx.fillRect(x + 4, y + extrudeH + 4, w, h);
 
-    const sideW = Math.min(6, Math.floor(w * 0.18));
+    const sideW = Math.min(8, Math.floor(w * 0.2));
     ctx.fillStyle = sideColor;
     ctx.fillRect(x + w - sideW, y + h, sideW, extrudeH);
 
@@ -1383,7 +1394,7 @@
     ctx.fillStyle = topColor;
     ctx.fillRect(x, y, w, h);
 
-    ctx.fillStyle = 'rgba(255,255,255,0.22)';
+    ctx.fillStyle = 'rgba(255,255,255,0.26)';
     ctx.fillRect(x, y, w, 2);
     ctx.fillRect(x, y, 2, h);
 
@@ -1392,6 +1403,15 @@
       ctx.lineWidth = 2;
       ctx.strokeRect(x, y, w, h + extrudeH);
     }
+  }
+
+  function draw3DTree(x, y) {
+    const tx = Math.round(x), ty = Math.round(y);
+    ctx.fillStyle = 'rgba(0,0,0,0.32)';
+    ctx.fillRect(tx - 12, ty + 10, 28, 10);
+    drawShaded3DBox(tx - 5, ty - 4, 10, 10, 8, '#92400e', '#78350f', '#451a03');
+    drawShaded3DBox(tx - 16, ty - 24, 32, 16, 8, '#4ade80', '#16a34a', '#14532d', '#052e16');
+    drawShaded3DBox(tx - 11, ty - 34, 22, 11, 5, '#86efac', '#22c55e', '#15803d');
   }
 
   function drawWorldTileGrid(c1, c2, detailColor) {
@@ -1454,6 +1474,8 @@
 
       ctx.strokeStyle = '#365314'; ctx.lineWidth = 14;
       ctx.strokeRect(0, 0, WORLD_W, WORLD_H);
+
+      for (let tr of farmTrees) draw3DTree(tr.x, tr.y);
 
       drawShaded3DBox(cavePortal.x, cavePortal.y, cavePortal.w, cavePortal.h - 10, 10, '#334155', '#1e293b', '#0f172a', '#64748b');
       ctx.fillStyle = '#facc15'; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center';
@@ -1559,7 +1581,7 @@
       }
     }
 
-    const bob = Math.hypot(player.vx, player.vy) > 0.4 ? Math.sin(player.bob) * 2 : 0;
+    const bob = Math.hypot(player.vx, player.vy) > 0.35 ? Math.sin(player.bob) * 2 : 0;
     drawFarmerSprite(player.x, player.y, bob, player.invincible % 10 > 5, player.dashTimer > 0);
 
     if (player.attacking) {
