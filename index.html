@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Crop & Clash: 2.5D Pixel RPG</title>
+  <title>Crop & Clash: 3D-Style Pixel RPG</title>
   <style>
     * {
       box-sizing: border-box;
@@ -576,7 +576,7 @@
 
   function saveGame() {
     try {
-      localStorage.setItem('cropClash25D', JSON.stringify({
+      localStorage.setItem('cropClash3DStyle', JSON.stringify({
         gold, inv, farmLv, workerLv,
         chickens: animals.filter(a => a.type === 'chicken').length,
         cows: animals.filter(a => a.type === 'cow').length,
@@ -591,7 +591,7 @@
 
   function loadGame() {
     try {
-      const raw = localStorage.getItem('cropClash25D');
+      const raw = localStorage.getItem('cropClash3DStyle');
       if (!raw) return;
       const d = JSON.parse(raw);
       if (typeof d.gold === 'number') gold = d.gold;
@@ -1368,52 +1368,73 @@
     }
   }
 
-  // Helper for 2.5D extruded blocks (top face + front thickness face)
-  function drawExtrudedBlock(x, y, w, h, extrudeH, topColor, frontColor, borderColor) {
-    ctx.fillStyle = 'rgba(0,0,0,0.25)';
-    ctx.fillRect(x + 2, y + extrudeH + 2, w, h);
+  // Shaded 3D-style box with top highlight, front face, right side shade, and drop shadow
+  function drawShaded3DBox(x, y, w, h, extrudeH, topColor, frontColor, sideColor, outlineColor) {
+    ctx.fillStyle = 'rgba(0,0,0,0.32)';
+    ctx.fillRect(x + 3, y + extrudeH + 3, w, h);
+
+    const sideW = Math.min(6, Math.floor(w * 0.18));
+    ctx.fillStyle = sideColor;
+    ctx.fillRect(x + w - sideW, y + h, sideW, extrudeH);
+
     ctx.fillStyle = frontColor;
-    ctx.fillRect(x, y + h, w, extrudeH);
+    ctx.fillRect(x, y + h, w - sideW, extrudeH);
+
     ctx.fillStyle = topColor;
     ctx.fillRect(x, y, w, h);
-    if (borderColor) {
-      ctx.strokeStyle = borderColor;
+
+    ctx.fillStyle = 'rgba(255,255,255,0.22)';
+    ctx.fillRect(x, y, w, 2);
+    ctx.fillRect(x, y, 2, h);
+
+    if (outlineColor) {
+      ctx.strokeStyle = outlineColor;
       ctx.lineWidth = 2;
       ctx.strokeRect(x, y, w, h + extrudeH);
     }
   }
 
-  function drawWorldTileGrid(c1, c2) {
+  function drawWorldTileGrid(c1, c2, detailColor) {
     const startCol = Math.floor(cam.x / TILE);
     const endCol = Math.ceil((cam.x + VIEW_W) / TILE);
     const startRow = Math.floor(cam.y / TILE);
     const endRow = Math.ceil((cam.y + VIEW_H) / TILE);
     for (let r = startRow; r < endRow; r++) {
       for (let c = startCol; c < endCol; c++) {
+        const tx = c * TILE, ty = r * TILE;
         ctx.fillStyle = ((r + c) % 2 === 0) ? c1 : c2;
-        ctx.fillRect(c * TILE, r * TILE, TILE, TILE);
+        ctx.fillRect(tx, ty, TILE, TILE);
+        if (((r * 7 + c * 13) & 7) === 0) {
+          ctx.fillStyle = detailColor;
+          ctx.fillRect(tx + 8, ty + 12, 3, 2);
+          ctx.fillRect(tx + 20, ty + 22, 2, 3);
+        }
       }
     }
   }
 
   function drawFarmerSprite(x, y, bob, flash, dashing) {
     const py = Math.round(y + bob);
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
     ctx.fillRect(Math.round(x - 11), Math.round(y + 10), 22, 6);
     ctx.fillStyle = '#3b1504';
     ctx.fillRect(Math.round(x - 7), py + 6, 5, 5);
     ctx.fillRect(Math.round(x + 2), py + 6, 5, 5);
     ctx.fillStyle = dashing ? '#38bdf8' : '#1d4ed8';
     ctx.fillRect(Math.round(x - 8), py - 2, 16, 9);
+    ctx.fillStyle = 'rgba(255,255,255,0.22)';
+    ctx.fillRect(Math.round(x - 8), py - 2, 4, 9);
     ctx.fillStyle = flash ? '#ffffff' : '#fcd34d';
     ctx.fillRect(Math.round(x - 7), py - 12, 14, 10);
     ctx.fillStyle = '#0f172a';
     const lookX = player.dirX < -0.25 ? -3 : (player.dirX > 0.25 ? 1 : -1);
     ctx.fillRect(Math.round(x + lookX), py - 9, 2, 3);
     ctx.fillRect(Math.round(x + lookX + 4), py - 9, 2, 3);
-    ctx.fillStyle = '#eab308';
+    ctx.fillStyle = '#facc15';
     ctx.fillRect(Math.round(x - 11), py - 15, 22, 3);
     ctx.fillRect(Math.round(x - 7), py - 19, 14, 4);
+    ctx.fillStyle = '#ca8a04';
+    ctx.fillRect(Math.round(x - 7), py - 16, 14, 2);
   }
 
   function draw() {
@@ -1426,43 +1447,38 @@
     const cropColor = { turnip: '#e879f9', berry: '#fb7185', star: '#facc15' };
 
     if (zone === 'farm') {
-      drawWorldTileGrid('#58a632', '#4d962b');
-      ctx.fillStyle = '#8b5a2b';
-      ctx.fillRect(480, 456, 330, 14);
-      ctx.fillRect(794, 385, 14, 85);
-      ctx.fillRect(800, 368, 90, 12);
+      drawWorldTileGrid('#58a632', '#4d962b', 'rgba(255,255,255,0.1)');
+      drawShaded3DBox(480, 456, 330, 10, 5, '#a16207', '#713f12', '#451a03');
+      drawShaded3DBox(794, 385, 14, 70, 5, '#a16207', '#713f12', '#451a03');
+      drawShaded3DBox(800, 368, 90, 9, 4, '#a16207', '#713f12', '#451a03');
 
       ctx.strokeStyle = '#365314'; ctx.lineWidth = 14;
       ctx.strokeRect(0, 0, WORLD_W, WORLD_H);
 
-      // 2.5D Cave Portal
-      drawExtrudedBlock(cavePortal.x, cavePortal.y, cavePortal.w, cavePortal.h - 10, 10, '#1e293b', '#0f172a', '#64748b');
+      drawShaded3DBox(cavePortal.x, cavePortal.y, cavePortal.w, cavePortal.h - 10, 10, '#334155', '#1e293b', '#0f172a', '#64748b');
       ctx.fillStyle = '#facc15'; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center';
       ctx.fillText('CAVE', cavePortal.x + cavePortal.w / 2, cavePortal.y + 20);
 
-      // 2.5D Shop Stall
-      drawExtrudedBlock(shopStall.x + 8, shopStall.y + 18, shopStall.w - 16, shopStall.h - 26, 8, '#92400e', '#5c2808', '#451a03');
-      ctx.fillStyle = '#dc2626'; ctx.fillRect(shopStall.x, shopStall.y, shopStall.w, 18);
+      drawShaded3DBox(shopStall.x + 8, shopStall.y + 18, shopStall.w - 16, shopStall.h - 26, 8, '#a16207', '#713f12', '#451a03', '#451a03');
+      drawShaded3DBox(shopStall.x, shopStall.y - 4, shopStall.w, 18, 5, '#ef4444', '#b91c1c', '#7f1d1d');
       ctx.fillStyle = '#facc15';
-      for (let sx = shopStall.x; sx < shopStall.x + shopStall.w; sx += 16) ctx.fillRect(sx, shopStall.y, 8, 18);
+      for (let sx = shopStall.x; sx < shopStall.x + shopStall.w; sx += 16) ctx.fillRect(sx, shopStall.y - 4, 8, 18);
       ctx.fillStyle = '#fef08a'; ctx.font = 'bold 10px monospace';
-      ctx.fillText('SHOP', shopStall.x + shopStall.w / 2, shopStall.y + 40);
+      ctx.fillText('SHOP', shopStall.x + shopStall.w / 2, shopStall.y + 39);
 
-      // 2.5D Blacksmith Anvil
-      drawExtrudedBlock(anvilStation.x + 11, anvilStation.y + 16, 18, 8, 6, '#334155', '#1e293b');
-      drawExtrudedBlock(anvilStation.x + 4, anvilStation.y + 8, 32, 6, 6, '#94a3b8', '#475569');
+      drawShaded3DBox(anvilStation.x + 11, anvilStation.y + 16, 18, 7, 6, '#475569', '#334155', '#1e293b');
+      drawShaded3DBox(anvilStation.x + 4, anvilStation.y + 7, 32, 7, 6, '#cbd5e1', '#64748b', '#334155');
       ctx.fillStyle = '#f97316';
       ctx.font = 'bold 9px monospace';
-      ctx.fillText('ANVIL', anvilStation.x + anvilStation.w / 2, anvilStation.y - 3);
+      ctx.fillText('ANVIL', anvilStation.x + anvilStation.w / 2, anvilStation.y - 4);
 
-      // 2.5D Wild Nodes & Chest
       for (let wn of wildNodes) {
         const wx = Math.round(wn.x), wy = Math.round(wn.y);
         if (wn.type === 'chest') {
-          drawExtrudedBlock(wx - 11, wy - 8, 22, 10, 6, wn.opened ? '#57534e' : '#f59e0b', wn.opened ? '#44403c' : '#b45309');
-          ctx.fillStyle = '#facc15'; ctx.fillRect(wx - 2, wy - 3, 4, 5);
+          drawShaded3DBox(wx - 11, wy - 8, 22, 10, 6, wn.opened ? '#78716c' : '#fbbf24', wn.opened ? '#57534e' : '#d97706', wn.opened ? '#44403c' : '#92400e', '#292524');
+          ctx.fillStyle = '#fef08a'; ctx.fillRect(wx - 2, wy - 3, 4, 5);
         } else {
-          drawExtrudedBlock(wx - 10, wy - 8, 20, 10, 6, wn.cooldown > 0 ? '#4d7c0f' : '#22c55e', wn.cooldown > 0 ? '#365314' : '#15803d');
+          drawShaded3DBox(wx - 10, wy - 8, 20, 10, 6, wn.cooldown > 0 ? '#65a30d' : '#4ade80', wn.cooldown > 0 ? '#4d7c0f' : '#16a34a', wn.cooldown > 0 ? '#365314' : '#14532d');
           if (wn.cooldown <= 0) {
             ctx.fillStyle = cropColor[wn.type] || '#facc15';
             ctx.fillRect(wx - 5, wy - 5, 4, 4); ctx.fillRect(wx + 2, wy, 4, 4);
@@ -1470,73 +1486,68 @@
         }
       }
 
-      // 2.5D Farm Plots
       for (let p of plots) {
         if (p.unlockLv > farmLv) {
           ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)'; ctx.lineWidth = 2;
           ctx.strokeRect(p.x, p.y, p.size, p.size);
           continue;
         }
-        drawExtrudedBlock(p.x, p.y, p.size, p.size - 5, 5, '#8c5832', '#593419', '#452611');
+        drawShaded3DBox(p.x, p.y, p.size, p.size - 5, 5, '#9a6238', '#6b3e1e', '#452611', '#3b1e0c');
         if (p.stage === 1) {
           const r = 4 + Math.floor(p.growth * 6);
-          ctx.fillStyle = '#84cc16';
-          ctx.fillRect(Math.round(p.x + p.size / 2 - r / 2), Math.round(p.y + p.size / 2 - r / 2), r, r);
+          drawShaded3DBox(Math.round(p.x + p.size / 2 - r / 2), Math.round(p.y + p.size / 2 - r / 2), r, r, 3, '#a3e635', '#65a30d', '#3f6212');
         } else if (p.stage === 2) {
-          ctx.fillStyle = cropColor[p.cropType] || '#facc15';
-          ctx.fillRect(p.x + 9, p.y + 10, 16, 15);
-          ctx.fillStyle = '#22c55e'; ctx.fillRect(p.x + 14, p.y + 4, 6, 7);
+          drawShaded3DBox(p.x + 9, p.y + 10, 16, 12, 4, cropColor[p.cropType] || '#facc15', '#c026d3', '#86198f');
+          ctx.fillStyle = '#4ade80'; ctx.fillRect(p.x + 14, p.y + 3, 6, 7);
         }
       }
 
-      // Animals
       for (let a of animals) {
         const ax = Math.round(a.x), ay = Math.round(a.y);
         if (a.type === 'chicken') {
-          drawExtrudedBlock(ax - 6, ay - 5, 12, 7, 4, '#ffffff', '#cbd5e1');
+          drawShaded3DBox(ax - 6, ay - 5, 12, 7, 4, '#ffffff', '#e2e8f0', '#94a3b8');
           ctx.fillStyle = '#f97316'; ctx.fillRect(ax + 6, ay - 2, 4, 3);
         } else {
-          drawExtrudedBlock(ax - 11, ay - 8, 22, 11, 5, '#f8fafc', '#cbd5e1');
+          drawShaded3DBox(ax - 11, ay - 8, 22, 11, 5, '#ffffff', '#e2e8f0', '#94a3b8');
           ctx.fillStyle = '#1e293b'; ctx.fillRect(ax - 6, ay - 6, 7, 6); ctx.fillRect(ax + 3, ay, 6, 5);
         }
       }
 
-      // Workers
       for (let w of workers) {
         const wx = Math.round(w.x), wy = Math.round(w.y);
-        drawExtrudedBlock(wx - 7, wy - 6, 14, 9, 4, '#34d399', '#059669');
+        drawShaded3DBox(wx - 7, wy - 6, 14, 9, 4, '#6ee7b7', '#10b981', '#047857');
         ctx.fillStyle = '#fef08a'; ctx.fillRect(wx - 9, wy - 10, 18, 4);
       }
     } else {
-      drawWorldTileGrid('#27303f', '#1f2733');
+      drawWorldTileGrid('#27303f', '#1f2733', 'rgba(148,163,184,0.12)');
       ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 14;
       ctx.strokeRect(0, 0, WORLD_W, WORLD_H);
 
       const bossAlive = enemies.some(e => e.isBoss);
-      drawExtrudedBlock(caveDownStairs.x, caveDownStairs.y, caveDownStairs.w, caveDownStairs.h - 8, 8, bossAlive ? '#475569' : '#1e293b', '#090d16', bossAlive ? '#64748b' : '#facc15');
+      drawShaded3DBox(caveDownStairs.x, caveDownStairs.y, caveDownStairs.w, caveDownStairs.h - 8, 8, bossAlive ? '#475569' : '#1e293b', '#0f172a', '#020617', bossAlive ? '#64748b' : '#facc15');
       ctx.fillStyle = bossAlive ? '#94a3b8' : '#facc15'; ctx.font = 'bold 10px monospace'; ctx.textAlign = 'center';
       ctx.fillText(bossAlive ? 'BOSS' : `F${caveFloor + 1}`, caveDownStairs.x + caveDownStairs.w / 2, caveDownStairs.y + 20);
 
-      drawExtrudedBlock(caveExitPortal.x, caveExitPortal.y, caveExitPortal.w, caveExitPortal.h - 8, 8, '#4d7c0f', '#365314');
+      drawShaded3DBox(caveExitPortal.x, caveExitPortal.y, caveExitPortal.w, caveExitPortal.h - 8, 8, '#65a30d', '#3f6212', '#1a2e05');
       ctx.fillStyle = '#ecfccb'; ctx.font = 'bold 10px monospace';
       ctx.fillText('FARM', caveExitPortal.x + caveExitPortal.w / 2, caveExitPortal.y + 20);
 
-      const oreColors = { coal: '#334155', iron: '#e2e8f0', goldOre: '#facc15', ruby: '#f43f5e' };
+      const oreColors = { coal: '#334155', iron: '#f1f5f9', goldOre: '#fde047', ruby: '#fb7185' };
       for (let rk of rocks) {
         if (rk.flash > 0) rk.flash--;
         const rx = Math.round(rk.x), ry = Math.round(rk.y);
-        drawExtrudedBlock(rx - 12, ry - 10, 24, 14, 7, rk.flash > 0 ? '#ffffff' : '#94a3b8', '#475569');
+        drawShaded3DBox(rx - 12, ry - 10, 24, 14, 7, rk.flash > 0 ? '#ffffff' : '#94a3b8', '#64748b', '#334155', '#1e293b');
         ctx.fillStyle = oreColors[rk.type]; ctx.fillRect(rx - 8, ry - 6, 6, 6); ctx.fillRect(rx + 2, ry, 6, 6);
       }
     }
 
-    // 2.5D Slimes & Boss
     for (let en of enemies) {
       const ex = Math.round(en.x), ey = Math.round(en.y);
       const wx = Math.round(Math.sin(en.squish) * 2), wy = Math.round(Math.cos(en.squish) * 1.5);
       const r = en.radius;
-      ctx.fillStyle = 'rgba(0,0,0,0.34)'; ctx.fillRect(ex - r, ey + r - 2, r * 2, 6);
+      ctx.fillStyle = 'rgba(0,0,0,0.36)'; ctx.fillRect(ex - r, ey + r - 2, r * 2, 6);
       ctx.fillStyle = en.flash > 0 ? '#ffffff' : en.color; ctx.fillRect(ex - r - wx, ey - r + wy, (r + wx) * 2, (r - wy) * 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fillRect(ex - r - wx + 2, ey - r + wy + 2, (r + wx) * 2 - 4, 4);
       if (en.isBoss) { ctx.fillStyle = '#facc15'; ctx.fillRect(ex - 12, ey - r - 9, 24, 7); }
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(ex - (en.isBoss ? 8 : 4), ey - 4, en.isBoss ? 5 : 3, en.isBoss ? 5 : 3);
@@ -1548,11 +1559,9 @@
       }
     }
 
-    // Player
     const bob = Math.hypot(player.vx, player.vy) > 0.4 ? Math.sin(player.bob) * 2 : 0;
     drawFarmerSprite(player.x, player.y, bob, player.invincible % 10 > 5, player.dashTimer > 0);
 
-    // Sword Arc
     if (player.attacking) {
       const a = Math.atan2(player.dirY, player.dirX);
       ctx.save(); ctx.translate(Math.round(player.x), Math.round(player.y)); ctx.rotate(a);
@@ -1560,7 +1569,6 @@
       ctx.beginPath(); ctx.arc(6, 0, 26, -0.9, 0.9); ctx.stroke(); ctx.restore();
     }
 
-    // Fog of War
     const activeFog = zone === 'farm' ? farmFog : caveFog;
     const startCol = Math.max(0, Math.floor(cam.x / FOG_CELL));
     const endCol = Math.min(FOG_COLS - 1, Math.ceil((cam.x + VIEW_W) / FOG_CELL));
