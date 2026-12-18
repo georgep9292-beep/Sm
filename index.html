@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Crop & Clash: Farm Tycoon RPG</title>
+  <title>Crop & Clash: Pixel RPG</title>
   <style>
     * {
       box-sizing: border-box;
@@ -12,334 +12,283 @@
       user-select: none;
       -webkit-touch-callout: none;
     }
-    body {
-      background: #0f1419;
-      color: #f5f6fa;
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      min-height: 100vh;
+    html, body {
+      width: 100%;
+      height: 100%;
       margin: 0;
-      padding: 6px;
+      padding: 0;
       overflow: hidden;
+      background: #14181f;
+      color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
       touch-action: none;
     }
-    .hud {
-      width: 100%;
-      max-width: 660px;
+    #game {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      image-rendering: pixelated;
+      touch-action: none;
+    }
+    .top-hud {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      right: 10px;
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 6px;
-      margin-bottom: 6px;
+      gap: 8px;
+      z-index: 5;
+      pointer-events: none;
+    }
+    .hud-pill {
+      background: rgba(15, 23, 42, 0.84);
+      border: 2px solid #475569;
+      border-radius: 10px;
+      padding: 6px 12px;
       font-size: 13px;
       font-weight: 700;
-      background: #1b2430;
-      padding: 8px 12px;
-      border-radius: 10px;
-      border: 2px solid #334155;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
-    }
-    .hud-group {
       display: flex;
-      gap: 8px;
       align-items: center;
+      gap: 8px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.45);
     }
-    .hp-bar-wrap {
-      width: 78px;
+    .hp-track {
+      width: 96px;
       height: 12px;
-      background: #0f172a;
+      background: #090d16;
       border-radius: 6px;
       overflow: hidden;
-      border: 1px solid #475569;
+      border: 1px solid #64748b;
     }
-    .hp-bar-fill {
+    .hp-fill {
       height: 100%;
-      background: linear-gradient(90deg, #ef4444, #f87171);
       width: 100%;
-      transition: width 0.15s ease;
+      background: linear-gradient(90deg, #dc2626, #f87171);
+      transition: width 0.12s ease;
     }
-    .canvas-wrap {
-      position: relative;
-      width: 100%;
-      max-width: 660px;
-    }
-    canvas {
-      width: 100%;
-      height: auto;
-      display: block;
-      border: 4px solid #334155;
-      border-radius: 12px;
-      background: #4e9a2b;
-      box-shadow: 0 14px 35px rgba(0,0,0,0.65);
+
+    /* Virtual Thumbstick */
+    .stick-zone {
+      position: fixed;
+      left: 24px;
+      bottom: 24px;
+      width: 132px;
+      height: 132px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.45);
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      z-index: 6;
       touch-action: none;
     }
+    .stick-knob {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 54px;
+      height: 54px;
+      margin-left: -27px;
+      margin-top: -27px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #f1f5f9, #94a3b8);
+      border: 2px solid #1e293b;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+      pointer-events: none;
+    }
+
+    /* Round Action Buttons */
+    .pad-right {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      display: grid;
+      grid-template-columns: repeat(2, 68px);
+      grid-template-rows: repeat(2, 68px);
+      gap: 12px;
+      z-index: 6;
+    }
+    .round-btn {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      color: #fff;
+      font-weight: 800;
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.45);
+      touch-action: none;
+    }
+    .round-btn:active {
+      transform: scale(0.92);
+    }
+    .btn-interact { background: rgba(234, 179, 8, 0.78); }
+    .btn-eat { background: rgba(16, 185, 129, 0.78); }
+    .btn-dash { background: rgba(14, 165, 233, 0.78); }
+    .btn-swing { background: rgba(225, 29, 72, 0.85); font-size: 13px; }
+
+    /* Shop Drawer */
     #shopModal {
       display: none;
-      position: absolute;
-      inset: 8px;
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: min(92vw, 540px);
+      max-height: 82vh;
       background: rgba(15, 23, 42, 0.97);
-      border: 3px solid #facc15;
-      border-radius: 12px;
-      padding: 12px;
+      border: 3px solid #eab308;
+      border-radius: 14px;
+      padding: 14px;
       flex-direction: column;
-      justify-content: space-between;
-      z-index: 10;
+      z-index: 20;
       overflow-y: auto;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.8);
     }
     .shop-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
       border-bottom: 2px solid #334155;
-      padding-bottom: 6px;
-      margin-bottom: 8px;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
     }
-    .shop-header h2 {
-      margin: 0;
-      font-size: 17px;
-      color: #facc15;
+    .shop-header h2 { margin: 0; font-size: 17px; color: #facc15; }
+    .close-btn {
+      background: #ef4444; color: #fff; border: none;
+      border-radius: 8px; padding: 6px 12px; font-weight: 700;
     }
-    .shop-tabs {
-      display: flex;
-      gap: 6px;
-      margin-bottom: 8px;
-    }
+    .shop-tabs { display: flex; gap: 8px; margin-bottom: 10px; }
     .shop-tabs button {
-      flex: 1;
-      padding: 7px;
-      border: none;
-      border-radius: 8px;
-      font-weight: 700;
-      font-size: 12px;
-      background: #334155;
-      color: #cbd5e1;
+      flex: 1; padding: 8px; border: none; border-radius: 8px;
+      font-weight: 700; font-size: 12px; background: #334155; color: #cbd5e1;
     }
-    .shop-tabs button.active {
-      background: #facc15;
-      color: #0f172a;
-    }
-    .shop-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
+    .shop-tabs button.active { background: #facc15; color: #0f172a; }
+    .shop-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .shop-item {
-      background: #1e293b;
-      border: 1px solid #475569;
-      border-radius: 10px;
-      padding: 8px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
+      background: #1e293b; border: 1px solid #475569; border-radius: 10px;
+      padding: 9px; display: flex; flex-direction: column; justify-content: space-between;
       font-size: 12px;
     }
     .shop-item button {
-      margin-top: 6px;
-      padding: 7px;
-      border: none;
-      border-radius: 8px;
-      font-weight: 700;
-      font-size: 12px;
-      background: #3b82f6;
-      color: #fff;
+      margin-top: 7px; padding: 8px; border: none; border-radius: 8px;
+      font-weight: 700; font-size: 12px; background: #3b82f6; color: #fff;
     }
-    .shop-item button.sell-btn {
-      background: #10b981;
-      color: #022c22;
-    }
-    .shop-item button:disabled {
-      background: #334155;
-      color: #64748b;
-    }
-    .close-btn {
-      background: #ef4444;
-      color: #fff;
-      border: none;
-      border-radius: 8px;
-      padding: 6px 12px;
-      font-weight: 700;
-    }
-    .touch-controls {
-      width: 100%;
-      max-width: 660px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-top: 10px;
-      padding: 0 2px;
-    }
-    .dpad {
-      display: grid;
-      grid-template-columns: 54px 54px 54px;
-      grid-template-rows: 54px 54px 54px;
-      gap: 5px;
-    }
-    .dpad button, .action-buttons button {
-      background: rgba(255, 255, 255, 0.12);
-      color: #ffffff;
-      border: 2px solid rgba(255, 255, 255, 0.28);
-      border-radius: 14px;
-      font-weight: 700;
-      touch-action: none;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .dpad button:active, .action-buttons button:active {
-      background: rgba(255, 255, 255, 0.3);
-      transform: scale(0.94);
-    }
-    .up { grid-column: 2; grid-row: 1; }
-    .left { grid-column: 1; grid-row: 2; }
-    .right { grid-column: 3; grid-row: 2; }
-    .down { grid-column: 2; grid-row: 3; }
+    .shop-item button.sell-btn { background: #10b981; color: #022c22; }
+    .shop-item button:disabled { background: #334155; color: #64748b; }
 
-    .action-buttons {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      width: 235px;
-    }
-    .btn-act {
-      height: 52px;
-      background: rgba(250, 204, 21, 0.28) !important;
-      border-color: #facc15 !important;
-      font-size: 13px;
-    }
-    .btn-food {
-      height: 52px;
-      background: rgba(16, 185, 129, 0.28) !important;
-      border-color: #10b981 !important;
-      font-size: 13px;
-    }
-    .btn-dash {
-      height: 56px;
-      background: rgba(56, 189, 248, 0.28) !important;
-      border-color: #38bdf8 !important;
-      font-size: 14px;
-    }
-    .btn-sword {
-      height: 56px;
-      background: rgba(244, 63, 94, 0.36) !important;
-      border-color: #f43f5e !important;
-      font-size: 15px;
-    }
     #restartBtn {
       display: none;
-      margin-top: 8px;
-      padding: 10px 26px;
+      position: fixed;
+      top: 58%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      padding: 12px 26px;
       font-size: 16px;
-      font-weight: 700;
-      background: #3b82f6;
+      font-weight: 800;
+      background: #2563eb;
       color: #fff;
-      border: none;
-      border-radius: 10px;
+      border: 2px solid #93c5fd;
+      border-radius: 12px;
+      z-index: 25;
     }
   </style>
 </head>
 <body>
 
-  <div class="hud">
-    <div class="hud-group">
+  <div class="top-hud">
+    <div class="hud-pill">
       <span>❤️</span>
-      <div class="hp-bar-wrap"><div class="hp-bar-fill" id="hpFill"></div></div>
+      <div class="hp-track"><div class="hp-fill" id="hpFill"></div></div>
       <span id="hpText">100/100</span>
     </div>
-    <div>💰 <span id="gold">0</span>g</div>
-    <div>📍 <span id="zoneLabel">Farm</span></div>
-    <div>⚔️<span id="swordLv">1</span> 🛡️<span id="armorLv">0</span></div>
-    <div>🌾Lv.<span id="farmLv">1</span> 👷<span id="workerCount">0</span></div>
+    <div class="hud-pill">
+      <span>💰 <span id="gold">0</span>g</span>
+      <span>📍 <span id="zoneLabel">Farm</span></span>
+      <span>⚔️<span id="swordLv">1</span> 🛡️<span id="armorLv">0</span></span>
+      <span>🌾Lv.<span id="farmLv">1</span> 👷<span id="workerCount">0</span></span>
+    </div>
   </div>
 
-  <div class="canvas-wrap">
-    <canvas id="game" width="640" height="440"></canvas>
+  <canvas id="game"></canvas>
 
-    <div id="shopModal">
-      <div>
-        <div class="shop-header">
-          <h2>🏪 Village Shop & Farm</h2>
-          <button class="close-btn" id="closeShopBtn">Close</button>
-        </div>
+  <div class="stick-zone" id="stickZone">
+    <div class="stick-knob" id="stickKnob"></div>
+  </div>
 
-        <div class="shop-tabs">
-          <button id="tabGear" class="active">Sell & Gear</button>
-          <button id="tabFarm">Farm, Animals & Workers</button>
-        </div>
+  <div class="pad-right">
+    <button class="round-btn btn-interact" id="actBtn"><span>🌾</span><span>USE</span></button>
+    <button class="round-btn btn-eat" id="foodBtn"><span>🍖</span><span id="foodSub">2</span></button>
+    <button class="round-btn btn-dash" id="dashBtn"><span>⚡</span><span>DASH</span></button>
+    <button class="round-btn btn-swing" id="swordBtn"><span>⚔️</span><span>HIT</span></button>
+  </div>
 
-        <div class="shop-grid" id="panelGear">
-          <div class="shop-item">
-            <div><b>Sell Crops</b> (<span id="sCrops">0</span>)<br><small>18g each</small></div>
-            <button class="sell-btn" id="sellCropsBtn">Sell All</button>
-          </div>
-          <div class="shop-item">
-            <div><b>Sell Ores</b> (<span id="sOres">0</span>)<br><small>Coal 12 / Iron 28 / Gold 50 / Ruby 110g</small></div>
-            <button class="sell-btn" id="sellOresBtn">Sell All</button>
-          </div>
-          <div class="shop-item">
-            <div><b>Buy Steak</b> (<span id="sFood">2</span>)<br><small>Heals +50 HP</small></div>
-            <button id="buyFoodBtn">Buy (20g)</button>
-          </div>
-          <div class="shop-item">
-            <div><b>Upgrade Sword</b> (Lv.<span id="sSword">1</span>)<br><small>+DMG & Pickaxe Power</small></div>
-            <button id="buySwordBtn">Upgrade (50g)</button>
-          </div>
-          <div class="shop-item" style="grid-column: span 2;">
-            <div><b>Upgrade Armor</b> (Lv.<span id="sArmor">0</span>)<br><small>+25 Max HP & Less Slime Damage</small></div>
-            <button id="buyArmorBtn">Upgrade (60g)</button>
-          </div>
-        </div>
+  <div id="shopModal">
+    <div class="shop-header">
+      <h2>🏪 Shop & Farm</h2>
+      <button class="close-btn" id="closeShopBtn">Close</button>
+    </div>
+    <div class="shop-tabs">
+      <button id="tabGear" class="active">Sell & Gear</button>
+      <button id="tabFarm">Farm, Animals & Workers</button>
+    </div>
 
-        <div class="shop-grid" id="panelFarm" style="display:none;">
-          <div class="shop-item">
-            <div><b>Upgrade Farm</b> (Lv.<span id="sFarmLv">1</span>/3)<br><small>+Plots & Faster Growth</small></div>
-            <button id="buyFarmBtn">Upgrade (90g)</button>
-          </div>
-          <div class="shop-item">
-            <div><b>Buy Chicken</b> (<span id="sChickens">0</span>)<br><small>Auto-lays eggs (+8g/6s)</small></div>
-            <button id="buyChickenBtn">Buy (45g)</button>
-          </div>
-          <div class="shop-item">
-            <div><b>Buy Cow</b> (<span id="sCows">0</span>)<br><small>Auto-milk (+22g/8s)</small></div>
-            <button id="buyCowBtn">Buy (110g)</button>
-          </div>
-          <div class="shop-item">
-            <div><b>Hire Worker</b> (<span id="sWorkers">0</span>)<br><small>Auto-plants & harvests!</small></div>
-            <button id="buyWorkerBtn">Hire (80g)</button>
-          </div>
-          <div class="shop-item" style="grid-column: span 2;">
-            <div><b>Upgrade Workers</b> (Lv.<span id="sWorkerLv">1</span>)<br><small>Workers walk & farm faster</small></div>
-            <button id="buyWorkerLvBtn">Upgrade (100g)</button>
-          </div>
-        </div>
+    <div class="shop-grid" id="panelGear">
+      <div class="shop-item">
+        <div><b>Sell Crops</b> (<span id="sCrops">0</span>)<br><small>18g each</small></div>
+        <button class="sell-btn" id="sellCropsBtn">Sell All</button>
       </div>
+      <div class="shop-item">
+        <div><b>Sell Ores</b> (<span id="sOres">0</span>)<br><small>Coal 12 / Iron 28 / Gold 50 / Ruby 110g</small></div>
+        <button class="sell-btn" id="sellOresBtn">Sell All</button>
+      </div>
+      <div class="shop-item">
+        <div><b>Buy Steak</b> (<span id="sFood">2</span>)<br><small>Heals +50 HP</small></div>
+        <button id="buyFoodBtn">Buy (20g)</button>
+      </div>
+      <div class="shop-item">
+        <div><b>Upgrade Sword</b> (Lv.<span id="sSword">1</span>)<br><small>+DMG & Pickaxe Power</small></div>
+        <button id="buySwordBtn">Upgrade (50g)</button>
+      </div>
+      <div class="shop-item" style="grid-column: span 2;">
+        <div><b>Upgrade Armor</b> (Lv.<span id="sArmor">0</span>)<br><small>+25 Max HP & Less Slime Damage</small></div>
+        <button id="buyArmorBtn">Upgrade (60g)</button>
+      </div>
+    </div>
 
-      <div style="text-align:center; font-size:11px; color:#94a3b8; margin-top:8px;">
-        Workers & animals keep earning gold even while you're in the Cave!
+    <div class="shop-grid" id="panelFarm" style="display:none;">
+      <div class="shop-item">
+        <div><b>Upgrade Farm</b> (Lv.<span id="sFarmLv">1</span>/3)<br><small>+Plots & Faster Growth</small></div>
+        <button id="buyFarmBtn">Upgrade (90g)</button>
+      </div>
+      <div class="shop-item">
+        <div><b>Buy Chicken</b> (<span id="sChickens">0</span>)<br><small>Auto-lays eggs (+8g)</small></div>
+        <button id="buyChickenBtn">Buy (45g)</button>
+      </div>
+      <div class="shop-item">
+        <div><b>Buy Cow</b> (<span id="sCows">0</span>)<br><small>Auto-milk (+22g)</small></div>
+        <button id="buyCowBtn">Buy (110g)</button>
+      </div>
+      <div class="shop-item">
+        <div><b>Hire Worker</b> (<span id="sWorkers">0</span>)<br><small>Auto-plants & harvests</small></div>
+        <button id="buyWorkerBtn">Hire (80g)</button>
+      </div>
+      <div class="shop-item" style="grid-column: span 2;">
+        <div><b>Upgrade Workers</b> (Lv.<span id="sWorkerLv">1</span>)<br><small>Workers walk & farm faster</small></div>
+        <button id="buyWorkerLvBtn">Upgrade (100g)</button>
       </div>
     </div>
   </div>
 
   <button id="restartBtn">Respawn at Farm</button>
-
-  <div class="touch-controls">
-    <div class="dpad">
-      <button class="up" data-dir="up">▲</button>
-      <button class="left" data-dir="left">◀</button>
-      <button class="right" data-dir="right">▶</button>
-      <button class="down" data-dir="down">▼</button>
-    </div>
-
-    <div class="action-buttons">
-      <button class="btn-act" id="actBtn">Interact</button>
-      <button class="btn-food" id="foodBtn">Eat (2)</button>
-      <button class="btn-dash" id="dashBtn">⚡ Dash</button>
-      <button class="btn-sword" id="swordBtn">⚔️ Swing</button>
-    </div>
-  </div>
 
 <script>
   const canvas = document.getElementById('game');
@@ -347,7 +296,19 @@
   const shopModal = document.getElementById('shopModal');
   const restartBtn = document.getElementById('restartBtn');
 
-  // --- Retro Web Audio Synthesizer ---
+  // Logical pixel-art virtual resolution scaled to full screen
+  const VIEW_W = 640;
+  const VIEW_H = 384;
+  const TILE = 32;
+
+  function resizeCanvas() {
+    canvas.width = VIEW_W;
+    canvas.height = VIEW_H;
+  }
+  resizeCanvas();
+  window.addEventListener('resize', resizeCanvas);
+
+  // Sound Effects
   let audioCtx = null;
   function beep(freq, dur = 0.08, type = 'square', vol = 0.04) {
     try {
@@ -365,7 +326,7 @@
     } catch (e) {}
   }
 
-  // --- Game State ---
+  // Game State
   let zone = 'farm';
   let caveFloor = 1;
   let gold = 0;
@@ -374,13 +335,13 @@
   let shakeTime = 0, shakeIntensity = 0;
 
   let inv = { crops: 0, coal: 0, iron: 0, goldOre: 0, ruby: 0, food: 2 };
-  let farmLv = 1; // 1 = 8 plots, 2 = 10 plots, 3 = 12 plots
+  let farmLv = 1;
   let workerLv = 1;
-  let animals = []; // { type: 'chicken'|'cow', x, y, vx, vy, timer }
-  let workers = []; // { x, y, targetIdx, timer }
+  let animals = [];
+  let workers = [];
 
   const player = {
-    x: 320, y: 270, radius: 14,
+    x: 320, y: 230, radius: 12,
     vx: 0, vy: 0, accel: 1.05,
     hp: 100, maxHp: 100,
     swordLv: 1, armorLv: 0,
@@ -390,14 +351,14 @@
     invincible: 0, bob: 0
   };
 
-  // All 12 possible plots (unlocked by farmLv)
+  // 12 Plots arranged cleanly in two rows
   const plots = [];
   for (let r = 0; r < 2; r++) {
     for (let c = 0; c < 6; c++) {
       plots.push({
-        x: 52 + c * 62,
-        y: 225 + r * 66,
-        size: 52,
+        x: 112 + c * 44,
+        y: 196 + r * 46,
+        size: 36,
         stage: 0,
         growth: 0,
         unlockLv: c < 4 ? 1 : (c === 4 ? 2 : 3)
@@ -405,9 +366,39 @@
     }
   }
 
+  const shopStall = { x: 472, y: 84, w: 76, h: 52 };
+  const cavePortal = { x: 288, y: 20, w: 64, h: 36 };
+  const caveExitPortal = { x: 288, y: 328, w: 64, h: 36 };
+  const caveDownStairs = { x: 292, y: 24, w: 56, h: 36 };
+
+  let rocks = [];
+  let enemies = [];
+  let particles = [];
+  let floatingTexts = [];
+  let spawnTimer = 0;
+
+  function spawnAnimal(type) {
+    animals.push({
+      type,
+      x: 130 + Math.random() * 360,
+      y: 105 + Math.random() * 68,
+      vx: (Math.random() - 0.5) * 1.1,
+      vy: (Math.random() - 0.5) * 1.1,
+      timer: type === 'chicken' ? 360 : 480
+    });
+  }
+
+  function spawnWorker() {
+    workers.push({
+      x: 120 + Math.random() * 140,
+      y: 190 + Math.random() * 80,
+      cooldown: 0
+    });
+  }
+
   function saveGame() {
     try {
-      localStorage.setItem('cropClashTycoon', JSON.stringify({
+      localStorage.setItem('cropClashPixelSave', JSON.stringify({
         gold, inv, farmLv, workerLv,
         chickens: animals.filter(a => a.type === 'chicken').length,
         cows: animals.filter(a => a.type === 'cow').length,
@@ -419,29 +410,9 @@
     } catch (e) {}
   }
 
-  function spawnAnimal(type) {
-    animals.push({
-      type,
-      x: 120 + Math.random() * 400,
-      y: 120 + Math.random() * 90,
-      vx: (Math.random() - 0.5) * 1.2,
-      vy: (Math.random() - 0.5) * 1.2,
-      timer: type === 'chicken' ? 360 : 480
-    });
-  }
-
-  function spawnWorker() {
-    workers.push({
-      x: 80 + Math.random() * 140,
-      y: 210 + Math.random() * 100,
-      targetIdx: -1,
-      cooldown: 0
-    });
-  }
-
   function loadGame() {
     try {
-      const raw = localStorage.getItem('cropClashTycoon');
+      const raw = localStorage.getItem('cropClashPixelSave');
       if (!raw) return;
       const d = JSON.parse(raw);
       gold = d.gold || 0;
@@ -460,31 +431,16 @@
     } catch (e) {}
   }
 
-  const shopZone = { x: 475, y: 85, w: 122, h: 70 };
-  const caveDoor = { x: 260, y: 10, w: 120, h: 52 };
-  const caveExit = { x: 260, y: 380, w: 120, h: 48 };
-  const caveStairs = { x: 275, y: 18, w: 90, h: 48 };
-  const tufts = Array.from({ length: 22 }, () => ({ x: 25 + Math.random() * 590, y: 75 + Math.random() * 340 }));
-
-  let rocks = [];
-  let enemies = [];
-  let particles = [];
-  let floatingTexts = [];
-  let spawnTimer = 0;
-
-  const keys = {};
-  const touchDir = { up: false, down: false, left: false, right: false };
-
   function addShake(i, t) { shakeIntensity = i; shakeTime = t; }
-  function spawnParticles(x, y, color, count = 8, speed = 3.6) {
+  function spawnParticles(x, y, color, count = 8, speed = 3.2) {
     for (let i = 0; i < count; i++) {
       const a = Math.random() * Math.PI * 2;
-      const m = (0.3 + Math.random() * 0.7) * speed;
-      particles.push({ x, y, vx: Math.cos(a) * m, vy: Math.sin(a) * m, size: 3 + Math.random() * 3, color, life: 1 });
+      const m = (0.35 + Math.random() * 0.65) * speed;
+      particles.push({ x, y, vx: Math.cos(a) * m, vy: Math.sin(a) * m, size: 3 + Math.floor(Math.random() * 3), color, life: 1 });
     }
   }
   function spawnText(x, y, text, color) {
-    floatingTexts.push({ x, y, text, color, vy: -1.25, life: 1 });
+    floatingTexts.push({ x, y, text, color, vy: -1.1, life: 1 });
   }
 
   function updateHUD() {
@@ -497,7 +453,7 @@
     document.getElementById('farmLv').textContent = farmLv;
     document.getElementById('workerCount').textContent = workers.length;
     document.getElementById('zoneLabel').textContent = zone === 'farm' ? 'Farm' : (caveFloor % 5 === 0 ? `BOSS F${caveFloor}` : `Cave F${caveFloor}`);
-    document.getElementById('foodBtn').textContent = `Eat (${inv.food})`;
+    document.getElementById('foodSub').textContent = inv.food;
 
     const totalOres = inv.coal + inv.iron + inv.goldOre + inv.ruby;
     document.getElementById('sCrops').textContent = inv.crops;
@@ -542,7 +498,7 @@
     document.getElementById('buyWorkerLvBtn').disabled = workers.length === 0 || gold < workerLvCost;
   }
 
-  // Shop Tabs
+  // Shop Tabs & Buttons
   document.getElementById('tabGear').onclick = () => {
     document.getElementById('tabGear').classList.add('active');
     document.getElementById('tabFarm').classList.remove('active');
@@ -560,7 +516,6 @@
   function closeShop() { shopOpen = false; shopModal.style.display = 'none'; }
   document.getElementById('closeShopBtn').onclick = closeShop;
 
-  // Shop Actions
   document.getElementById('sellCropsBtn').onclick = () => {
     const e = inv.crops * 18;
     if (e > 0) { gold += e; inv.crops = 0; beep(620, 0.1, 'triangle'); saveGame(); updateHUD(); }
@@ -602,43 +557,43 @@
   };
 
   function enterCave(floor) {
-    zone = 'cave';
-    caveFloor = floor;
-    player.x = 320; player.y = 350;
+    zone = 'cave'; caveFloor = floor;
+    player.x = 320; player.y = 290;
     player.vx = 0; player.vy = 0;
     enemies = []; rocks = []; spawnTimer = 0;
     beep(180, 0.14, 'sawtooth', 0.05);
 
-    const isBossFloor = floor % 5 === 0;
-    const rockCount = isBossFloor ? 5 : 6 + Math.min(floor, 6);
-    for (let i = 0; i < rockCount; i++) {
-      let x = 70 + Math.random() * 500, y = 95 + Math.random() * 230;
+    const isBoss = floor % 5 === 0;
+    const rCount = isBoss ? 5 : 6 + Math.min(floor, 6);
+    for (let i = 0; i < rCount; i++) {
+      const x = 90 + Math.random() * 460;
+      const y = 85 + Math.random() * 200;
       let type = 'coal';
       const roll = Math.random() + floor * 0.14;
       if (roll > 1.35) type = 'ruby';
       else if (roll > 1.0) type = 'goldOre';
       else if (roll > 0.65) type = 'iron';
       const hpMap = { coal: 2, iron: 4, goldOre: 6, ruby: 9 };
-      rocks.push({ x, y, r: 19, type, hp: hpMap[type], maxHp: hpMap[type], flash: 0 });
+      rocks.push({ x, y, r: 15, type, hp: hpMap[type], maxHp: hpMap[type], flash: 0 });
     }
 
-    if (isBossFloor) {
+    if (isBoss) {
       enemies.push({
-        x: 320, y: 140, vx: 0, vy: 0, radius: 34, isBoss: true,
-        accel: 0.22 + floor * 0.02, hp: 25 + floor * 12, maxHp: 25 + floor * 12,
+        x: 320, y: 125, vx: 0, vy: 0, radius: 28, isBoss: true,
+        accel: 0.2 + floor * 0.02, hp: 25 + floor * 12, maxHp: 25 + floor * 12,
         dmg: 18 + floor * 3, color: '#a855f7', flash: 0, squish: 0
       });
-      spawnText(320, 120, `SLIME KING (F${floor})!`, '#facc15');
+      spawnText(320, 100, `SLIME KING F${floor}!`, '#facc15');
     } else {
-      for (let i = 0; i < Math.min(2 + floor, 8); i++) spawnEnemy();
-      spawnText(320, 120, `Cave Floor ${floor}`, '#facc15');
+      for (let i = 0; i < Math.min(2 + floor, 7); i++) spawnEnemy();
+      spawnText(320, 100, `Cave Floor ${floor}`, '#facc15');
     }
     updateHUD();
   }
 
   function exitCave() {
     zone = 'farm';
-    player.x = 320; player.y = 95;
+    player.x = 320; player.y = 75;
     player.vx = 0; player.vy = 0;
     enemies = []; rocks = [];
     beep(360, 0.1, 'triangle', 0.05);
@@ -647,9 +602,9 @@
 
   function spawnEnemy() {
     enemies.push({
-      x: 60 + Math.random() * 520, y: 80 + Math.random() * 170,
-      vx: 0, vy: 0, radius: 14, isBoss: false,
-      accel: 0.16 + caveFloor * 0.025,
+      x: 90 + Math.random() * 460, y: 75 + Math.random() * 140,
+      vx: 0, vy: 0, radius: 12, isBoss: false,
+      accel: 0.15 + caveFloor * 0.022,
       hp: 2 + caveFloor * 2, maxHp: 2 + caveFloor * 2,
       dmg: 8 + caveFloor * 3,
       color: caveFloor >= 4 ? '#a855f7' : (caveFloor >= 2 ? '#ec4899' : '#f43f5e'),
@@ -661,8 +616,8 @@
     if (inv.food > 0 && player.hp < player.maxHp && !gameOver) {
       inv.food -= 1; player.hp = Math.min(player.maxHp, player.hp + 50);
       beep(580, 0.1, 'sine');
-      spawnParticles(player.x, player.y, '#10b981', 12, 3.2);
-      spawnText(player.x, player.y - 18, '+50 HP', '#10b981');
+      spawnParticles(player.x, player.y, '#10b981', 12, 3);
+      spawnText(player.x, player.y - 16, '+50 HP', '#10b981');
       saveGame(); updateHUD();
     }
   }
@@ -671,29 +626,28 @@
     if (player.dashCooldown <= 0 && !gameOver && !shopOpen) {
       player.dashTimer = 10; player.dashCooldown = 48;
       player.invincible = Math.max(player.invincible, 14);
-      player.vx = player.dirX * 14; player.vy = player.dirY * 14;
+      player.vx = player.dirX * 12; player.vy = player.dirY * 12;
       beep(290, 0.09, 'triangle', 0.04);
-      spawnParticles(player.x, player.y, '#38bdf8', 8, 2.8);
+      spawnParticles(player.x, player.y, '#38bdf8', 8, 2.6);
     }
   }
 
   function handleInteract() {
     if (gameOver || shopOpen) return;
     if (zone === 'farm') {
-      if (player.x > shopZone.x - 35 && player.x < shopZone.x + shopZone.w + 35 &&
-          player.y > shopZone.y - 25 && player.y < shopZone.y + shopZone.h + 50) {
+      if (Math.hypot(player.x - (shopStall.x + shopStall.w / 2), player.y - (shopStall.y + shopStall.h / 2)) < 68) {
         openShop(); return;
       }
       for (let p of plots) {
         if (p.unlockLv > farmLv) continue;
         const px = p.x + p.size / 2, py = p.y + p.size / 2;
-        if (Math.hypot(player.x - px, player.y - py) < 64) {
+        if (Math.hypot(player.x - px, player.y - py) < 48) {
           if (p.stage === 0) {
             p.stage = 1; p.growth = 0; beep(340, 0.06, 'sine');
-            spawnParticles(px, py, '#aacc00', 6, 2); spawnText(px, py - 12, 'Planted', '#d9ed92');
+            spawnParticles(px, py, '#a3e635', 6, 2); spawnText(px, py - 10, 'Planted', '#ecfccb');
           } else if (p.stage === 2) {
             p.stage = 0; inv.crops += 1; beep(560, 0.09, 'triangle');
-            spawnParticles(px, py, '#facc15', 10, 3.5); spawnText(px, py - 12, '+1 Crop', '#facc15');
+            spawnParticles(px, py, '#facc15', 10, 3.2); spawnText(px, py - 10, '+1 Crop', '#facc15');
             saveGame(); updateHUD();
           }
           return;
@@ -705,10 +659,10 @@
   function triggerAttack() {
     if (player.attackCooldown <= 0 && !gameOver && !shopOpen) {
       player.attacking = true; player.attackTimer = 11; player.attackCooldown = 15;
-      player.vx += player.dirX * 3.5; player.vy += player.dirY * 3.5;
+      player.vx += player.dirX * 3; player.vy += player.dirY * 3;
       beep(240, 0.06, 'sawtooth', 0.03);
 
-      const reach = 56, hitX = player.x + player.dirX * 30, hitY = player.y + player.dirY * 30;
+      const reach = 46, hitX = player.x + player.dirX * 24, hitY = player.y + player.dirY * 24;
       let hit = false;
 
       for (let i = enemies.length - 1; i >= 0; i--) {
@@ -716,17 +670,17 @@
         if (Math.hypot(hitX - en.x, hitY - en.y) < reach + en.radius) {
           hit = true; en.hp -= player.swordLv; en.flash = 8;
           const dx = en.x - player.x, dy = en.y - player.y, l = Math.hypot(dx, dy) || 1;
-          const kb = en.isBoss ? 4.5 : 9.5;
+          const kb = en.isBoss ? 4 : 8.5;
           en.vx += (dx / l) * kb; en.vy += (dy / l) * kb;
-          spawnParticles(en.x, en.y, en.color, 7, 3.2); spawnText(en.x, en.y - en.radius, `-${player.swordLv}`, '#fff');
+          spawnParticles(en.x, en.y, en.color, 7, 3); spawnText(en.x, en.y - en.radius, `-${player.swordLv}`, '#fff');
           if (en.hp <= 0) {
             enemies.splice(i, 1);
             const dropG = en.isBoss ? 120 + caveFloor * 25 : 8 + caveFloor * 4;
             gold += dropG;
-            if (en.isBoss) { inv.ruby += 2; spawnText(en.x, en.y - 36, '+2 Ruby!', '#f43f5e'); }
+            if (en.isBoss) { inv.ruby += 2; spawnText(en.x, en.y - 30, '+2 Ruby!', '#f43f5e'); }
             beep(en.isBoss ? 880 : 480, 0.14, 'square');
-            spawnParticles(en.x, en.y, en.color, en.isBoss ? 28 : 14, 4.5);
-            spawnText(en.x, en.y - 20, `+${dropG}g`, '#facc15');
+            spawnParticles(en.x, en.y, en.color, en.isBoss ? 26 : 12, 4.2);
+            spawnText(en.x, en.y - 16, `+${dropG}g`, '#facc15');
             saveGame(); updateHUD();
           }
         }
@@ -737,12 +691,12 @@
           const rk = rocks[i];
           if (Math.hypot(hitX - rk.x, hitY - rk.y) < reach + rk.r) {
             hit = true; rk.hp -= player.swordLv; rk.flash = 6;
-            beep(660, 0.04, 'triangle', 0.04); spawnParticles(rk.x, rk.y, '#cbd5e1', 6, 3);
+            beep(660, 0.04, 'triangle', 0.04); spawnParticles(rk.x, rk.y, '#cbd5e1', 6, 2.8);
             if (rk.hp <= 0) {
               inv[rk.type] += 1;
-              const labels = { coal: '+1 Coal', iron: '+1 Iron', goldOre: '+1 Gold Ore', ruby: '+1 Ruby!' };
-              spawnText(rk.x, rk.y - 16, labels[rk.type], '#facc15');
-              spawnParticles(rk.x, rk.y, '#facc15', 14, 4);
+              const labels = { coal: '+1 Coal', iron: '+1 Iron', goldOre: '+1 Gold', ruby: '+1 Ruby!' };
+              spawnText(rk.x, rk.y - 14, labels[rk.type], '#facc15');
+              spawnParticles(rk.x, rk.y, '#facc15', 12, 3.6);
               rocks.splice(i, 1); saveGame(); updateHUD();
             }
           }
@@ -752,1077 +706,56 @@
     }
   }
 
-  // Input listeners
-  window.addEventListener('keydown', e => {
-    keys[e.code] = true;
-    if (e.code === 'Space') { e.preventDefault(); triggerAttack(); }
-    if (e.code === 'KeyE') handleInteract();
-    if (e.code === 'KeyF') eatFood();
-    if (e.code === 'ShiftLeft' || e.code === 'KeyK') triggerDash();
-  });
-  window.addEventListener('keyup', e => keys[e.code] = false);
-  document.querySelectorAll('.dpad button').forEach(btn => {
-    const d = btn.dataset.dir;
-    const on = e => { e.preventDefault(); touchDir[d] = true; };
-    const off = e => { e.preventDefault(); touchDir[d] = false; };
-    btn.addEventListener('touchstart', on, { passive: false });
-    btn.addEventListener('touchend', off, { passive: false });
-    btn.addEventListener('touchcancel', off, { passive: false });
-    btn.addEventListener('mousedown', on);
-    btn.addEventListener('mouseup', off);
-    btn.addEventListener('mouseleave', off);
-  });
-  ['actBtn', 'foodBtn', 'dashBtn', 'swordBtn'].forEach(id => {
-    const fn = { actBtn: handleInteract, foodBtn: eatFood, dashBtn: triggerDash, swordBtn: triggerAttack }[id];
-    const el = document.getElementById(id);
-    el.addEventListener('touchstart', e => { e.preventDefault(); fn(); }, { passive: false });
-    el.addEventListener('mousedown', e => { e.preventDefault(); fn(); });
-  });
-  restartBtn.onclick = () => {
-    player.hp = player.maxHp; gameOver = false; restartBtn.style.display = 'none';
-    exitCave(); player.x = 320; player.y = 270; updateHUD();
-  };
-
-  function updateFarmAutomation() {
-    // Crops grow faster with farmLv
-    const growSpeed = 0.004 + (farmLv - 1) * 0.0025;
-    for (let p of plots) {
-      if (p.unlockLv <= farmLv && p.stage === 1) {
-        p.growth += growSpeed;
-        if (p.growth >= 1) p.stage = 2;
-      }
-    }
-
-    // Animals roam & produce passive gold
-    for (let a of animals) {
-      a.x += a.vx; a.y += a.vy;
-      if (a.x < 40 || a.x > 440) a.vx *= -1;
-      if (a.y < 85 || a.y > 205) a.vy *= -1;
-      a.timer--;
-      if (a.timer <= 0) {
-        const earn = a.type === 'chicken' ? 8 : 22;
-        gold += earn;
-        a.timer = a.type === 'chicken' ? 360 : 480;
-        if (zone === 'farm') spawnText(a.x, a.y - 14, `+${earn}g`, '#facc15');
-        updateHUD();
-      }
-    }
-
-    // Workers auto-plant and auto-harvest
-    const wSpeed = 1.6 + (workerLv - 1) * 0.65;
-    for (let w of workers) {
-      if (w.cooldown > 0) { w.cooldown--; continue; }
-      let target = null;
-      let bestDist = Infinity;
-      for (let i = 0; i < plots.length; i++) {
-        const p = plots[i];
-        if (p.unlockLv > farmLv) continue;
-        if (p.stage === 2 || p.stage === 0) {
-          const px = p.x + p.size / 2, py = p.y + p.size / 2;
-          const d = Math.hypot(w.x - px, w.y - py);
-          const priority = p.stage === 2 ? d * 0.5 : d;
-          if (priority < bestDist) { bestDist = priority; target = p; }
-        }
-      }
-      if (target) {
-        const px = target.x + target.size / 2, py = target.y + target.size / 2;
-        const dx = px - w.x, dy = py - w.y, d = Math.hypot(dx, dy) || 1;
-        if (d > 8) {
-          w.x += (dx / d) * wSpeed;
-          w.y += (dy / d) * wSpeed;
-        } else {
-          if (target.stage === 0) {
-            target.stage = 1; target.growth = 0;
-            w.cooldown = Math.max(12, 40 - workerLv * 6);
-          } else if (target.stage === 2) {
-            target.stage = 0;
-            inv.crops += 1;
-            if (zone === 'farm') spawnText(px, py - 10, '+1 Crop', '#a3e635');
-            updateHUD();
-            w.cooldown = Math.max(12, 40 - workerLv * 6);
-          }
-        }
-      }
-    }
-  }
-
-  function update() {
-    if (gameOver || shopOpen) return;
-    if (shakeTime > 0) shakeTime--;
-
-    updateFarmAutomation();
-
-    let ix = 0, iy = 0;
-    if (keys['KeyW'] || keys['ArrowUp'] || touchDir.up) iy -= 1;
-    if (keys['KeyS'] || keys['ArrowDown'] || touchDir.down) iy += 1;
-    if (keys['KeyA'] || keys['ArrowLeft'] || touchDir.left) ix -= 1;
-    if (keys['KeyD'] || keys['ArrowRight'] || touchDir.right) ix += 1;
-
-    if (ix !== 0 || iy !== 0) {
-      const l = Math.hypot(ix, iy); ix /= l; iy /= l;
-      player.dirX = ix; player.dirY = iy;
-      if (player.dashTimer <= 0) { player.vx += ix * player.accel; player.vy += iy * player.accel; }
-      player.bob += 0.25;
-    }
-
-    player.vx *= player.dashTimer > 0 ? 0.92 : 0.81;
-    player.vy *= player.dashTimer > 0 ? 0.92 : 0.81;
-    player.x += player.vx; player.y += player.vy;
-
-    if (player.x < player.radius) { player.x = player.radius; player.vx *= -0.3; }
-    if (player.x > canvas.width - player.radius) { player.x = canvas.width - player.radius; player.vx *= -0.3; }
-    if (player.y < player.radius) { player.y = player.radius; player.vy *= -0.3; }
-    if (player.y > canvas.height - player.radius) { player.y = canvas.height - player.radius; player.vy *= -0.3; }
-
-    if (zone === 'farm') {
-      if (player.x > caveDoor.x && player.x < caveDoor.x + caveDoor.w && player.y < caveDoor.y + caveDoor.h) enterCave(1);
-    } else {
-      if (player.x > caveExit.x && player.x < caveExit.x + caveExit.w && player.y > caveExit.y) exitCave();
-      else if (player.x > caveStairs.x && player.x < caveStairs.x + caveStairs.w && player.y < caveStairs.y + caveStairs.h) {
-        if (!enemies.some(e => e.isBoss)) enterCave(caveFloor + 1);
-        else spawnText(320, 90, 'Defeat Boss First!', '#f43f5e');
-      }
-    }
-
-    if (player.attackTimer > 0) { player.attackTimer--; if (player.attackTimer === 0) player.attacking = false; }
-    if (player.attackCooldown > 0) player.attackCooldown--;
-    if (player.dashTimer > 0) player.dashTimer--;
-    if (player.dashCooldown > 0) player.dashCooldown--;
-    if (player.invincible > 0) player.invincible--;
-
-    if (zone === 'cave' && caveFloor % 5 !== 0) {
-      spawnTimer++;
-      if (spawnTimer > 210 && enemies.length < 7 + caveFloor) { spawnEnemy(); spawnTimer = 0; }
-    }
-
-    for (let i = 0; i < enemies.length; i++) {
-      const en = enemies[i];
-      en.squish += 0.12; if (en.flash > 0) en.flash--;
-      const dx = player.x - en.x, dy = player.y - en.y, dist = Math.hypot(dx, dy) || 1;
-      en.vx += (dx / dist) * en.accel; en.vy += (dy / dist) * en.accel;
-      for (let j = i + 1; j < enemies.length; j++) {
-        const o = enemies[j], sdx = o.x - en.x, sdy = o.y - en.y, sd = Math.hypot(sdx, sdy) || 0.1;
-        const minD = en.radius + o.radius + 2;
-        if (sd < minD) {
-          const push = (minD - sd) * 0.25;
-          en.vx -= (sdx / sd) * push; en.vy -= (sdy / sd) * push;
-          o.vx += (sdx / sd) * push; o.vy += (sdy / sd) * push;
-        }
-      }
-      en.vx *= 0.87; en.vy *= 0.87; en.x += en.vx; en.y += en.vy;
-      if (dist < player.radius + en.radius && player.invincible === 0) {
-        const reduced = Math.max(2, en.dmg - player.armorLv * 3);
-        player.hp -= reduced; player.invincible = 45; addShake(8, 10); beep(130, 0.15, 'sawtooth', 0.06);
-        player.vx += (dx / dist) * 8; player.vy += (dy / dist) * 8;
-        en.vx -= (dx / dist) * 6; en.vy -= (dy / dist) * 6;
-        spawnText(player.x, player.y - 20, `-${reduced}`, '#f43f5e');
-        updateHUD();
-        if (player.hp <= 0) { gameOver = true; restartBtn.style.display = 'block'; }
-      }
-    }
-
-    for (let i = particles.length - 1; i >= 0; i--) {
-      const pt = particles[i]; pt.x += pt.vx; pt.y += pt.vy; pt.vx *= 0.9; pt.vy *= 0.9; pt.life -= 0.04;
-      if (pt.life <= 0) particles.splice(i, 1);
-    }
-    for (let i = floatingTexts.length - 1; i >= 0; i--) {
-      const ft = floatingTexts[i]; ft.y += ft.vy; ft.life -= 0.025;
-      if (ft.life <= 0) floatingTexts.splice(i, 1);
-    }
-  }
-
-  function draw() {
-    ctx.save();
-    if (shakeTime > 0) ctx.translate((Math.random() - 0.5) * shakeIntensity * 2, (Math.random() - 0.5) * shakeIntensity * 2);
-
-    if (zone === 'farm') {
-      ctx.fillStyle = '#4e9a2b'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = '#3f7d20'; tufts.forEach(t => { ctx.fillRect(t.x, t.y, 4, 8); ctx.fillRect(t.x + 5, t.y + 2, 4, 6); });
-
-      // Cave Entrance
-      ctx.fillStyle = '#1e293b'; ctx.fillRect(caveDoor.x, caveDoor.y, caveDoor.w, caveDoor.h);
-      ctx.strokeStyle = '#64748b'; ctx.lineWidth = 6; ctx.strokeRect(caveDoor.x, caveDoor.y, caveDoor.w, caveDoor.h);
-      ctx.fillStyle = '#facc15'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('⬇ CAVE', caveDoor.x + caveDoor.w / 2, caveDoor.y + 32);
-
-      // Shop Stall
-      ctx.fillStyle = '#92400e'; ctx.fillRect(shopZone.x, shopZone.y, shopZone.w, shopZone.h);
-      ctx.fillStyle = '#facc15'; ctx.fillRect(shopZone.x - 8, shopZone.y - 12, shopZone.w + 16, 22);
-      ctx.fillStyle = '#fff'; ctx.font = 'bold 13px sans-serif';
-      ctx.fillText('SHOP & FARM', shopZone.x + shopZone.w / 2, shopZone.y + 42);
-
-      // Farm Plots
-      for (let p of plots) {
-        if (p.unlockLv > farmLv) {
-          ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 2;
-          ctx.strokeRect(p.x, p.y, p.size, p.size);
-          continue;
-        }
-        ctx.fillStyle = '#6f4e37'; ctx.fillRect(p.x, p.y, p.size, p.size);
-        ctx.strokeStyle = '#4a3222'; ctx.lineWidth = 3; ctx.strokeRect(p.x, p.y, p.size, p.size);
-        if (p.stage === 1) {
-          ctx.fillStyle = '#a3e635'; ctx.beginPath(); ctx.arc(p.x + p.size / 2, p.y + p.size / 2, 6 + p.growth * 9, 0, Math.PI * 2); ctx.fill();
-        } else if (p.stage === 2) {
-          ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(p.x + p.size / 2, p.y + p.size / 2, 16, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = '#22c55e'; ctx.fillRect(p.x + p.size / 2 - 3, p.y + 6, 6, 10);
-        }
-      }
-
-      // Draw Animals
-      for (let a of animals) {
-        if (a.type === 'chicken') {
-          ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(a.x, a.y, 9, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = '#f97316'; ctx.fillRect(a.x + 6, a.y - 2, 5, 4);
-          ctx.fillStyle = '#ef4444'; ctx.fillRect(a.x - 2, a.y - 11, 5, 4);
-        } else {
-          ctx.fillStyle = '#f8fafc'; ctx.fillRect(a.x - 14, a.y - 10, 28, 20);
-          ctx.fillStyle = '#1e293b'; ctx.fillRect(a.x - 6, a.y - 8, 9, 8); ctx.fillRect(a.x + 5, a.y, 7, 7);
-          ctx.fillStyle = '#fda4af'; ctx.fillRect(a.x + 12, a.y - 4, 6, 9);
-        }
-      }
-
-      // Draw Workers
-      for (let w of workers) {
-        ctx.fillStyle = '#10b981'; ctx.beginPath(); ctx.roundRect(w.x - 10, w.y - 10, 20, 20, 5); ctx.fill();
-        ctx.fillStyle = '#fef08a'; ctx.fillRect(w.x - 12, w.y - 15, 24, 6);
-      }
-    } else {
-      ctx.fillStyle = '#1e293b'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 14; ctx.strokeRect(0, 0, canvas.width, canvas.height);
-      const bossAlive = enemies.some(e => e.isBoss);
-      ctx.fillStyle = bossAlive ? '#334155' : '#0f172a'; ctx.fillRect(caveStairs.x, caveStairs.y, caveStairs.w, caveStairs.h);
-      ctx.strokeStyle = bossAlive ? '#64748b' : '#facc15'; ctx.lineWidth = 3; ctx.strokeRect(caveStairs.x, caveStairs.y, caveStairs.w, caveStairs.h);
-      ctx.fillStyle = bossAlive ? '#94a3b8' : '#facc15'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(bossAlive ? 'LOCKED' : `FLOOR ${caveFloor + 1} ⬇`, caveStairs.x + caveStairs.w / 2, caveStairs.y + 29);
-
-      ctx.fillStyle = '#4e9a2b'; ctx.fillRect(caveExit.x, caveExit.y, caveExit.w, caveExit.h);
-      ctx.fillStyle = '#fff'; ctx.font = 'bold 13px sans-serif'; ctx.fillText('⬆ FARM', caveExit.x + caveExit.w / 2, caveExit.y + 29);
-
-      const colorMap = { coal: '#334155', iron: '#e2e8f0', goldOre: '#facc15', ruby: '#f43f5e' };
-      for (let rk of rocks) {
-        if (rk.flash > 0) rk.flash--;
-        ctx.fillStyle = rk.flash > 0 ? '#fff' : '#64748b'; ctx.beginPath(); ctx.arc(rk.x, rk.y, rk.r, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = colorMap[rk.type]; ctx.beginPath(); ctx.arc(rk.x - 5, rk.y - 4, 6, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.arc(rk.x + 6, rk.y + 5, 5, 0, Math.PI * 2); ctx.fill();
-      }
-    }
-
-    for (let en of enemies) {
-      const wx = Math.sin(en.squish) * 2.5, wy = Math.cos(en.squish) * 1.5;
-      ctx.fillStyle = 'rgba(0,0,0,0.32)'; ctx.beginPath(); ctx.ellipse(en.x, en.y + en.radius, en.radius, en.radius * 0.4, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = en.flash > 0 ? '#fff' : en.color; ctx.beginPath(); ctx.ellipse(en.x, en.y, en.radius + wx, en.radius - wy, 0, 0, Math.PI * 2); ctx.fill();
-      if (en.isBoss) { ctx.fillStyle = '#facc15'; ctx.fillRect(en.x - 14, en.y - en.radius - 10, 28, 10); }
-      ctx.fillStyle = '#fff';
-      ctx.fillRect(en.x - (en.isBoss ? 10 : 5), en.y - 5, en.isBoss ? 7 : 4, en.isBoss ? 7 : 4);
-      ctx.fillRect(en.x + (en.isBoss ? 4 : 2), en.y - 5, en.isBoss ? 7 : 4, en.isBoss ? 7 : 4);
-      if (en.hp < en.maxHp) {
-        const bw = en.radius * 2;
-        ctx.fillStyle = '#0f172a'; ctx.fillRect(en.x - bw / 2, en.y - en.radius - 8, bw, 4);
-        ctx.fillStyle = '#ef4444'; ctx.fillRect(en.x - bw / 2, en.y - en.radius - 8, bw * (en.hp / en.maxHp), 4);
-      }
-    }
-
-    const bob = Math.hypot(player.vx, player.vy) > 0.5 ? Math.sin(player.bob) * 2.5 : 0;
-    ctx.fillStyle = 'rgba(0,0,0,0.32)'; ctx.beginPath(); ctx.ellipse(player.x, player.y + player.radius, player.radius, player.radius * 0.42, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = player.dashTimer > 0 ? '#38bdf8' : (player.invincible % 10 > 5 ? '#fff' : '#3b82f6');
-    ctx.beginPath(); ctx.roundRect(player.x - 13, player.y - 13 + bob, 26, 26, 6); ctx.fill();
-    ctx.fillStyle = '#facc15'; ctx.fillRect(player.x - 17, player.y - 19 + bob, 34, 8);
-
-    if (player.attacking) {
-      const a = Math.atan2(player.dirY, player.dirX);
-      ctx.save(); ctx.translate(player.x, player.y); ctx.rotate(a);
-      ctx.strokeStyle = 'rgba(224, 242, 254, 0.95)'; ctx.lineWidth = 10;
-      ctx.beginPath(); ctx.arc(8, 0, 34, -0.95, 0.95); ctx.stroke(); ctx.restore();
-    }
-
-    for (let pt of particles) { ctx.globalAlpha = Math.max(0, pt.life); ctx.fillStyle = pt.color; ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2); ctx.fill(); }
-    ctx.globalAlpha = 1;
-    ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
-    for (let ft of floatingTexts) { ctx.globalAlpha = Math.max(0, ft.life); ctx.fillStyle = ft.color; ctx.fillText(ft.text, ft.x, ft.y); }
-    ctx.globalAlpha = 1;
-
-    if (zone === 'cave') {
-      const grad = ctx.createRadialGradient(player.x, player.y, 40, player.x, player.y, 260);
-      grad.addColorStop(0, 'rgba(0,0,0,0)'); grad.addColorStop(1, 'rgba(2,6,23,0.68)');
-      ctx.fillStyle = grad; ctx.fillRect(0, 0, canvas.width, canvas.height);
-    }
-
-    if (gameOver) {
-      ctx.fillStyle = 'rgba(0,0,0,0.72)'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = '#fff'; ctx.font = 'bold 38px sans-serif'; ctx.fillText('KNOCKED OUT', canvas.width / 2, canvas.height / 2);
-    }
-    ctx.restore();
-  }
-
-  function loop() { update(); draw(); requestAnimationFrame(loop); }
-  loadGame(); updateHUD(); loop();
-</script>
-</body>
-</html>
-
-Commit it to index.html, wait about a minute, and refresh [https://georgep9292-beep.github.io/Sm/](https://georgep9292-beep.github.io/Sm/) on your iPad! Tap the Farm, Animals & Workers tab inside the shop stall to start building your crew.
-This update turns Crop & Clash into a full idle-action farm & cave RPG! Every time you clear a cave floor or defeat a boss, you can spend your gold in the Farm & Shop menu to expand your land, buy animals, and hire workers who automatically farm for you.
-What's New
- * Upgradeable Farm (Up to 12 Plots): Start with 8 plots, and pay in the shop to unlock Farm Level 2 (10 plots) and Farm Level 3 (12 plots) plus faster crop growth speed.
- * Farm Animals: Buy Chickens (roam the farm and lay golden eggs worth gold every few seconds) and Cows (produce fresh milk bottles worth big gold).
- * Hire & Upgrade Workers: Hire Farm Helpers who automatically walk around your farm, plant empty plots, and harvest ripe crops for you—even while you're down in the cave! You can upgrade their Level to make them walk and work faster.
- * Auto-Save Included: Your Farm Level, Animals, Workers, Worker Level, Gold, and Gear all save automatically in your iPad's browser.
-Updated Code (index.html)
-Open index.html on GitHub, tap the pencil (edit) icon, replace everything with the code below, and tap Commit changes.
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Crop & Clash: Farm Tycoon RPG</title>
-  <style>
-    * {
-      box-sizing: border-box;
-      -webkit-user-select: none;
-      user-select: none;
-      -webkit-touch-callout: none;
-    }
-    body {
-      background: #0f1419;
-      color: #f5f6fa;
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      min-height: 100vh;
-      margin: 0;
-      padding: 6px;
-      overflow: hidden;
-      touch-action: none;
-    }
-    .hud {
-      width: 100%;
-      max-width: 660px;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 6px;
-      margin-bottom: 6px;
-      font-size: 13px;
-      font-weight: 700;
-      background: #1b2430;
-      padding: 8px 12px;
-      border-radius: 10px;
-      border: 2px solid #334155;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
-    }
-    .hud-group {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-    }
-    .hp-bar-wrap {
-      width: 78px;
-      height: 12px;
-      background: #0f172a;
-      border-radius: 6px;
-      overflow: hidden;
-      border: 1px solid #475569;
-    }
-    .hp-bar-fill {
-      height: 100%;
-      background: linear-gradient(90deg, #ef4444, #f87171);
-      width: 100%;
-      transition: width 0.15s ease;
-    }
-    .canvas-wrap {
-      position: relative;
-      width: 100%;
-      max-width: 660px;
-    }
-    canvas {
-      width: 100%;
-      height: auto;
-      display: block;
-      border: 4px solid #334155;
-      border-radius: 12px;
-      background: #4e9a2b;
-      box-shadow: 0 14px 35px rgba(0,0,0,0.65);
-      touch-action: none;
-    }
-    #shopModal {
-      display: none;
-      position: absolute;
-      inset: 8px;
-      background: rgba(15, 23, 42, 0.97);
-      border: 3px solid #facc15;
-      border-radius: 12px;
-      padding: 12px;
-      flex-direction: column;
-      justify-content: space-between;
-      z-index: 10;
-      overflow-y: auto;
-    }
-    .shop-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-bottom: 2px solid #334155;
-      padding-bottom: 6px;
-      margin-bottom: 8px;
-    }
-    .shop-header h2 {
-      margin: 0;
-      font-size: 17px;
-      color: #facc15;
-    }
-    .shop-tabs {
-      display: flex;
-      gap: 6px;
-      margin-bottom: 8px;
-    }
-    .shop-tabs button {
-      flex: 1;
-      padding: 7px;
-      border: none;
-      border-radius: 8px;
-      font-weight: 700;
-      font-size: 12px;
-      background: #334155;
-      color: #cbd5e1;
-    }
-    .shop-tabs button.active {
-      background: #facc15;
-      color: #0f172a;
-    }
-    .shop-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-    .shop-item {
-      background: #1e293b;
-      border: 1px solid #475569;
-      border-radius: 10px;
-      padding: 8px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      font-size: 12px;
-    }
-    .shop-item button {
-      margin-top: 6px;
-      padding: 7px;
-      border: none;
-      border-radius: 8px;
-      font-weight: 700;
-      font-size: 12px;
-      background: #3b82f6;
-      color: #fff;
-    }
-    .shop-item button.sell-btn {
-      background: #10b981;
-      color: #022c22;
-    }
-    .shop-item button:disabled {
-      background: #334155;
-      color: #64748b;
-    }
-    .close-btn {
-      background: #ef4444;
-      color: #fff;
-      border: none;
-      border-radius: 8px;
-      padding: 6px 12px;
-      font-weight: 700;
-    }
-    .touch-controls {
-      width: 100%;
-      max-width: 660px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-top: 10px;
-      padding: 0 2px;
-    }
-    .dpad {
-      display: grid;
-      grid-template-columns: 54px 54px 54px;
-      grid-template-rows: 54px 54px 54px;
-      gap: 5px;
-    }
-    .dpad button, .action-buttons button {
-      background: rgba(255, 255, 255, 0.12);
-      color: #ffffff;
-      border: 2px solid rgba(255, 255, 255, 0.28);
-      border-radius: 14px;
-      font-weight: 700;
-      touch-action: none;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .dpad button:active, .action-buttons button:active {
-      background: rgba(255, 255, 255, 0.3);
-      transform: scale(0.94);
-    }
-    .up { grid-column: 2; grid-row: 1; }
-    .left { grid-column: 1; grid-row: 2; }
-    .right { grid-column: 3; grid-row: 2; }
-    .down { grid-column: 2; grid-row: 3; }
-
-    .action-buttons {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      width: 235px;
-    }
-    .btn-act {
-      height: 52px;
-      background: rgba(250, 204, 21, 0.28) !important;
-      border-color: #facc15 !important;
-      font-size: 13px;
-    }
-    .btn-food {
-      height: 52px;
-      background: rgba(16, 185, 129, 0.28) !important;
-      border-color: #10b981 !important;
-      font-size: 13px;
-    }
-    .btn-dash {
-      height: 56px;
-      background: rgba(56, 189, 248, 0.28) !important;
-      border-color: #38bdf8 !important;
-      font-size: 14px;
-    }
-    .btn-sword {
-      height: 56px;
-      background: rgba(244, 63, 94, 0.36) !important;
-      border-color: #f43f5e !important;
-      font-size: 15px;
-    }
-    #restartBtn {
-      display: none;
-      margin-top: 8px;
-      padding: 10px 26px;
-      font-size: 16px;
-      font-weight: 700;
-      background: #3b82f6;
-      color: #fff;
-      border: none;
-      border-radius: 10px;
-    }
-  </style>
-</head>
-<body>
-
-  <div class="hud">
-    <div class="hud-group">
-      <span>❤️</span>
-      <div class="hp-bar-wrap"><div class="hp-bar-fill" id="hpFill"></div></div>
-      <span id="hpText">100/100</span>
-    </div>
-    <div>💰 <span id="gold">0</span>g</div>
-    <div>📍 <span id="zoneLabel">Farm</span></div>
-    <div>⚔️<span id="swordLv">1</span> 🛡️<span id="armorLv">0</span></div>
-    <div>🌾Lv.<span id="farmLv">1</span> 👷<span id="workerCount">0</span></div>
-  </div>
-
-  <div class="canvas-wrap">
-    <canvas id="game" width="640" height="440"></canvas>
-
-    <div id="shopModal">
-      <div>
-        <div class="shop-header">
-          <h2>🏪 Village Shop & Farm</h2>
-          <button class="close-btn" id="closeShopBtn">Close</button>
-        </div>
-
-        <div class="shop-tabs">
-          <button id="tabGear" class="active">Sell & Gear</button>
-          <button id="tabFarm">Farm, Animals & Workers</button>
-        </div>
-
-        <div class="shop-grid" id="panelGear">
-          <div class="shop-item">
-            <div><b>Sell Crops</b> (<span id="sCrops">0</span>)<br><small>18g each</small></div>
-            <button class="sell-btn" id="sellCropsBtn">Sell All</button>
-          </div>
-          <div class="shop-item">
-            <div><b>Sell Ores</b> (<span id="sOres">0</span>)<br><small>Coal 12 / Iron 28 / Gold 50 / Ruby 110g</small></div>
-            <button class="sell-btn" id="sellOresBtn">Sell All</button>
-          </div>
-          <div class="shop-item">
-            <div><b>Buy Steak</b> (<span id="sFood">2</span>)<br><small>Heals +50 HP</small></div>
-            <button id="buyFoodBtn">Buy (20g)</button>
-          </div>
-          <div class="shop-item">
-            <div><b>Upgrade Sword</b> (Lv.<span id="sSword">1</span>)<br><small>+DMG & Pickaxe Power</small></div>
-            <button id="buySwordBtn">Upgrade (50g)</button>
-          </div>
-          <div class="shop-item" style="grid-column: span 2;">
-            <div><b>Upgrade Armor</b> (Lv.<span id="sArmor">0</span>)<br><small>+25 Max HP & Less Slime Damage</small></div>
-            <button id="buyArmorBtn">Upgrade (60g)</button>
-          </div>
-        </div>
-
-        <div class="shop-grid" id="panelFarm" style="display:none;">
-          <div class="shop-item">
-            <div><b>Upgrade Farm</b> (Lv.<span id="sFarmLv">1</span>/3)<br><small>+Plots & Faster Growth</small></div>
-            <button id="buyFarmBtn">Upgrade (90g)</button>
-          </div>
-          <div class="shop-item">
-            <div><b>Buy Chicken</b> (<span id="sChickens">0</span>)<br><small>Auto-lays eggs (+8g/6s)</small></div>
-            <button id="buyChickenBtn">Buy (45g)</button>
-          </div>
-          <div class="shop-item">
-            <div><b>Buy Cow</b> (<span id="sCows">0</span>)<br><small>Auto-milk (+22g/8s)</small></div>
-            <button id="buyCowBtn">Buy (110g)</button>
-          </div>
-          <div class="shop-item">
-            <div><b>Hire Worker</b> (<span id="sWorkers">0</span>)<br><small>Auto-plants & harvests!</small></div>
-            <button id="buyWorkerBtn">Hire (80g)</button>
-          </div>
-          <div class="shop-item" style="grid-column: span 2;">
-            <div><b>Upgrade Workers</b> (Lv.<span id="sWorkerLv">1</span>)<br><small>Workers walk & farm faster</small></div>
-            <button id="buyWorkerLvBtn">Upgrade (100g)</button>
-          </div>
-        </div>
-      </div>
-
-      <div style="text-align:center; font-size:11px; color:#94a3b8; margin-top:8px;">
-        Workers & animals keep earning gold even while you're in the Cave!
-      </div>
-    </div>
-  </div>
-
-  <button id="restartBtn">Respawn at Farm</button>
-
-  <div class="touch-controls">
-    <div class="dpad">
-      <button class="up" data-dir="up">▲</button>
-      <button class="left" data-dir="left">◀</button>
-      <button class="right" data-dir="right">▶</button>
-      <button class="down" data-dir="down">▼</button>
-    </div>
-
-    <div class="action-buttons">
-      <button class="btn-act" id="actBtn">Interact</button>
-      <button class="btn-food" id="foodBtn">Eat (2)</button>
-      <button class="btn-dash" id="dashBtn">⚡ Dash</button>
-      <button class="btn-sword" id="swordBtn">⚔️ Swing</button>
-    </div>
-  </div>
-
-<script>
-  const canvas = document.getElementById('game');
-  const ctx = canvas.getContext('2d');
-  const shopModal = document.getElementById('shopModal');
-  const restartBtn = document.getElementById('restartBtn');
-
-  // --- Retro Web Audio Synthesizer ---
-  let audioCtx = null;
-  function beep(freq, dur = 0.08, type = 'square', vol = 0.04) {
-    try {
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start();
-      osc.stop(audioCtx.currentTime + dur);
-    } catch (e) {}
-  }
-
-  // --- Game State ---
-  let zone = 'farm';
-  let caveFloor = 1;
-  let gold = 0;
-  let gameOver = false;
-  let shopOpen = false;
-  let shakeTime = 0, shakeIntensity = 0;
-
-  let inv = { crops: 0, coal: 0, iron: 0, goldOre: 0, ruby: 0, food: 2 };
-  let farmLv = 1; // 1 = 8 plots, 2 = 10 plots, 3 = 12 plots
-  let workerLv = 1;
-  let animals = []; // { type: 'chicken'|'cow', x, y, vx, vy, timer }
-  let workers = []; // { x, y, targetIdx, timer }
-
-  const player = {
-    x: 320, y: 270, radius: 14,
-    vx: 0, vy: 0, accel: 1.05,
-    hp: 100, maxHp: 100,
-    swordLv: 1, armorLv: 0,
-    dirX: 1, dirY: 0,
-    attacking: false, attackTimer: 0, attackCooldown: 0,
-    dashTimer: 0, dashCooldown: 0,
-    invincible: 0, bob: 0
-  };
-
-  // All 12 possible plots (unlocked by farmLv)
-  const plots = [];
-  for (let r = 0; r < 2; r++) {
-    for (let c = 0; c < 6; c++) {
-      plots.push({
-        x: 52 + c * 62,
-        y: 225 + r * 66,
-        size: 52,
-        stage: 0,
-        growth: 0,
-        unlockLv: c < 4 ? 1 : (c === 4 ? 2 : 3)
-      });
-    }
-  }
-
-  function saveGame() {
-    try {
-      localStorage.setItem('cropClashTycoon', JSON.stringify({
-        gold, inv, farmLv, workerLv,
-        chickens: animals.filter(a => a.type === 'chicken').length,
-        cows: animals.filter(a => a.type === 'cow').length,
-        workerCount: workers.length,
-        swordLv: player.swordLv,
-        armorLv: player.armorLv,
-        maxHp: player.maxHp
-      }));
-    } catch (e) {}
-  }
-
-  function spawnAnimal(type) {
-    animals.push({
-      type,
-      x: 120 + Math.random() * 400,
-      y: 120 + Math.random() * 90,
-      vx: (Math.random() - 0.5) * 1.2,
-      vy: (Math.random() - 0.5) * 1.2,
-      timer: type === 'chicken' ? 360 : 480
-    });
-  }
-
-  function spawnWorker() {
-    workers.push({
-      x: 80 + Math.random() * 140,
-      y: 210 + Math.random() * 100,
-      targetIdx: -1,
-      cooldown: 0
-    });
-  }
-
-  function loadGame() {
-    try {
-      const raw = localStorage.getItem('cropClashTycoon');
-      if (!raw) return;
-      const d = JSON.parse(raw);
-      gold = d.gold || 0;
-      if (d.inv) inv = { ...inv, ...d.inv };
-      farmLv = d.farmLv || 1;
-      workerLv = d.workerLv || 1;
-      player.swordLv = d.swordLv || 1;
-      player.armorLv = d.armorLv || 0;
-      player.maxHp = d.maxHp || 100;
-      player.hp = player.maxHp;
-      animals = [];
-      for (let i = 0; i < (d.chickens || 0); i++) spawnAnimal('chicken');
-      for (let i = 0; i < (d.cows || 0); i++) spawnAnimal('cow');
-      workers = [];
-      for (let i = 0; i < (d.workerCount || 0); i++) spawnWorker();
-    } catch (e) {}
-  }
-
-  const shopZone = { x: 475, y: 85, w: 122, h: 70 };
-  const caveDoor = { x: 260, y: 10, w: 120, h: 52 };
-  const caveExit = { x: 260, y: 380, w: 120, h: 48 };
-  const caveStairs = { x: 275, y: 18, w: 90, h: 48 };
-  const tufts = Array.from({ length: 22 }, () => ({ x: 25 + Math.random() * 590, y: 75 + Math.random() * 340 }));
-
-  let rocks = [];
-  let enemies = [];
-  let particles = [];
-  let floatingTexts = [];
-  let spawnTimer = 0;
-
+  // Thumbstick & Keyboard Controls
   const keys = {};
-  const touchDir = { up: false, down: false, left: false, right: false };
+  let stickVec = { x: 0, y: 0 };
+  const stickZone = document.getElementById('stickZone');
+  const stickKnob = document.getElementById('stickKnob');
+  let stickId = null;
 
-  function addShake(i, t) { shakeIntensity = i; shakeTime = t; }
-  function spawnParticles(x, y, color, count = 8, speed = 3.6) {
-    for (let i = 0; i < count; i++) {
-      const a = Math.random() * Math.PI * 2;
-      const m = (0.3 + Math.random() * 0.7) * speed;
-      particles.push({ x, y, vx: Math.cos(a) * m, vy: Math.sin(a) * m, size: 3 + Math.random() * 3, color, life: 1 });
+  function updateStick(clientX, clientY) {
+    const rect = stickZone.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const maxR = 38;
+    let dx = clientX - cx;
+    let dy = clientY - cy;
+    const dist = Math.hypot(dx, dy);
+    if (dist > maxR) {
+      dx = (dx / dist) * maxR;
+      dy = (dy / dist) * maxR;
     }
-  }
-  function spawnText(x, y, text, color) {
-    floatingTexts.push({ x, y, text, color, vy: -1.25, life: 1 });
-  }
-
-  function updateHUD() {
-    const pct = Math.max(0, Math.min(100, (player.hp / player.maxHp) * 100));
-    document.getElementById('hpFill').style.width = `${pct}%`;
-    document.getElementById('hpText').textContent = `${Math.max(0, Math.ceil(player.hp))}/${player.maxHp}`;
-    document.getElementById('gold').textContent = gold;
-    document.getElementById('swordLv').textContent = player.swordLv;
-    document.getElementById('armorLv').textContent = player.armorLv;
-    document.getElementById('farmLv').textContent = farmLv;
-    document.getElementById('workerCount').textContent = workers.length;
-    document.getElementById('zoneLabel').textContent = zone === 'farm' ? 'Farm' : (caveFloor % 5 === 0 ? `BOSS F${caveFloor}` : `Cave F${caveFloor}`);
-    document.getElementById('foodBtn').textContent = `Eat (${inv.food})`;
-
-    const totalOres = inv.coal + inv.iron + inv.goldOre + inv.ruby;
-    document.getElementById('sCrops').textContent = inv.crops;
-    document.getElementById('sOres').textContent = totalOres;
-    document.getElementById('sFood').textContent = inv.food;
-    document.getElementById('sSword').textContent = player.swordLv;
-    document.getElementById('sArmor').textContent = player.armorLv;
-
-    const chickens = animals.filter(a => a.type === 'chicken').length;
-    const cows = animals.filter(a => a.type === 'cow').length;
-    document.getElementById('sFarmLv').textContent = farmLv;
-    document.getElementById('sChickens').textContent = chickens;
-    document.getElementById('sCows').textContent = cows;
-    document.getElementById('sWorkers').textContent = workers.length;
-    document.getElementById('sWorkerLv').textContent = workerLv;
-
-    const swordCost = player.swordLv * 50;
-    const armorCost = (player.armorLv + 1) * 60;
-    const farmCost = farmLv === 1 ? 90 : (farmLv === 2 ? 180 : 0);
-    const chickenCost = 45 + chickens * 15;
-    const cowCost = 110 + cows * 30;
-    const workerCost = 80 + workers.length * 45;
-    const workerLvCost = workerLv * 100;
-
-    document.getElementById('buySwordBtn').textContent = `Upgrade (${swordCost}g)`;
-    document.getElementById('buySwordBtn').disabled = gold < swordCost;
-    document.getElementById('buyArmorBtn').textContent = `Upgrade (${armorCost}g)`;
-    document.getElementById('buyArmorBtn').disabled = gold < armorCost;
-    document.getElementById('buyFoodBtn').disabled = gold < 20;
-    document.getElementById('sellCropsBtn').disabled = inv.crops === 0;
-    document.getElementById('sellOresBtn').disabled = totalOres === 0;
-
-    document.getElementById('buyFarmBtn').textContent = farmLv >= 3 ? 'MAXED' : `Upgrade (${farmCost}g)`;
-    document.getElementById('buyFarmBtn').disabled = farmLv >= 3 || gold < farmCost;
-    document.getElementById('buyChickenBtn').textContent = `Buy (${chickenCost}g)`;
-    document.getElementById('buyChickenBtn').disabled = gold < chickenCost;
-    document.getElementById('buyCowBtn').textContent = `Buy (${cowCost}g)`;
-    document.getElementById('buyCowBtn').disabled = gold < cowCost;
-    document.getElementById('buyWorkerBtn').textContent = `Hire (${workerCost}g)`;
-    document.getElementById('buyWorkerBtn').disabled = gold < workerCost;
-    document.getElementById('buyWorkerLvBtn').textContent = `Upgrade (${workerLvCost}g)`;
-    document.getElementById('buyWorkerLvBtn').disabled = workers.length === 0 || gold < workerLvCost;
+    stickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+    stickVec.x = dist > 6 ? dx / maxR : 0;
+    stickVec.y = dist > 6 ? dy / maxR : 0;
   }
 
-  // Shop Tabs
-  document.getElementById('tabGear').onclick = () => {
-    document.getElementById('tabGear').classList.add('active');
-    document.getElementById('tabFarm').classList.remove('active');
-    document.getElementById('panelGear').style.display = 'grid';
-    document.getElementById('panelFarm').style.display = 'none';
-  };
-  document.getElementById('tabFarm').onclick = () => {
-    document.getElementById('tabFarm').classList.add('active');
-    document.getElementById('tabGear').classList.remove('active');
-    document.getElementById('panelFarm').style.display = 'grid';
-    document.getElementById('panelGear').style.display = 'none';
-  };
+  function resetStick() {
+    stickId = null;
+    stickVec.x = 0;
+    stickVec.y = 0;
+    stickKnob.style.transform = 'translate(0px, 0px)';
+  }
 
-  function openShop() { shopOpen = true; shopModal.style.display = 'flex'; updateHUD(); beep(440, 0.06, 'sine'); }
-  function closeShop() { shopOpen = false; shopModal.style.display = 'none'; }
-  document.getElementById('closeShopBtn').onclick = closeShop;
-
-  // Shop Actions
-  document.getElementById('sellCropsBtn').onclick = () => {
-    const e = inv.crops * 18;
-    if (e > 0) { gold += e; inv.crops = 0; beep(620, 0.1, 'triangle'); saveGame(); updateHUD(); }
-  };
-  document.getElementById('sellOresBtn').onclick = () => {
-    const e = inv.coal * 12 + inv.iron * 28 + inv.goldOre * 50 + inv.ruby * 110;
-    if (e > 0) { gold += e; inv.coal = inv.iron = inv.goldOre = inv.ruby = 0; beep(680, 0.12, 'triangle'); saveGame(); updateHUD(); }
-  };
-  document.getElementById('buyFoodBtn').onclick = () => {
-    if (gold >= 20) { gold -= 20; inv.food += 1; beep(520, 0.08, 'sine'); saveGame(); updateHUD(); }
-  };
-  document.getElementById('buySwordBtn').onclick = () => {
-    const c = player.swordLv * 50;
-    if (gold >= c) { gold -= c; player.swordLv += 1; beep(740, 0.12, 'square'); saveGame(); updateHUD(); }
-  };
-  document.getElementById('buyArmorBtn').onclick = () => {
-    const c = (player.armorLv + 1) * 60;
-    if (gold >= c) { gold -= c; player.armorLv += 1; player.maxHp += 25; player.hp = player.maxHp; beep(780, 0.12, 'square'); saveGame(); updateHUD(); }
-  };
-  document.getElementById('buyFarmBtn').onclick = () => {
-    const c = farmLv === 1 ? 90 : 180;
-    if (farmLv < 3 && gold >= c) { gold -= c; farmLv += 1; beep(660, 0.14, 'triangle'); saveGame(); updateHUD(); }
-  };
-  document.getElementById('buyChickenBtn').onclick = () => {
-    const c = 45 + animals.filter(a => a.type === 'chicken').length * 15;
-    if (gold >= c) { gold -= c; spawnAnimal('chicken'); beep(590, 0.09, 'sine'); saveGame(); updateHUD(); }
-  };
-  document.getElementById('buyCowBtn').onclick = () => {
-    const c = 110 + animals.filter(a => a.type === 'cow').length * 30;
-    if (gold >= c) { gold -= c; spawnAnimal('cow'); beep(400, 0.12, 'sine'); saveGame(); updateHUD(); }
-  };
-  document.getElementById('buyWorkerBtn').onclick = () => {
-    const c = 80 + workers.length * 45;
-    if (gold >= c) { gold -= c; spawnWorker(); beep(700, 0.12, 'triangle'); saveGame(); updateHUD(); }
-  };
-  document.getElementById('buyWorkerLvBtn').onclick = () => {
-    const c = workerLv * 100;
-    if (workers.length > 0 && gold >= c) { gold -= c; workerLv += 1; beep(820, 0.14, 'square'); saveGame(); updateHUD(); }
-  };
-
-  function enterCave(floor) {
-    zone = 'cave';
-    caveFloor = floor;
-    player.x = 320; player.y = 350;
-    player.vx = 0; player.vy = 0;
-    enemies = []; rocks = []; spawnTimer = 0;
-    beep(180, 0.14, 'sawtooth', 0.05);
-
-    const isBossFloor = floor % 5 === 0;
-    const rockCount = isBossFloor ? 5 : 6 + Math.min(floor, 6);
-    for (let i = 0; i < rockCount; i++) {
-      let x = 70 + Math.random() * 500, y = 95 + Math.random() * 230;
-      let type = 'coal';
-      const roll = Math.random() + floor * 0.14;
-      if (roll > 1.35) type = 'ruby';
-      else if (roll > 1.0) type = 'goldOre';
-      else if (roll > 0.65) type = 'iron';
-      const hpMap = { coal: 2, iron: 4, goldOre: 6, ruby: 9 };
-      rocks.push({ x, y, r: 19, type, hp: hpMap[type], maxHp: hpMap[type], flash: 0 });
+  stickZone.addEventListener('touchstart', e => {
+    e.preventDefault();
+    const t = e.changedTouches[0];
+    stickId = t.identifier;
+    updateStick(t.clientX, t.clientY);
+  }, { passive: false });
+  stickZone.addEventListener('touchmove', e => {
+    e.preventDefault();
+    for (let t of e.changedTouches) {
+      if (t.identifier === stickId) updateStick(t.clientX, t.clientY);
     }
-
-    if (isBossFloor) {
-      enemies.push({
-        x: 320, y: 140, vx: 0, vy: 0, radius: 34, isBoss: true,
-        accel: 0.22 + floor * 0.02, hp: 25 + floor * 12, maxHp: 25 + floor * 12,
-        dmg: 18 + floor * 3, color: '#a855f7', flash: 0, squish: 0
-      });
-      spawnText(320, 120, `SLIME KING (F${floor})!`, '#facc15');
-    } else {
-      for (let i = 0; i < Math.min(2 + floor, 8); i++) spawnEnemy();
-      spawnText(320, 120, `Cave Floor ${floor}`, '#facc15');
+  }, { passive: false });
+  stickZone.addEventListener('touchend', e => {
+    for (let t of e.changedTouches) {
+      if (t.identifier === stickId) resetStick();
     }
-    updateHUD();
-  }
+  });
+  stickZone.addEventListener('touchcancel', resetStick);
 
-  function exitCave() {
-    zone = 'farm';
-    player.x = 320; player.y = 95;
-    player.vx = 0; player.vy = 0;
-    enemies = []; rocks = [];
-    beep(360, 0.1, 'triangle', 0.05);
-    updateHUD();
-  }
-
-  function spawnEnemy() {
-    enemies.push({
-      x: 60 + Math.random() * 520, y: 80 + Math.random() * 170,
-      vx: 0, vy: 0, radius: 14, isBoss: false,
-      accel: 0.16 + caveFloor * 0.025,
-      hp: 2 + caveFloor * 2, maxHp: 2 + caveFloor * 2,
-      dmg: 8 + caveFloor * 3,
-      color: caveFloor >= 4 ? '#a855f7' : (caveFloor >= 2 ? '#ec4899' : '#f43f5e'),
-      flash: 0, squish: Math.random() * Math.PI * 2
-    });
-  }
-
-  function eatFood() {
-    if (inv.food > 0 && player.hp < player.maxHp && !gameOver) {
-      inv.food -= 1; player.hp = Math.min(player.maxHp, player.hp + 50);
-      beep(580, 0.1, 'sine');
-      spawnParticles(player.x, player.y, '#10b981', 12, 3.2);
-      spawnText(player.x, player.y - 18, '+50 HP', '#10b981');
-      saveGame(); updateHUD();
-    }
-  }
-
-  function triggerDash() {
-    if (player.dashCooldown <= 0 && !gameOver && !shopOpen) {
-      player.dashTimer = 10; player.dashCooldown = 48;
-      player.invincible = Math.max(player.invincible, 14);
-      player.vx = player.dirX * 14; player.vy = player.dirY * 14;
-      beep(290, 0.09, 'triangle', 0.04);
-      spawnParticles(player.x, player.y, '#38bdf8', 8, 2.8);
-    }
-  }
-
-  function handleInteract() {
-    if (gameOver || shopOpen) return;
-    if (zone === 'farm') {
-      if (player.x > shopZone.x - 35 && player.x < shopZone.x + shopZone.w + 35 &&
-          player.y > shopZone.y - 25 && player.y < shopZone.y + shopZone.h + 50) {
-        openShop(); return;
-      }
-      for (let p of plots) {
-        if (p.unlockLv > farmLv) continue;
-        const px = p.x + p.size / 2, py = p.y + p.size / 2;
-        if (Math.hypot(player.x - px, player.y - py) < 64) {
-          if (p.stage === 0) {
-            p.stage = 1; p.growth = 0; beep(340, 0.06, 'sine');
-            spawnParticles(px, py, '#aacc00', 6, 2); spawnText(px, py - 12, 'Planted', '#d9ed92');
-          } else if (p.stage === 2) {
-            p.stage = 0; inv.crops += 1; beep(560, 0.09, 'triangle');
-            spawnParticles(px, py, '#facc15', 10, 3.5); spawnText(px, py - 12, '+1 Crop', '#facc15');
-            saveGame(); updateHUD();
-          }
-          return;
-        }
-      }
-    }
-  }
-
-  function triggerAttack() {
-    if (player.attackCooldown <= 0 && !gameOver && !shopOpen) {
-      player.attacking = true; player.attackTimer = 11; player.attackCooldown = 15;
-      player.vx += player.dirX * 3.5; player.vy += player.dirY * 3.5;
-      beep(240, 0.06, 'sawtooth', 0.03);
-
-      const reach = 56, hitX = player.x + player.dirX * 30, hitY = player.y + player.dirY * 30;
-      let hit = false;
-
-      for (let i = enemies.length - 1; i >= 0; i--) {
-        const en = enemies[i];
-        if (Math.hypot(hitX - en.x, hitY - en.y) < reach + en.radius) {
-          hit = true; en.hp -= player.swordLv; en.flash = 8;
-          const dx = en.x - player.x, dy = en.y - player.y, l = Math.hypot(dx, dy) || 1;
-          const kb = en.isBoss ? 4.5 : 9.5;
-          en.vx += (dx / l) * kb; en.vy += (dy / l) * kb;
-          spawnParticles(en.x, en.y, en.color, 7, 3.2); spawnText(en.x, en.y - en.radius, `-${player.swordLv}`, '#fff');
-          if (en.hp <= 0) {
-            enemies.splice(i, 1);
-            const dropG = en.isBoss ? 120 + caveFloor * 25 : 8 + caveFloor * 4;
-            gold += dropG;
-            if (en.isBoss) { inv.ruby += 2; spawnText(en.x, en.y - 36, '+2 Ruby!', '#f43f5e'); }
-            beep(en.isBoss ? 880 : 480, 0.14, 'square');
-            spawnParticles(en.x, en.y, en.color, en.isBoss ? 28 : 14, 4.5);
-            spawnText(en.x, en.y - 20, `+${dropG}g`, '#facc15');
-            saveGame(); updateHUD();
-          }
-        }
-      }
-
-      if (zone === 'cave') {
-        for (let i = rocks.length - 1; i >= 0; i--) {
-          const rk = rocks[i];
-          if (Math.hypot(hitX - rk.x, hitY - rk.y) < reach + rk.r) {
-            hit = true; rk.hp -= player.swordLv; rk.flash = 6;
-            beep(660, 0.04, 'triangle', 0.04); spawnParticles(rk.x, rk.y, '#cbd5e1', 6, 3);
-            if (rk.hp <= 0) {
-              inv[rk.type] += 1;
-              const labels = { coal: '+1 Coal', iron: '+1 Iron', goldOre: '+1 Gold Ore', ruby: '+1 Ruby!' };
-              spawnText(rk.x, rk.y - 16, labels[rk.type], '#facc15');
-              spawnParticles(rk.x, rk.y, '#facc15', 14, 4);
-              rocks.splice(i, 1); saveGame(); updateHUD();
-            }
-          }
-        }
-      }
-      if (hit) addShake(5, 7);
-    }
-  }
-
-  // Input listeners
   window.addEventListener('keydown', e => {
     keys[e.code] = true;
     if (e.code === 'Space') { e.preventDefault(); triggerAttack(); }
@@ -1831,30 +764,23 @@ Open index.html on GitHub, tap the pencil (edit) icon, replace everything with t
     if (e.code === 'ShiftLeft' || e.code === 'KeyK') triggerDash();
   });
   window.addEventListener('keyup', e => keys[e.code] = false);
-  document.querySelectorAll('.dpad button').forEach(btn => {
-    const d = btn.dataset.dir;
-    const on = e => { e.preventDefault(); touchDir[d] = true; };
-    const off = e => { e.preventDefault(); touchDir[d] = false; };
-    btn.addEventListener('touchstart', on, { passive: false });
-    btn.addEventListener('touchend', off, { passive: false });
-    btn.addEventListener('touchcancel', off, { passive: false });
-    btn.addEventListener('mousedown', on);
-    btn.addEventListener('mouseup', off);
-    btn.addEventListener('mouseleave', off);
-  });
-  ['actBtn', 'foodBtn', 'dashBtn', 'swordBtn'].forEach(id => {
-    const fn = { actBtn: handleInteract, foodBtn: eatFood, dashBtn: triggerDash, swordBtn: triggerAttack }[id];
-    const el = document.getElementById(id);
-    el.addEventListener('touchstart', e => { e.preventDefault(); fn(); }, { passive: false });
-    el.addEventListener('mousedown', e => { e.preventDefault(); fn(); });
-  });
+
+  document.getElementById('actBtn').addEventListener('touchstart', e => { e.preventDefault(); handleInteract(); }, { passive: false });
+  document.getElementById('foodBtn').addEventListener('touchstart', e => { e.preventDefault(); eatFood(); }, { passive: false });
+  document.getElementById('dashBtn').addEventListener('touchstart', e => { e.preventDefault(); triggerDash(); }, { passive: false });
+  document.getElementById('swordBtn').addEventListener('touchstart', e => { e.preventDefault(); triggerAttack(); }, { passive: false });
+
+  document.getElementById('actBtn').onclick = handleInteract;
+  document.getElementById('foodBtn').onclick = eatFood;
+  document.getElementById('dashBtn').onclick = triggerDash;
+  document.getElementById('swordBtn').onclick = triggerAttack;
+
   restartBtn.onclick = () => {
     player.hp = player.maxHp; gameOver = false; restartBtn.style.display = 'none';
-    exitCave(); player.x = 320; player.y = 270; updateHUD();
+    exitCave(); player.x = 320; player.y = 230; updateHUD();
   };
 
   function updateFarmAutomation() {
-    // Crops grow faster with farmLv
     const growSpeed = 0.004 + (farmLv - 1) * 0.0025;
     for (let p of plots) {
       if (p.unlockLv <= farmLv && p.stage === 1) {
@@ -1863,53 +789,42 @@ Open index.html on GitHub, tap the pencil (edit) icon, replace everything with t
       }
     }
 
-    // Animals roam & produce passive gold
     for (let a of animals) {
       a.x += a.vx; a.y += a.vy;
-      if (a.x < 40 || a.x > 440) a.vx *= -1;
-      if (a.y < 85 || a.y > 205) a.vy *= -1;
+      if (a.x < 100 || a.x > 440) a.vx *= -1;
+      if (a.y < 85 || a.y > 175) a.vy *= -1;
       a.timer--;
       if (a.timer <= 0) {
         const earn = a.type === 'chicken' ? 8 : 22;
         gold += earn;
         a.timer = a.type === 'chicken' ? 360 : 480;
-        if (zone === 'farm') spawnText(a.x, a.y - 14, `+${earn}g`, '#facc15');
+        if (zone === 'farm') spawnText(a.x, a.y - 12, `+${earn}g`, '#facc15');
         updateHUD();
       }
     }
 
-    // Workers auto-plant and auto-harvest
-    const wSpeed = 1.6 + (workerLv - 1) * 0.65;
+    const wSpeed = 1.4 + (workerLv - 1) * 0.55;
     for (let w of workers) {
       if (w.cooldown > 0) { w.cooldown--; continue; }
-      let target = null;
-      let bestDist = Infinity;
-      for (let i = 0; i < plots.length; i++) {
-        const p = plots[i];
+      let target = null, bestDist = Infinity;
+      for (let p of plots) {
         if (p.unlockLv > farmLv) continue;
         if (p.stage === 2 || p.stage === 0) {
           const px = p.x + p.size / 2, py = p.y + p.size / 2;
-          const d = Math.hypot(w.x - px, w.y - py);
-          const priority = p.stage === 2 ? d * 0.5 : d;
-          if (priority < bestDist) { bestDist = priority; target = p; }
+          const d = Math.hypot(w.x - px, w.y - py) * (p.stage === 2 ? 0.5 : 1);
+          if (d < bestDist) { bestDist = d; target = p; }
         }
       }
       if (target) {
         const px = target.x + target.size / 2, py = target.y + target.size / 2;
         const dx = px - w.x, dy = py - w.y, d = Math.hypot(dx, dy) || 1;
-        if (d > 8) {
-          w.x += (dx / d) * wSpeed;
-          w.y += (dy / d) * wSpeed;
-        } else {
-          if (target.stage === 0) {
-            target.stage = 1; target.growth = 0;
-            w.cooldown = Math.max(12, 40 - workerLv * 6);
-          } else if (target.stage === 2) {
-            target.stage = 0;
-            inv.crops += 1;
+        if (d > 6) { w.x += (dx / d) * wSpeed; w.y += (dy / d) * wSpeed; }
+        else {
+          if (target.stage === 0) { target.stage = 1; target.growth = 0; w.cooldown = Math.max(12, 38 - workerLv * 6); }
+          else if (target.stage === 2) {
+            target.stage = 0; inv.crops += 1;
             if (zone === 'farm') spawnText(px, py - 10, '+1 Crop', '#a3e635');
-            updateHUD();
-            w.cooldown = Math.max(12, 40 - workerLv * 6);
+            updateHUD(); w.cooldown = Math.max(12, 38 - workerLv * 6);
           }
         }
       }
@@ -1919,38 +834,48 @@ Open index.html on GitHub, tap the pencil (edit) icon, replace everything with t
   function update() {
     if (gameOver || shopOpen) return;
     if (shakeTime > 0) shakeTime--;
-
     updateFarmAutomation();
 
-    let ix = 0, iy = 0;
-    if (keys['KeyW'] || keys['ArrowUp'] || touchDir.up) iy -= 1;
-    if (keys['KeyS'] || keys['ArrowDown'] || touchDir.down) iy += 1;
-    if (keys['KeyA'] || keys['ArrowLeft'] || touchDir.left) ix -= 1;
-    if (keys['KeyD'] || keys['ArrowRight'] || touchDir.right) ix += 1;
+    let ix = stickVec.x, iy = stickVec.y;
+    if (keys['KeyW'] || keys['ArrowUp']) iy -= 1;
+    if (keys['KeyS'] || keys['ArrowDown']) iy += 1;
+    if (keys['KeyA'] || keys['ArrowLeft']) ix -= 1;
+    if (keys['KeyD'] || keys['ArrowRight']) ix += 1;
 
-    if (ix !== 0 || iy !== 0) {
-      const l = Math.hypot(ix, iy); ix /= l; iy /= l;
-      player.dirX = ix; player.dirY = iy;
-      if (player.dashTimer <= 0) { player.vx += ix * player.accel; player.vy += iy * player.accel; }
-      player.bob += 0.25;
+    const mag = Math.hypot(ix, iy);
+    if (mag > 0.08) {
+      const nx = mag > 1 ? ix / mag : ix;
+      const ny = mag > 1 ? iy / mag : iy;
+      const nLen = Math.hypot(nx, ny) || 1;
+      player.dirX = nx / nLen;
+      player.dirY = ny / nLen;
+      if (player.dashTimer <= 0) {
+        player.vx += nx * player.accel;
+        player.vy += ny * player.accel;
+      }
+      player.bob += 0.24;
     }
 
-    player.vx *= player.dashTimer > 0 ? 0.92 : 0.81;
-    player.vy *= player.dashTimer > 0 ? 0.92 : 0.81;
+    player.vx *= player.dashTimer > 0 ? 0.91 : 0.8;
+    player.vy *= player.dashTimer > 0 ? 0.91 : 0.8;
     player.x += player.vx; player.y += player.vy;
 
-    if (player.x < player.radius) { player.x = player.radius; player.vx *= -0.3; }
-    if (player.x > canvas.width - player.radius) { player.x = canvas.width - player.radius; player.vx *= -0.3; }
-    if (player.y < player.radius) { player.y = player.radius; player.vy *= -0.3; }
-    if (player.y > canvas.height - player.radius) { player.y = canvas.height - player.radius; player.vy *= -0.3; }
+    const padX = 36, padY = 32;
+    if (player.x < padX) { player.x = padX; player.vx *= -0.3; }
+    if (player.x > VIEW_W - padX) { player.x = VIEW_W - padX; player.vx *= -0.3; }
+    if (player.y < padY) { player.y = padY; player.vy *= -0.3; }
+    if (player.y > VIEW_H - padY) { player.y = VIEW_H - padY; player.vy *= -0.3; }
 
     if (zone === 'farm') {
-      if (player.x > caveDoor.x && player.x < caveDoor.x + caveDoor.w && player.y < caveDoor.y + caveDoor.h) enterCave(1);
+      if (Math.abs(player.x - (cavePortal.x + cavePortal.w / 2)) < 36 && player.y < cavePortal.y + cavePortal.h + 8) {
+        enterCave(1);
+      }
     } else {
-      if (player.x > caveExit.x && player.x < caveExit.x + caveExit.w && player.y > caveExit.y) exitCave();
-      else if (player.x > caveStairs.x && player.x < caveStairs.x + caveStairs.w && player.y < caveStairs.y + caveStairs.h) {
+      if (Math.abs(player.x - (caveExitPortal.x + caveExitPortal.w / 2)) < 36 && player.y > caveExitPortal.y - 8) {
+        exitCave();
+      } else if (Math.abs(player.x - (caveDownStairs.x + caveDownStairs.w / 2)) < 34 && player.y < caveDownStairs.y + caveDownStairs.h + 8) {
         if (!enemies.some(e => e.isBoss)) enterCave(caveFloor + 1);
-        else spawnText(320, 90, 'Defeat Boss First!', '#f43f5e');
+        else spawnText(320, 82, 'Defeat Boss First!', '#f43f5e');
       }
     }
 
@@ -1980,12 +905,13 @@ Open index.html on GitHub, tap the pencil (edit) icon, replace everything with t
         }
       }
       en.vx *= 0.87; en.vy *= 0.87; en.x += en.vx; en.y += en.vy;
+
       if (dist < player.radius + en.radius && player.invincible === 0) {
         const reduced = Math.max(2, en.dmg - player.armorLv * 3);
         player.hp -= reduced; player.invincible = 45; addShake(8, 10); beep(130, 0.15, 'sawtooth', 0.06);
-        player.vx += (dx / dist) * 8; player.vy += (dy / dist) * 8;
-        en.vx -= (dx / dist) * 6; en.vy -= (dy / dist) * 6;
-        spawnText(player.x, player.y - 20, `-${reduced}`, '#f43f5e');
+        player.vx += (dx / dist) * 7.5; player.vy += (dy / dist) * 7.5;
+        en.vx -= (dx / dist) * 5.5; en.vy -= (dy / dist) * 5.5;
+        spawnText(player.x, player.y - 18, `-${reduced}`, '#f43f5e');
         updateHUD();
         if (player.hp <= 0) { gameOver = true; restartBtn.style.display = 'block'; }
       }
@@ -2001,131 +927,272 @@ Open index.html on GitHub, tap the pencil (edit) icon, replace everything with t
     }
   }
 
+  function drawPixelTileGrid(c1, c2) {
+    for (let y = 0; y < VIEW_H; y += TILE) {
+      for (let x = 0; x < VIEW_W; x += TILE) {
+        ctx.fillStyle = ((x / TILE + y / TILE) % 2 === 0) ? c1 : c2;
+        ctx.fillRect(x, y, TILE, TILE);
+      }
+    }
+  }
+
+  function drawFarmerSprite(x, y, bob, flash, dashing) {
+    const py = Math.round(y + bob);
+    // Shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
+    ctx.fillRect(Math.round(x - 10), Math.round(y + 10), 20, 5);
+    // Boots
+    ctx.fillStyle = '#451a03';
+    ctx.fillRect(Math.round(x - 7), py + 6, 5, 5);
+    ctx.fillRect(Math.round(x + 2), py + 6, 5, 5);
+    // Overalls
+    ctx.fillStyle = dashing ? '#38bdf8' : '#2563eb';
+    ctx.fillRect(Math.round(x - 8), py - 2, 16, 9);
+    // Head
+    ctx.fillStyle = flash ? '#ffffff' : '#fcd34d';
+    ctx.fillRect(Math.round(x - 7), py - 12, 14, 10);
+    // Eyes
+    ctx.fillStyle = '#0f172a';
+    const lookX = player.dirX < -0.25 ? -3 : (player.dirX > 0.25 ? 1 : -1);
+    ctx.fillRect(Math.round(x + lookX), py - 9, 2, 3);
+    ctx.fillRect(Math.round(x + lookX + 4), py - 9, 2, 3);
+    // Straw Hat
+    ctx.fillStyle = '#eab308';
+    ctx.fillRect(Math.round(x - 11), py - 15, 22, 3);
+    ctx.fillRect(Math.round(x - 7), py - 19, 14, 4);
+  }
+
   function draw() {
     ctx.save();
-    if (shakeTime > 0) ctx.translate((Math.random() - 0.5) * shakeIntensity * 2, (Math.random() - 0.5) * shakeIntensity * 2);
+    if (shakeTime > 0) {
+      ctx.translate(Math.round((Math.random() - 0.5) * shakeIntensity * 2), Math.round((Math.random() - 0.5) * shakeIntensity * 2));
+    }
 
     if (zone === 'farm') {
-      ctx.fillStyle = '#4e9a2b'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = '#3f7d20'; tufts.forEach(t => { ctx.fillRect(t.x, t.y, 4, 8); ctx.fillRect(t.x + 5, t.y + 2, 4, 6); });
+      drawPixelTileGrid('#58a632', '#4d962b');
 
-      // Cave Entrance
-      ctx.fillStyle = '#1e293b'; ctx.fillRect(caveDoor.x, caveDoor.y, caveDoor.w, caveDoor.h);
-      ctx.strokeStyle = '#64748b'; ctx.lineWidth = 6; ctx.strokeRect(caveDoor.x, caveDoor.y, caveDoor.w, caveDoor.h);
-      ctx.fillStyle = '#facc15'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('⬇ CAVE', caveDoor.x + caveDoor.w / 2, caveDoor.y + 32);
+      // Stone border trim
+      ctx.fillStyle = '#365314';
+      ctx.fillRect(0, 0, VIEW_W, 12);
+      ctx.fillRect(0, VIEW_H - 12, VIEW_W, 12);
+      ctx.fillRect(0, 0, 12, VIEW_H);
+      ctx.fillRect(VIEW_W - 12, 0, 12, VIEW_H);
 
-      // Shop Stall
-      ctx.fillStyle = '#92400e'; ctx.fillRect(shopZone.x, shopZone.y, shopZone.w, shopZone.h);
-      ctx.fillStyle = '#facc15'; ctx.fillRect(shopZone.x - 8, shopZone.y - 12, shopZone.w + 16, 22);
-      ctx.fillStyle = '#fff'; ctx.font = 'bold 13px sans-serif';
-      ctx.fillText('SHOP & FARM', shopZone.x + shopZone.w / 2, shopZone.y + 42);
+      // Cave Entrance Arch
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(cavePortal.x, cavePortal.y, cavePortal.w, cavePortal.h);
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(cavePortal.x, cavePortal.y, cavePortal.w, cavePortal.h);
+      ctx.fillStyle = '#facc15';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('CAVE', cavePortal.x + cavePortal.w / 2, cavePortal.y + 22);
+
+      // Pixel Shop Stall
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(shopStall.x + 8, shopStall.y + 18, shopStall.w - 16, shopStall.h - 18);
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(shopStall.x, shopStall.y, shopStall.w, 18);
+      ctx.fillStyle = '#facc15';
+      for (let sx = shopStall.x; sx < shopStall.x + shopStall.w; sx += 16) {
+        ctx.fillRect(sx, shopStall.y, 8, 18);
+      }
 
       // Farm Plots
       for (let p of plots) {
         if (p.unlockLv > farmLv) {
-          ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 2;
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+          ctx.lineWidth = 2;
           ctx.strokeRect(p.x, p.y, p.size, p.size);
           continue;
         }
-        ctx.fillStyle = '#6f4e37'; ctx.fillRect(p.x, p.y, p.size, p.size);
-        ctx.strokeStyle = '#4a3222'; ctx.lineWidth = 3; ctx.strokeRect(p.x, p.y, p.size, p.size);
+        ctx.fillStyle = '#7c4d2b';
+        ctx.fillRect(p.x, p.y, p.size, p.size);
+        ctx.strokeStyle = '#4a2c16';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(p.x, p.y, p.size, p.size);
+
         if (p.stage === 1) {
-          ctx.fillStyle = '#a3e635'; ctx.beginPath(); ctx.arc(p.x + p.size / 2, p.y + p.size / 2, 6 + p.growth * 9, 0, Math.PI * 2); ctx.fill();
+          const r = 4 + Math.floor(p.growth * 6);
+          ctx.fillStyle = '#84cc16';
+          ctx.fillRect(Math.round(p.x + p.size / 2 - r / 2), Math.round(p.y + p.size / 2 - r / 2), r, r);
         } else if (p.stage === 2) {
-          ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(p.x + p.size / 2, p.y + p.size / 2, 16, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = '#22c55e'; ctx.fillRect(p.x + p.size / 2 - 3, p.y + 6, 6, 10);
+          ctx.fillStyle = '#facc15';
+          ctx.fillRect(p.x + 10, p.y + 12, 16, 16);
+          ctx.fillStyle = '#22c55e';
+          ctx.fillRect(p.x + 15, p.y + 6, 6, 7);
         }
       }
 
-      // Draw Animals
+      // Animals
       for (let a of animals) {
+        const ax = Math.round(a.x), ay = Math.round(a.y);
         if (a.type === 'chicken') {
-          ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(a.x, a.y, 9, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = '#f97316'; ctx.fillRect(a.x + 6, a.y - 2, 5, 4);
-          ctx.fillStyle = '#ef4444'; ctx.fillRect(a.x - 2, a.y - 11, 5, 4);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(ax - 6, ay - 5, 12, 10);
+          ctx.fillStyle = '#f97316';
+          ctx.fillRect(ax + 6, ay - 2, 4, 3);
+          ctx.fillStyle = '#ef4444';
+          ctx.fillRect(ax - 1, ay - 8, 4, 3);
         } else {
-          ctx.fillStyle = '#f8fafc'; ctx.fillRect(a.x - 14, a.y - 10, 28, 20);
-          ctx.fillStyle = '#1e293b'; ctx.fillRect(a.x - 6, a.y - 8, 9, 8); ctx.fillRect(a.x + 5, a.y, 7, 7);
-          ctx.fillStyle = '#fda4af'; ctx.fillRect(a.x + 12, a.y - 4, 6, 9);
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillRect(ax - 11, ay - 8, 22, 15);
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(ax - 6, ay - 6, 7, 6);
+          ctx.fillRect(ax + 3, ay, 6, 5);
+          ctx.fillStyle = '#fda4af';
+          ctx.fillRect(ax + 10, ay - 3, 4, 6);
         }
       }
 
-      // Draw Workers
+      // Workers
       for (let w of workers) {
-        ctx.fillStyle = '#10b981'; ctx.beginPath(); ctx.roundRect(w.x - 10, w.y - 10, 20, 20, 5); ctx.fill();
-        ctx.fillStyle = '#fef08a'; ctx.fillRect(w.x - 12, w.y - 15, 24, 6);
+        const wx = Math.round(w.x), wy = Math.round(w.y);
+        ctx.fillStyle = '#10b981';
+        ctx.fillRect(wx - 7, wy - 6, 14, 13);
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(wx - 9, wy - 10, 18, 4);
       }
     } else {
-      ctx.fillStyle = '#1e293b'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 14; ctx.strokeRect(0, 0, canvas.width, canvas.height);
+      // Cave Tiles
+      drawPixelTileGrid('#27303f', '#1f2733');
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(0, 0, VIEW_W, VIEW_H);
+
+      // Stairs Deeper
       const bossAlive = enemies.some(e => e.isBoss);
-      ctx.fillStyle = bossAlive ? '#334155' : '#0f172a'; ctx.fillRect(caveStairs.x, caveStairs.y, caveStairs.w, caveStairs.h);
-      ctx.strokeStyle = bossAlive ? '#64748b' : '#facc15'; ctx.lineWidth = 3; ctx.strokeRect(caveStairs.x, caveStairs.y, caveStairs.w, caveStairs.h);
-      ctx.fillStyle = bossAlive ? '#94a3b8' : '#facc15'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(bossAlive ? 'LOCKED' : `FLOOR ${caveFloor + 1} ⬇`, caveStairs.x + caveStairs.w / 2, caveStairs.y + 29);
+      ctx.fillStyle = bossAlive ? '#334155' : '#090d16';
+      ctx.fillRect(caveDownStairs.x, caveDownStairs.y, caveDownStairs.w, caveDownStairs.h);
+      ctx.strokeStyle = bossAlive ? '#64748b' : '#facc15';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(caveDownStairs.x, caveDownStairs.y, caveDownStairs.w, caveDownStairs.h);
+      ctx.fillStyle = bossAlive ? '#94a3b8' : '#facc15';
+      ctx.font = 'bold 10px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(bossAlive ? 'BOSS' : `F${caveFloor + 1}`, caveDownStairs.x + caveDownStairs.w / 2, caveDownStairs.y + 22);
 
-      ctx.fillStyle = '#4e9a2b'; ctx.fillRect(caveExit.x, caveExit.y, caveExit.w, caveExit.h);
-      ctx.fillStyle = '#fff'; ctx.font = 'bold 13px sans-serif'; ctx.fillText('⬆ FARM', caveExit.x + caveExit.w / 2, caveExit.y + 29);
+      // Exit to Farm
+      ctx.fillStyle = '#3f7d20';
+      ctx.fillRect(caveExitPortal.x, caveExitPortal.y, caveExitPortal.w, caveExitPortal.h);
+      ctx.fillStyle = '#ecfccb';
+      ctx.font = 'bold 10px monospace';
+      ctx.fillText('FARM', caveExitPortal.x + caveExitPortal.w / 2, caveExitPortal.y + 22);
 
-      const colorMap = { coal: '#334155', iron: '#e2e8f0', goldOre: '#facc15', ruby: '#f43f5e' };
+      // Ore Rocks
+      const oreColors = { coal: '#334155', iron: '#e2e8f0', goldOre: '#facc15', ruby: '#f43f5e' };
       for (let rk of rocks) {
         if (rk.flash > 0) rk.flash--;
-        ctx.fillStyle = rk.flash > 0 ? '#fff' : '#64748b'; ctx.beginPath(); ctx.arc(rk.x, rk.y, rk.r, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = colorMap[rk.type]; ctx.beginPath(); ctx.arc(rk.x - 5, rk.y - 4, 6, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.arc(rk.x + 6, rk.y + 5, 5, 0, Math.PI * 2); ctx.fill();
+        const rx = Math.round(rk.x), ry = Math.round(rk.y);
+        ctx.fillStyle = rk.flash > 0 ? '#ffffff' : '#64748b';
+        ctx.fillRect(rx - 12, ry - 10, 24, 20);
+        ctx.fillStyle = oreColors[rk.type];
+        ctx.fillRect(rx - 8, ry - 6, 6, 6);
+        ctx.fillRect(rx + 2, ry + 1, 6, 6);
       }
     }
 
+    // Slimes & Boss
     for (let en of enemies) {
-      const wx = Math.sin(en.squish) * 2.5, wy = Math.cos(en.squish) * 1.5;
-      ctx.fillStyle = 'rgba(0,0,0,0.32)'; ctx.beginPath(); ctx.ellipse(en.x, en.y + en.radius, en.radius, en.radius * 0.4, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = en.flash > 0 ? '#fff' : en.color; ctx.beginPath(); ctx.ellipse(en.x, en.y, en.radius + wx, en.radius - wy, 0, 0, Math.PI * 2); ctx.fill();
-      if (en.isBoss) { ctx.fillStyle = '#facc15'; ctx.fillRect(en.x - 14, en.y - en.radius - 10, 28, 10); }
-      ctx.fillStyle = '#fff';
-      ctx.fillRect(en.x - (en.isBoss ? 10 : 5), en.y - 5, en.isBoss ? 7 : 4, en.isBoss ? 7 : 4);
-      ctx.fillRect(en.x + (en.isBoss ? 4 : 2), en.y - 5, en.isBoss ? 7 : 4, en.isBoss ? 7 : 4);
+      const ex = Math.round(en.x), ey = Math.round(en.y);
+      const wx = Math.round(Math.sin(en.squish) * 2);
+      const wy = Math.round(Math.cos(en.squish) * 1.5);
+      const r = en.radius;
+
+      ctx.fillStyle = 'rgba(0,0,0,0.32)';
+      ctx.fillRect(ex - r, ey + r - 3, r * 2, 5);
+
+      ctx.fillStyle = en.flash > 0 ? '#ffffff' : en.color;
+      ctx.fillRect(ex - r - wx, ey - r + wy, (r + wx) * 2, (r - wy) * 2);
+
+      if (en.isBoss) {
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(ex - 12, ey - r - 9, 24, 7);
+      }
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(ex - (en.isBoss ? 8 : 4), ey - 4, en.isBoss ? 5 : 3, en.isBoss ? 5 : 3);
+      ctx.fillRect(ex + (en.isBoss ? 3 : 1), ey - 4, en.isBoss ? 5 : 3, en.isBoss ? 5 : 3);
+
       if (en.hp < en.maxHp) {
-        const bw = en.radius * 2;
-        ctx.fillStyle = '#0f172a'; ctx.fillRect(en.x - bw / 2, en.y - en.radius - 8, bw, 4);
-        ctx.fillStyle = '#ef4444'; ctx.fillRect(en.x - bw / 2, en.y - en.radius - 8, bw * (en.hp / en.maxHp), 4);
+        const bw = r * 2;
+        ctx.fillStyle = '#090d16';
+        ctx.fillRect(ex - bw / 2, ey - r - 6, bw, 3);
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(ex - bw / 2, ey - r - 6, Math.round(bw * (en.hp / en.maxHp)), 3);
       }
     }
 
-    const bob = Math.hypot(player.vx, player.vy) > 0.5 ? Math.sin(player.bob) * 2.5 : 0;
-    ctx.fillStyle = 'rgba(0,0,0,0.32)'; ctx.beginPath(); ctx.ellipse(player.x, player.y + player.radius, player.radius, player.radius * 0.42, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = player.dashTimer > 0 ? '#38bdf8' : (player.invincible % 10 > 5 ? '#fff' : '#3b82f6');
-    ctx.beginPath(); ctx.roundRect(player.x - 13, player.y - 13 + bob, 26, 26, 6); ctx.fill();
-    ctx.fillStyle = '#facc15'; ctx.fillRect(player.x - 17, player.y - 19 + bob, 34, 8);
+    // Farmer
+    const bob = Math.hypot(player.vx, player.vy) > 0.4 ? Math.sin(player.bob) * 2 : 0;
+    drawFarmerSprite(
+      player.x,
+      player.y,
+      bob,
+      player.invincible % 10 > 5,
+      player.dashTimer > 0
+    );
 
+    // Sword / Pickaxe Slash
     if (player.attacking) {
       const a = Math.atan2(player.dirY, player.dirX);
-      ctx.save(); ctx.translate(player.x, player.y); ctx.rotate(a);
-      ctx.strokeStyle = 'rgba(224, 242, 254, 0.95)'; ctx.lineWidth = 10;
-      ctx.beginPath(); ctx.arc(8, 0, 34, -0.95, 0.95); ctx.stroke(); ctx.restore();
+      ctx.save();
+      ctx.translate(Math.round(player.x), Math.round(player.y));
+      ctx.rotate(a);
+      ctx.strokeStyle = '#e0f2fe';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.arc(6, 0, 26, -0.9, 0.9);
+      ctx.stroke();
+      ctx.restore();
     }
 
-    for (let pt of particles) { ctx.globalAlpha = Math.max(0, pt.life); ctx.fillStyle = pt.color; ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2); ctx.fill(); }
-    ctx.globalAlpha = 1;
-    ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
-    for (let ft of floatingTexts) { ctx.globalAlpha = Math.max(0, ft.life); ctx.fillStyle = ft.color; ctx.fillText(ft.text, ft.x, ft.y); }
+    // Particles
+    for (let pt of particles) {
+      ctx.globalAlpha = Math.max(0, pt.life);
+      ctx.fillStyle = pt.color;
+      ctx.fillRect(Math.round(pt.x), Math.round(pt.y), pt.size, pt.size);
+    }
     ctx.globalAlpha = 1;
 
+    // Floating Text
+    ctx.font = 'bold 11px monospace';
+    ctx.textAlign = 'center';
+    for (let ft of floatingTexts) {
+      ctx.globalAlpha = Math.max(0, ft.life);
+      ctx.fillStyle = ft.color;
+      ctx.fillText(ft.text, Math.round(ft.x), Math.round(ft.y));
+    }
+    ctx.globalAlpha = 1;
+
+    // Cave Lantern Vignette
     if (zone === 'cave') {
-      const grad = ctx.createRadialGradient(player.x, player.y, 40, player.x, player.y, 260);
-      grad.addColorStop(0, 'rgba(0,0,0,0)'); grad.addColorStop(1, 'rgba(2,6,23,0.68)');
-      ctx.fillStyle = grad; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      const grad = ctx.createRadialGradient(player.x, player.y, 35, player.x, player.y, 220);
+      grad.addColorStop(0, 'rgba(0,0,0,0)');
+      grad.addColorStop(1, 'rgba(2,6,23,0.65)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, VIEW_W, VIEW_H);
     }
 
     if (gameOver) {
-      ctx.fillStyle = 'rgba(0,0,0,0.72)'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = '#fff'; ctx.font = 'bold 38px sans-serif'; ctx.fillText('KNOCKED OUT', canvas.width / 2, canvas.height / 2);
+      ctx.fillStyle = 'rgba(0,0,0,0.72)';
+      ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 28px monospace';
+      ctx.fillText('KNOCKED OUT', VIEW_W / 2, VIEW_H / 2 - 12);
     }
+
     ctx.restore();
   }
 
-  function loop() { update(); draw(); requestAnimationFrame(loop); }
-  loadGame(); updateHUD(); loop();
+  function loop() {
+    update();
+    draw();
+    requestAnimationFrame(loop);
+  }
+  loadGame();
+  updateHUD();
+  loop();
 </script>
 </body>
 </html>
