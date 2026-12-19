@@ -1,435 +1,716 @@
-// main.js — Entry Point, Game Loop, Combat, HUD & Save System for Crop & Clash
+// main.js — Part 1: 3D Scene & Shadows, Character Rig, Controls & Audio
 
 import { PhysicsWorld } from './physics.js';
 import { WorldManager } from './world.js';
 import { AdventureManager } from './adventures.js';
 import { GameSystems } from './systems.js';
 
-const SAVE_KEY = 'crop_and_clash_save_v1';
+export class CropAndClashApp {
+  constructor() {
+    this.physics = new PhysicsWorld();
+    this.systems = new GameSystems();
+    this.systems.loadFromStorage();
 
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x7dd3fc);
-scene.fog = new THREE.Fog(0x7dd3fc, 26, 68);
+    this.scene = new THREE.Scene();
+    this.camera = new THREE.PerspectiveCamera(
+      45,
+      Math.max(1, window.innerWidth) / Math.max(1, window.innerHeight),
+      0.1,
+      140
+    );
 
-const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 160);
-camera.position.set(0, 12.5, 13);
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    this.renderer.setSize(window.innerWidth, window.innerHeight);
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-document.body.appendChild(renderer.domElement);
+    const container = document.getElementById('game-container') || document.body;
+    container.innerHTML = '';
+    container.appendChild(this.renderer.domElement);
 
-const hemiLight = new THREE.HemisphereLight(0xffffff, 0x3f6212, 0.9);
-scene.add(hemiLight);
+    this.hemiLight = new THREE.HemisphereLight(0xffffff, 0x4b5563, 0.85);
+    this.scene.add(this.hemiLight);
 
-const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.0);
-dirLight.position.set(14, 22, 12);
-scene.add(dirLight);
+    this.dirLight = new THREE.DirectionalLight(0xfffbeb, 1.0);
+    this.dirLight.position.set(16, 24, 14);
+    this.dirLight.castShadow = true;
+    this.dirLight.shadow.mapSize.width = 1024;
+    this.dirLight.shadow.mapSize.height = 1024;
+    this.dirLight.shadow.camera.near = 2;
+    this.dirLight.shadow.camera.far = 75;
+    const d = 24;
+    this.dirLight.shadow.camera.left = -d;
+    this.dirLight.shadow.camera.right = d;
+    this.dirLight.shadow.camera.top = d;
+    this.dirLight.shadow.camera.bottom = -d;
+    this.scene.add(this.dirLight);
 
-const physics = new PhysicsWorld();
-const world = new WorldManager(scene, hemiLight, dirLight, physics);
-const adventures = new AdventureManager(scene, physics);
-const systems = new GameSystems(physics, world, adventures);
+    this.world = new WorldManager(this.scene, this.hemiLight, this.dirLight, this.physics);
+    this.adventures = new AdventureManager(this.scene, this.physics);
 
-const playerGroup = new THREE.Group();
-const bodyMesh = new THREE.Mesh(
-  new THREE.BoxGeometry(0.9, 1.35, 0.9),
-  new THREE.MeshLambertMaterial({ color: 0x3b82f6 })
-);
-bodyMesh.position.y = 0.675;
-const visorMesh = new THREE.Mesh(
-  new THREE.BoxGeometry(0.55, 0.25, 0.2),
-  new THREE.MeshBasicMaterial({ color: 0xfef08a })
-);
-visorMesh.position.set(0, 0.95, 0.42);
-playerGroup.add(bodyMesh, visorMesh);
-scene.add(playerGroup);
+    this.player = {
+      x: 0,
+      z: 4,
+      vx: 0,
+      vz: 0,
+      dirX: 0,
+      dirZ: -1,
+      dashTimer: 0,
+      dashCooldown: 0,
+      attackTimer: 0,
+      attackCooldown: 0,
+      invulnTimer: 0,
+      stepTimer: 0.3,
+      lastSurface: 'grass',
+      rig: null
+    };
 
-const slashMesh = new THREE.Mesh(
-  new THREE.BoxGeometry(2.3, 0.2, 1.2),
-  new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.75 })
-);
-slashMesh.visible = false;
-scene.add(slashMesh);
+    this._buildPlayerRig();
+    this._setupInputListeners();
+    this._setupActionButtons();
 
-const player = {
-  x: 0,
-  z: 4,
-  y: 0,
-  vy: 0,
-  vx: 0,
-  vz: 0,
-  dirX: 0,
-  dirZ: -1,
-  dashTimer: 0,
-  dashCd: 0,
-  attackTimer: 0,
-  attackCd: 0,
-  invuln: 0
-};
+    const startSpawn = this.world.loadRegion('homestead', { x: 0, z: 4 }, this.adventures);
+    this.player.x = startSpawn.x;
+    this.player.z = startSpawn.z;
+    this._syncPlayerRig(0);
 
-const popups = [];
-const popupLayer = document.getElementById('popups');
+    this.elapsed = 0;
+    this.lastFrameTime = performance.now();
+    this.paused = false;
+    this._rafId = null;
 
-function addPopup(wx, wy, wz, text, color = '#ffffff') {
-  const el = document.createElement('div');
-  el.className = 'popup';
-  el.textContent = text;
-  el.style.color = color;
-  popupLayer.appendChild(el);
-  popups.push({ wx, wy, wz, life: 1.05, el });
-}
-
-function updatePopups(dt) {
-  const w = window.innerWidth;
-  const h = window.innerHeight;
-  for (let i = popups.length - 1; i >= 0; i--) {
-    const p = popups[i];
-    p.life -= dt;
-    p.wy += dt * 1.4;
-    if (p.life <= 0) {
-      p.el.remove();
-      popups.splice(i, 1);
-      continue;
-    }
-    const vec = new THREE.Vector3(p.wx, p.wy, p.wz).project(camera);
-    if (vec.z > 1) {
-      p.el.style.opacity = '0';
-      continue;
-    }
-    const sx = (vec.x * 0.5 + 0.5) * w;
-    const sy = (-vec.y * 0.5 + 0.5) * h;
-    p.el.style.left = `${sx}px`;
-    p.el.style.top = `${sy}px`;
-    p.el.style.opacity = `${Math.min(1, p.life * 1.6)}`;
+    this.notify(`Welcome to ${this.world.region.label}!`);
+    this.refreshHud();
   }
-}
 
-function saveGame() {
-  try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify(systems.exportSave()));
-  } catch (_) {}
-}
+  _buildPlayerRig() {
+    const group = new THREE.Group();
 
-function loadGame() {
-  try {
-    const raw = localStorage.getItem(SAVE_KEY);
-    if (!raw) return null;
-    return JSON.parse(raw);
-  } catch (_) {
-    return null;
+    const torso = new THREE.Mesh(
+      new THREE.BoxGeometry(0.68, 0.78, 0.42),
+      new THREE.MeshLambertMaterial({ color: 0x2563eb })
+    );
+    torso.position.y = 0.88;
+    torso.castShadow = true;
+    torso.receiveShadow = true;
+
+    const belt = new THREE.Mesh(
+      new THREE.BoxGeometry(0.72, 0.14, 0.46),
+      new THREE.MeshLambertMaterial({ color: 0x78350f })
+    );
+    belt.position.y = 0.56;
+    belt.castShadow = true;
+
+    const head = new THREE.Mesh(
+      new THREE.BoxGeometry(0.56, 0.56, 0.56),
+      new THREE.MeshLambertMaterial({ color: 0xfde68a })
+    );
+    head.position.y = 1.56;
+    head.castShadow = true;
+
+    const brim = new THREE.Mesh(
+      new THREE.BoxGeometry(0.96, 0.09, 0.96),
+      new THREE.MeshLambertMaterial({ color: 0xd97706 })
+    );
+    brim.position.y = 1.84;
+    brim.castShadow = true;
+
+    const crown = new THREE.Mesh(
+      new THREE.BoxGeometry(0.58, 0.28, 0.58),
+      new THREE.MeshLambertMaterial({ color: 0xd97706 })
+    );
+    crown.position.y = 2.0;
+    crown.castShadow = true;
+
+    const leftLeg = new THREE.Mesh(
+      new THREE.BoxGeometry(0.24, 0.48, 0.26),
+      new THREE.MeshLambertMaterial({ color: 0x1e3a8a })
+    );
+    leftLeg.position.set(-0.18, 0.24, 0);
+    leftLeg.castShadow = true;
+
+    const rightLeg = new THREE.Mesh(
+      new THREE.BoxGeometry(0.24, 0.48, 0.26),
+      new THREE.MeshLambertMaterial({ color: 0x1e3a8a })
+    );
+    rightLeg.position.set(0.18, 0.24, 0);
+    rightLeg.castShadow = true;
+
+    const weaponPivot = new THREE.Group();
+    weaponPivot.position.set(0.46, 0.92, 0);
+
+    const blade = new THREE.Mesh(
+      new THREE.BoxGeometry(0.14, 0.14, 1.15),
+      new THREE.MeshLambertMaterial({ color: 0xfacc15 })
+    );
+    blade.position.set(0, 0, -0.52);
+    blade.castShadow = true;
+
+    const slashArc = new THREE.Mesh(
+      new THREE.RingGeometry(1.15, 2.25, 16, 1, -Math.PI * 0.42, Math.PI * 0.84),
+      new THREE.MeshBasicMaterial({
+        color: 0xfef08a,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.0
+      })
+    );
+    slashArc.rotation.x = -Math.PI / 2;
+    slashArc.position.set(0, 0.18, -1.25);
+
+    weaponPivot.add(blade, slashArc);
+    group.add(torso, belt, head, brim, crown, leftLeg, rightLeg, weaponPivot);
+    this.scene.add(group);
+
+    this.player.rig = {
+      group,
+      torso,
+      head,
+      leftLeg,
+      rightLeg,
+      weaponPivot,
+      blade,
+      slashArc
+    };
   }
-}
 
-function enterRegion(regionId, spawn = null) {
-  const pos = world.loadRegion(regionId, spawn, adventures);
-  player.x = pos.x;
-  player.z = pos.z;
-  player.vx = 0;
-  player.vz = 0;
-  saveGame();
-}
+  _setupInputListeners() {
+    this.keys = new Set();
+    this.joyInput = { x: 0, z: 0, active: false };
 
-const saved = loadGame();
-if (saved) systems.importSave(saved);
-enterRegion(saved?.regionId || 'homestead', { x: 0, z: 4 });
+    window.addEventListener('keydown', (e) => {
+      const code = e.code || e.key;
+      this.keys.add(code);
 
-const keys = new Set();
-const touchInput = { x: 0, z: 0 };
+      if (code === 'Space' || code === 'KeyJ') {
+        e.preventDefault();
+        this.doAttack();
+      } else if (code === 'ShiftLeft' || code === 'ShiftRight' || code === 'KeyK') {
+        e.preventDefault();
+        this.doDash();
+      } else if (code === 'KeyE' || code === 'Enter') {
+        e.preventDefault();
+        this.doInteract();
+      } else if (code === 'KeyQ') {
+        e.preventDefault();
+        this.doCycleCrop();
+      } else if (code === 'KeyR' || code === 'KeyH') {
+        e.preventDefault();
+        this.doEatRation();
+      }
+    });
 
-window.addEventListener('keydown', (e) => {
-  const code = e.code;
-  keys.add(code);
-  if (code === 'KeyE') doInteract();
-  if (code === 'Space' || code === 'KeyJ') doAttack();
-  if (code === 'ShiftLeft' || code === 'ShiftRight' || code === 'KeyK') doDash();
-  if (code === 'KeyH') {
-    if (systems.healWithFood(addPopup, player.x, player.z)) {
-      saveGame();
-      updateHud();
+    window.addEventListener('keyup', (e) => {
+      const code = e.code || e.key;
+      this.keys.delete(code);
+    });
+
+    window.addEventListener('resize', () => {
+      const w = Math.max(1, window.innerWidth);
+      const h = Math.max(1, window.innerHeight);
+      this.camera.aspect = w / h;
+      this.camera.updateProjectionMatrix();
+      this.renderer.setSize(w, h);
+    });
+
+    const stickZone = document.getElementById('joy-zone') || document.getElementById('touch-stick');
+    const stickKnob = document.getElementById('joy-knob') || document.getElementById('touch-knob');
+    if (stickZone && stickKnob) {
+      const maxRadius = 42;
+      let pointerId = null;
+      let originX = 0;
+      let originY = 0;
+
+      const resetStick = () => {
+        pointerId = null;
+        this.joyInput.x = 0;
+        this.joyInput.z = 0;
+        this.joyInput.active = false;
+        stickKnob.style.transform = 'translate(0px, 0px)';
+      };
+
+      const updateStick = (clientX, clientY) => {
+        let dx = clientX - originX;
+        let dy = clientY - originY;
+        const dist = Math.hypot(dx, dy);
+        if (dist > maxRadius) {
+          dx = (dx / dist) * maxRadius;
+          dy = (dy / dist) * maxRadius;
+        }
+        stickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+        this.joyInput.x = dx / maxRadius;
+        this.joyInput.z = dy / maxRadius;
+        this.joyInput.active = dist > 6;
+      };
+
+      stickZone.addEventListener(
+        'pointerdown',
+        (e) => {
+          e.preventDefault();
+          pointerId = e.pointerId;
+          const rect = stickZone.getBoundingClientRect();
+          originX = rect.left + rect.width * 0.5;
+          originY = rect.top + rect.height * 0.5;
+          if (stickZone.setPointerCapture) {
+            try {
+              stickZone.setPointerCapture(pointerId);
+            } catch (_err) {
+              // ignore
+            }
+          }
+          updateStick(e.clientX, e.clientY);
+        },
+        { passive: false }
+      );
+
+      stickZone.addEventListener(
+        'pointermove',
+        (e) => {
+          if (pointerId !== e.pointerId) return;
+          e.preventDefault();
+          updateStick(e.clientX, e.clientY);
+        },
+        { passive: false }
+      );
+
+      stickZone.addEventListener('pointerup', (e) => {
+        if (pointerId === e.pointerId) resetStick();
+      });
+      stickZone.addEventListener('pointercancel', (e) => {
+        if (pointerId === e.pointerId) resetStick();
+      });
     }
   }
-});
 
-window.addEventListener('keyup', (e) => keys.delete(e.code));
+  _bindPress(id, handler) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    let fired = false;
+    const run = (e) => {
+      e.preventDefault();
+      if (fired) return;
+      fired = true;
+      setTimeout(() => {
+        fired = false;
+      }, 90);
+      handler();
+    };
+    el.addEventListener('pointerdown', run, { passive: false });
+    el.addEventListener('touchstart', run, { passive: false });
+    el.addEventListener('click', (e) => {
+      e.preventDefault();
+      if (!fired) handler();
+    });
+  }
 
-function getMoveInput() {
-  let ix = touchInput.x;
-  let iz = touchInput.z;
-  if (keys.has('KeyA') || keys.has('ArrowLeft')) ix -= 1;
-  if (keys.has('KeyD') || keys.has('ArrowRight')) ix += 1;
-  if (keys.has('KeyW') || keys.has('ArrowUp')) iz -= 1;
-  if (keys.has('KeyS') || keys.has('ArrowDown')) iz += 1;
-  return { ix, iz };
-}
+  _setupActionButtons() {
+    this._bindPress('btn-act', () => this.doInteract());
+    this._bindPress('btn-atk', () => this.doAttack());
+    this._bindPress('btn-dash', () => this.doDash());
+    this._bindPress('btn-eat', () => this.doEatRation());
+    this._bindPress('btn-crop', () => this.doCycleCrop());
 
-function doDash() {
-  if (player.dashCd > 0) return;
-  player.dashTimer = 0.16;
-  player.dashCd = 0.85;
-  player.invuln = Math.max(player.invuln, 0.22);
-  const { ix, iz } = getMoveInput();
-  const len = Math.hypot(ix, iz);
-  const dx = len > 0.05 ? ix / len : player.dirX;
-  const dz = len > 0.05 ? iz / len : player.dirZ;
-  player.dirX = dx;
-  player.dirZ = dz;
-  player.vx = dx * 22;
-  player.vz = dz * 22;
-  physics.spawnBurst(scene, player.x, 0.5, player.z, 0x93c5fd, 7, 4.5);
-}
+    this._bindPress('btn-upgrade-forge', () => {
+      this.systems.upgradeForge((msg) => this.notify(msg));
+      this.systems.saveToStorage();
+      this.refreshHud();
+    });
 
-function doAttack() {
-  if (player.attackCd > 0) return;
-  player.attackCd = 0.34;
-  player.attackTimer = 0.13;
+    this._bindPress('btn-upgrade-house', () => {
+      this.systems.upgradeHouse((msg) => this.notify(msg));
+      this.systems.saveToStorage();
+      this.refreshHud();
+    });
 
-  const hitX = player.x + player.dirX * 1.45;
-  const hitZ = player.z + player.dirZ * 1.45;
-  slashMesh.position.set(hitX, 0.85, hitZ);
-  slashMesh.rotation.y = Math.atan2(player.dirX, player.dirZ);
-  slashMesh.visible = true;
+    this._bindPress('btn-hire-worker', () => {
+      this.systems.hireWorker((msg) => this.notify(msg));
+      this.systems.saveToStorage();
+      this.refreshHud();
+    });
 
-  let hitSomething = false;
+    this._bindPress('btn-adopt-animal', () => {
+      this.systems.adoptAnimal((msg) => this.notify(msg));
+      this.systems.saveToStorage();
+      this.refreshHud();
+    });
+  }
 
-  for (let i = adventures.foes.length - 1; i >= 0; i--) {
-    const f = adventures.foes[i];
-    if (Math.hypot(f.x - hitX, f.z - hitZ) <= f.r + 1.35) {
-      f.hp -= systems.state.atk;
-      hitSomething = true;
-      physics.applyKnockback(f, player.x, player.z, 11.5);
-      physics.spawnBurst(scene, f.x, 0.8, f.z, 0xf87171, 7, 5);
-      addPopup(f.x, 1.8, f.z, `-${systems.state.atk}`, '#fca5a5');
+  _playTone(freq = 440, duration = 0.08, type = 'triangle', gainPeak = 0.08) {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!this._audioCtx) this._audioCtx = new AudioCtx();
+      if (this._audioCtx.state === 'suspended') {
+        this._audioCtx.resume().catch(() => {});
+      }
+      const now = this._audioCtx.currentTime;
+      const osc = this._audioCtx.createOscillator();
+      const gain = this._audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(gainPeak, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      osc.connect(gain);
+      gain.connect(this._audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + duration);
+    } catch (_err) {
+      // Audio unavailable or blocked
+    }
+  }
+  // main.js — Part 2: Player Actions, Game Loop, HUD/Popups & Boot
 
-      if (f.hp <= 0) {
-        const reward = f.isBoss ? 80 : 22;
-        systems.state.gold += reward;
-        adventures.addLootValue(reward);
-        physics.spawnBurst(scene, f.x, 0.9, f.z, 0xfacc15, 14, 6.5);
-        addPopup(f.x, 2.2, f.z, `+${reward}g!`, '#facc15');
-        adventures.foesGroup.remove(f.mesh);
-        adventures.foes.splice(i, 1);
+  doAttack() {
+    if (this.paused) return;
+    const p = this.player;
+    if (p.attackCooldown > 0) return;
 
-        adventures.checkExpeditionProgress(world.currentRegionId, world, (title, expGold) => {
-          systems.state.gold += expGold;
-          systems.state.questsCompleted += 1;
-          addPopup(player.x, 3.0, player.z, `${title}: +${expGold}g!`, '#4ade80');
+    p.attackTimer = 0.2;
+    p.attackCooldown = 0.34;
+    this._playTone(320, 0.08, 'sawtooth', 0.06);
+
+    const slashX = p.x + (p.dirX || 0) * 1.45;
+    const slashZ = p.z + (p.dirZ || -1) * 1.45;
+    if (this.physics.spawnDirectionalSpray) {
+      this.physics.spawnDirectionalSpray(
+        this.scene,
+        slashX,
+        0.95,
+        slashZ,
+        p.dirX || 0,
+        p.dirZ || -1,
+        0.85,
+        0xfacc15,
+        7,
+        6.5
+      );
+    }
+
+    const hits = this.systems.handlePlayerAttackHitWorld(
+      p,
+      this.world,
+      this.adventures,
+      (msg) => this.notify(msg)
+    );
+
+    if (hits > 0) {
+      this._playTone(540, 0.09, 'square', 0.07);
+    }
+    this.refreshHud();
+  }
+
+  doDash() {
+    if (this.paused) return;
+    const p = this.player;
+    if (p.dashCooldown > 0 || p.dashTimer > 0) return;
+
+    let dx = p.dirX || 0;
+    let dz = p.dirZ || -1;
+    const moveInput = this._getMoveInput();
+    if (Math.hypot(moveInput.x, moveInput.z) > 0.08) {
+      dx = moveInput.x;
+      dz = moveInput.z;
+    }
+
+    const len = Math.hypot(dx, dz) || 1;
+    p.dirX = dx / len;
+    p.dirZ = dz / len;
+    p.dashTimer = 0.17;
+    p.dashCooldown = 0.72;
+    p.invulnTimer = Math.max(p.invulnTimer, 0.22);
+
+    if (this.physics.applyImpulse) {
+      this.physics.applyImpulse(p, p.dirX, p.dirZ, 18.5);
+    } else {
+      p.vx = p.dirX * 18.5;
+      p.vz = p.dirZ * 18.5;
+    }
+
+    if (this.physics.spawnBurst) {
+      this.physics.spawnBurst(this.scene, p.x, 0.4, p.z, 0x93c5fd, 6, 4.5, 0.2);
+    }
+    this._playTone(240, 0.09, 'sine', 0.07);
+  }
+
+  doInteract() {
+    if (this.paused) return;
+    const target = this.world.findNearestInteractable(this.player.x, this.player.z);
+    if (!target) {
+      this.notify('Nothing nearby to interact with.');
+      return;
+    }
+
+    const ok = this.systems.handleInteract(
+      target,
+      this.world,
+      this.adventures,
+      (targetRegion, spawnPos) => {
+        const nextSpawn = this.world.loadRegion(targetRegion, spawnPos, this.adventures);
+        this.player.x = nextSpawn.x;
+        this.player.z = nextSpawn.z;
+        this.player.vx = 0;
+        this.player.vz = 0;
+        this._syncPlayerRig(0);
+        this.notify(`Entered ${this.world.region.label}.`);
+      },
+      (msg) => this.notify(msg)
+    );
+
+    if (ok) {
+      this._playTone(620, 0.08, 'triangle', 0.06);
+      this.systems.saveToStorage();
+    }
+    this.refreshHud();
+  }
+
+  doCycleCrop() {
+    if (this.paused) return;
+    const crop = this.systems.cycleSelectedCrop();
+    this._playTone(480, 0.06, 'sine', 0.05);
+    this.notify(`Selected seed: ${crop.name} (${crop.seedCost}g -> ${crop.sellValue}g)`);
+    this.refreshHud();
+  }
+
+  doEatRation() {
+    if (this.paused) return;
+    const ate = this.systems.eatRation((msg) => this.notify(msg));
+    if (ate) {
+      this._playTone(580, 0.1, 'sine', 0.07);
+      if (this.physics.spawnBurst) {
+        this.physics.spawnBurst(this.scene, this.player.x, 1.1, this.player.z, 0x4ade80, 8, 4.2, 0.22);
+      }
+      this.systems.saveToStorage();
+      this.refreshHud();
+    }
+  }
+
+  _getMoveInput() {
+    let ix = 0;
+    let iz = 0;
+
+    if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) ix -= 1;
+    if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) ix += 1;
+    if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) iz -= 1;
+    if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) iz += 1;
+
+    if (this.joyInput && this.joyInput.active) {
+      ix += this.joyInput.x;
+      iz += this.joyInput.z;
+    }
+
+    const len = Math.hypot(ix, iz);
+    if (len > 1) {
+      ix /= len;
+      iz /= len;
+    }
+    return { x: ix, z: iz };
+  }
+
+  _onEnemyAttackPlayer(enemy) {
+    const p = this.player;
+    if (p.invulnTimer > 0) return;
+
+    p.invulnTimer = 0.55;
+    if (this.physics.applyKnockback) {
+      this.physics.applyKnockback(p, enemy.x, enemy.z, 9.5);
+    }
+    if (this.physics.addShake) {
+      this.physics.addShake(0.28, 0.18);
+    }
+    if (this.physics.spawnBurst) {
+      this.physics.spawnBurst(this.scene, p.x, 0.9, p.z, 0xef4444, 8, 5.2, 0.22);
+    }
+    this._playTone(150, 0.14, 'sawtooth', 0.09);
+
+    this.systems.damagePlayer(
+      enemy.atk || 6,
+      () => {
+        const spawn = this.world.loadRegion('homestead', { x: 0, z: 4 }, this.adventures);
+        p.x = spawn.x;
+        p.z = spawn.z;
+        p.vx = 0;
+        p.vz = 0;
+        this.systems.saveToStorage();
+      },
+      (msg) => this.notify(msg)
+    );
+    this.refreshHud();
+  }
+
+  _syncPlayerRig(dt) {
+    const p = this.player;
+    const rig = p.rig;
+    if (!rig) return;
+
+    rig.group.position.set(p.x, 0, p.z);
+    rig.group.rotation.y = Math.atan2(-(p.dirX || 0), -(p.dirZ || -1));
+
+    const speed = Math.hypot(p.vx, p.vz);
+    if (speed > 0.35 && dt > 0) {
+      const swing = Math.sin(this.elapsed * 14) * Math.min(0.65, speed * 0.08);
+      rig.leftLeg.rotation.x = swing;
+      rig.rightLeg.rotation.x = -swing;
+      rig.torso.position.y = 0.88 + Math.abs(Math.sin(this.elapsed * 14)) * 0.04;
+    } else {
+      rig.leftLeg.rotation.x = 0;
+      rig.rightLeg.rotation.x = 0;
+      rig.torso.position.y = 0.88;
+    }
+
+    if (p.attackTimer > 0) {
+      const progress = 1 - p.attackTimer / 0.2;
+      rig.weaponPivot.rotation.y = -0.7 + progress * 1.65;
+      rig.slashArc.material.opacity = Math.max(0, (1 - progress) * 0.85);
+    } else {
+      rig.weaponPivot.rotation.y = 0;
+      rig.slashArc.material.opacity = 0;
+    }
+
+    const blinkHide = p.invulnTimer > 0 && Math.floor(p.invulnTimer * 18) % 2 === 0;
+    rig.group.visible = !blinkHide;
+  }
+
+  notify(text) {
+    if (!text) return;
+    const popups = document.getElementById('popups');
+    if (popups) {
+      const el = document.createElement('div');
+      el.className = 'toast-msg';
+      el.textContent = text;
+      popups.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => {
+          if (el.parentNode) el.parentNode.removeChild(el);
+        }, 260);
+      }, 2200);
+    }
+  }
+
+  refreshHud() {
+    const hudEl = document.getElementById('hud-stats') || document.getElementById('hud');
+    const summary = this.systems.formatHudSummary(this.world, this.adventures);
+    if (hudEl) {
+      hudEl.textContent = summary.expeditionLine
+        ? `${summary.statusLine}  |  ${summary.expeditionLine}`
+        : summary.statusLine;
+    }
+
+    const promptEl = document.getElementById('interact-prompt') || document.getElementById('prompt');
+    if (promptEl) {
+      const near = this.world.findNearestInteractable(this.player.x, this.player.z);
+      promptEl.textContent = near ? near.label : '';
+    }
+
+    const setBtnLabel = (id, text) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = text;
+    };
+    setBtnLabel('btn-upgrade-forge', `Upgrade Forge (${summary.forgeCost}g)`);
+    setBtnLabel('btn-upgrade-house', `Upgrade House (${summary.houseCost}g)`);
+    setBtnLabel('btn-hire-worker', `Hire Worker (${summary.workerCost}g)`);
+    setBtnLabel('btn-adopt-animal', `Adopt Animal (${summary.animalCost}g)`);
+  }
+
+  stepFrame(now) {
+    const rawDt = (now - this.lastFrameTime) / 1000;
+    this.lastFrameTime = now;
+    const dt = Math.max(0.001, Math.min(0.05, rawDt));
+
+    if (!this.paused) {
+      const inHitStop = this.physics.updateHitStop ? this.physics.updateHitStop(dt) : false;
+      if (!inHitStop) {
+        this.elapsed += dt;
+
+        const p = this.player;
+        if (p.dashCooldown > 0) p.dashCooldown = Math.max(0, p.dashCooldown - dt);
+        if (p.attackTimer > 0) p.attackTimer = Math.max(0, p.attackTimer - dt);
+        if (p.attackCooldown > 0) p.attackCooldown = Math.max(0, p.attackCooldown - dt);
+        if (p.invulnTimer > 0) p.invulnTimer = Math.max(0, p.invulnTimer - dt);
+
+        const move = this._getMoveInput();
+        const bounds = this.world.region ? this.world.region.bounds : 22;
+
+        this.physics.stepBody(p, move.x, move.z, dt, {
+          accel: 46,
+          maxSpeed: 9.2,
+          radius: 0.56,
+          bounds,
+          onFootstep: (x, z, surfType) => {
+            if (surfType === 'mud' || surfType === 'water') {
+              if (this.physics.spawnBurst) {
+                this.physics.spawnBurst(
+                  this.scene,
+                  x,
+                  0.12,
+                  z,
+                  surfType === 'water' ? 0x38bdf8 : 0x78350f,
+                  3,
+                  2.4,
+                  0.16
+                );
+              }
+            }
+          }
         });
-        saveGame();
+
+        this.world.update(dt, this.elapsed);
+        this.systems.tickWorldSystems(dt, this.world, this.adventures, (msg) => {
+          this.notify(msg);
+          this.refreshHud();
+        });
+
+        this.adventures.updateEnemies(dt, this.elapsed, p, (enemy) =>
+          this._onEnemyAttackPlayer(enemy)
+        );
+
+        this.adventures.updateLootDrops(dt, this.elapsed, p, (drop) => {
+          if (drop.kind === 'gold') {
+            this.systems.state.pendingLoot =
+              (this.systems.state.pendingLoot || 0) + (drop.value || 0);
+            this.notify(`Picked up ${drop.label} (unextracted loot)`);
+          } else {
+            this.systems.state.pendingLoot =
+              (this.systems.state.pendingLoot || 0) + (drop.value || 15);
+            this.notify(`Found ${drop.label} (+${drop.value}g loot)`);
+          }
+          this.refreshHud();
+        });
+
+        this._syncPlayerRig(dt);
+        this.refreshHud();
+      }
+
+      if (this.physics.updateParticles) {
+        this.physics.updateParticles(dt);
+      }
+
+      if (this.physics.updateCamera) {
+        this.physics.updateCamera(
+          this.camera,
+          this.player.x,
+          this.player.z,
+          this.player.dirX,
+          this.player.dirZ,
+          dt
+        );
       }
     }
+
+    this.renderer.render(this.scene, this.camera);
+    this._rafId = window.requestAnimationFrame((t) => this.stepFrame(t));
   }
 
-  for (const ore of world.ores) {
-    if (ore.broken) continue;
-    if (Math.hypot(ore.x - hitX, ore.z - hitZ) <= 1.85) {
-      ore.hp -= 1;
-      hitSomething = true;
-      physics.spawnBurst(scene, ore.x, 0.8, ore.z, ore.color, 8, 5);
-      addPopup(ore.x, 1.7, ore.z, 'Mining...', '#e2e8f0');
-      if (ore.hp <= 0) {
-        ore.broken = true;
-        ore.mesh.visible = false;
-        systems.state.gold += ore.gold;
-        adventures.addLootValue(ore.gold);
-        addPopup(ore.x, 2.1, ore.z, `+${ore.gold}g Ore!`, '#fde047');
-        saveGame();
-      }
-    }
-  }
-
-  if (hitSomething) {
-    physics.addShake(0.22, 0.14);
+  start() {
+    if (this._rafId) window.cancelAnimationFrame(this._rafId);
+    this.lastFrameTime = performance.now();
+    this._rafId = window.requestAnimationFrame((t) => this.stepFrame(t));
   }
 }
 
-function doInteract() {
-  const target = world.findNearestInteractable(player.x, player.z);
-  const res = systems.handleInteraction(target, player, addPopup);
-  if (res.changedRegion) {
-    enterRegion(res.changedRegion.id, res.changedRegion.spawn);
-  } else if (res.dirty) {
-    saveGame();
-  }
-  updateHud();
-}
-
-function handlePlayerHit(dmg, fromX, fromZ) {
-  const s = systems.state;
-  s.hp = Math.max(0, s.hp - dmg);
-  player.invuln = 0.75;
-  physics.applyKnockback(player, fromX, fromZ, 12.5);
-  physics.addShake(0.35, 0.2);
-  physics.spawnBurst(scene, player.x, 0.9, player.z, 0xef4444, 10, 5.5);
-  addPopup(player.x, 2.1, player.z, `-${dmg} HP`, '#f87171');
-
-  if (s.hp <= 0) {
-    s.hp = Math.round(s.maxHp * 0.75);
-    adventures.carriedLootValue = 0;
-    addPopup(player.x, 2.6, player.z, 'Revived at Homestead (Carried Loot Lost)', '#fca5a5');
-    enterRegion('homestead', { x: 0, z: 4 });
-  }
-  updateHud();
-}
-
-const hudRegion = document.getElementById('hud-region');
-const hudStats = document.getElementById('hud-stats');
-const hudQuest = document.getElementById('hud-quest');
-const hudPrompt = document.getElementById('hud-prompt');
-
-function updateHud() {
-  const s = systems.state;
-  const exp = adventures.activeExpedition;
-  hudRegion.textContent = `${world.region.label} • ${world.getTimeLabel()}`;
-  hudStats.textContent =
-    `HP ${Math.ceil(s.hp)}/${s.maxHp} | Gold ${s.gold} | Rations ${s.food} | ATK ${s.atk} (Forge Lv.${s.forgeLevel}) | House Lv.${s.houseLevel} | Workers ${s.workers}/4 | Animals ${s.animals}/4 | Loot ${adventures.carriedLootValue}g`;
-  hudQuest.textContent = exp
-    ? `${exp.completed ? '[DONE] ' : '[ACTIVE] '}${exp.title} (${exp.rewardGold}g)`
-    : '';
-
-  const nearest = world.findNearestInteractable(player.x, player.z);
-  hudPrompt.textContent = nearest ? nearest.label : '';
-}
-
-document.getElementById('btn-forge').addEventListener('click', () => {
-  if (systems.forgeUpgrade(addPopup, player.x, player.z)) {
-    saveGame();
-    updateHud();
-  }
+window.addEventListener('DOMContentLoaded', () => {
+  const app = new CropAndClashApp();
+  window.cropAndClashApp = app;
+  app.start();
 });
-
-document.getElementById('btn-house').addEventListener('click', () => {
-  if (systems.upgradeHomestead(addPopup, player.x, player.z)) {
-    saveGame();
-    updateHud();
-  }
-});
-
-document.getElementById('btn-worker').addEventListener('click', () => {
-  if (systems.hireWorker(addPopup, player.x, player.z)) {
-    saveGame();
-    updateHud();
-  }
-});
-
-document.getElementById('btn-animal').addEventListener('click', () => {
-  if (systems.buyAnimal(addPopup, player.x, player.z)) {
-    saveGame();
-    updateHud();
-  }
-});
-
-document.getElementById('btn-heal').addEventListener('click', () => {
-  if (systems.healWithFood(addPopup, player.x, player.z)) {
-    saveGame();
-    updateHud();
-  }
-});
-
-document.getElementById('btn-act').addEventListener('click', doInteract);
-document.getElementById('btn-atk').addEventListener('click', doAttack);
-document.getElementById('btn-dash').addEventListener('click', doDash);
-
-const pad = document.getElementById('joy-pad');
-const knob = document.getElementById('joy-knob');
-let joyActive = false;
-
-function updateJoystick(clientX, clientY) {
-  const rect = pad.getBoundingClientRect();
-  const cx = rect.left + rect.width / 2;
-  const cy = rect.top + rect.height / 2;
-  const maxR = rect.width * 0.36;
-  let dx = clientX - cx;
-  let dy = clientY - cy;
-  const dist = Math.hypot(dx, dy);
-  if (dist > maxR) {
-    dx = (dx / dist) * maxR;
-    dy = (dy / dist) * maxR;
-  }
-  knob.style.transform = `translate(${dx}px, ${dy}px)`;
-  touchInput.x = dx / maxR;
-  touchInput.z = dy / maxR;
-}
-
-pad.addEventListener('pointerdown', (e) => {
-  joyActive = true;
-  pad.setPointerCapture(e.pointerId);
-  updateJoystick(e.clientX, e.clientY);
-});
-
-pad.addEventListener('pointermove', (e) => {
-  if (joyActive) updateJoystick(e.clientX, e.clientY);
-});
-
-function releaseJoystick() {
-  joyActive = false;
-  knob.style.transform = 'translate(0px, 0px)';
-  touchInput.x = 0;
-  touchInput.z = 0;
-}
-
-pad.addEventListener('pointerup', releaseJoystick);
-pad.addEventListener('pointercancel', releaseJoystick);
-
-window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
-});
-
-let lastTime = performance.now();
-let elapsed = 0;
-let hudTimer = 0;
-
-function animate(now) {
-  requestAnimationFrame(animate);
-  const dt = Math.min(0.05, (now - lastTime) / 1000);
-  lastTime = now;
-  elapsed += dt;
-
-  player.dashCd = Math.max(0, player.dashCd - dt);
-  player.attackCd = Math.max(0, player.attackCd - dt);
-  player.invuln = Math.max(0, player.invuln - dt);
-
-  if (player.attackTimer > 0) {
-    player.attackTimer = Math.max(0, player.attackTimer - dt);
-    if (player.attackTimer === 0) slashMesh.visible = false;
-  }
-
-  const { ix, iz } = getMoveInput();
-  physics.stepBody(player, ix, iz, dt, {
-    accel: 46,
-    damping: 0.0022,
-    maxSpeed: 9.8,
-    radius: 0.55,
-    bounds: world.region.bounds
-  });
-
-  const speed = Math.hypot(player.vx, player.vz);
-  const walkBob = speed > 0.6 ? Math.abs(Math.sin(elapsed * 12)) * 0.1 : 0;
-  playerGroup.position.set(player.x, walkBob, player.z);
-  playerGroup.rotation.y = Math.atan2(player.dirX, player.dirZ);
-  bodyMesh.material.color.setHex(player.invuln > 0 ? 0x93c5fd : 0x3b82f6);
-
-  world.update(dt, elapsed);
-  adventures.updateFoes(dt, elapsed, player, handlePlayerHit);
-  systems.updatePassiveIncome(dt, (msg, col) => {
-    addPopup(player.x, 2.2, player.z, msg, col);
-    updateHud();
-  });
-
-  physics.updateParticles(dt);
-  physics.updateCamera(camera, player.x, player.z, player.dirX, player.dirZ, dt);
-  updatePopups(dt);
-
-  hudTimer += dt;
-  if (hudTimer >= 0.15) {
-    hudTimer = 0;
-    updateHud();
-  }
-
-  renderer.render(scene, camera);
-}
-
-updateHud();
-requestAnimationFrame(animate);
