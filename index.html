@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Crop & Clash: True 3D RPG (GitHub Edition)</title>
+  <title>Crop & Clash: True 3D RPG (Expanded World)</title>
   <style>
     * {
       box-sizing: border-box;
@@ -80,6 +80,11 @@
     }
     .hud-btn:hover { background: #1d4ed8; }
     .hud-btn:active { transform: scale(0.95); }
+    .hud-btn.rope-btn {
+      background: #b45309;
+      border-color: #fcd34d;
+    }
+    .hud-btn.rope-btn:hover { background: #92400e; }
     .hud-btn.rage-active {
       background: #dc2626;
       border-color: #fca5a5;
@@ -530,11 +535,13 @@
       <div class="hp-track"><div class="hp-fill" id="hpFill"></div></div>
       <span id="hpText">90/90</span>
       <button class="hud-btn" id="openBagBtn">🎒 Bag (<span id="bagCountHud">0</span>)</button>
+      <button class="hud-btn rope-btn" id="climbRopeBtn" style="display:none;" title="Climb the cave rope back to the Farm anytime">🪢 Climb Rope</button>
       <span class="hud-btn rage-active" id="rageTimerHud" style="display:none; pointer-events:none;">🔥 RAGE <span id="rageSecHud">0</span>s</span>
     </div>
     <div class="hud-pill">
       <span>💰 <span id="gold">35</span>g</span>
-      <span>📍 <span id="zoneLabel">Farm</span></span>
+      <span>🪵 <span id="hudWood">0</span></span>
+      <span>📍 <span id="zoneLabel">Farm & Village</span></span>
       <span>🌤️ <span id="weatherLabel">Day</span></span>
       <span>⭐ Rep <span id="repHud">0</span></span>
       <span>🏠 x<span id="multHud">1.0</span> (🍀+<span id="luckHud">0</span>)</span>
@@ -680,9 +687,10 @@
         <button id="buyStarSeed">Buy Seed</button>
       </div>
       <div class="shop-item">
-        <div><b>Sell Crops & Dairy</b><br><small>Turnips: <span id="invTurnip">0</span> (<b id="valTurnip">0g</b>) • Berries: <span id="invBerry">0</span> (<b id="valBerry">0g</b>) • Stars: <span id="invStar">0</span> (<b id="valStar">0g</b>) • Dairy: <span id="invDairy">0</span> (x<span id="sellMultLabel">1.0</span>)</small></div>
-        <div style="display:flex; gap:6px; margin-top:6px;">
+        <div><b>Sell Crops, Wood & Dairy</b><br><small>Turnips: <span id="invTurnip">0</span> (<b id="valTurnip">0g</b>) • Berries: <span id="invBerry">0</span> (<b id="valBerry">0g</b>) • Stars: <span id="invStar">0</span> (<b id="valStar">0g</b>) • Wood: <span id="invWood">0</span> • Dairy: <span id="invDairy">0</span> (x<span id="sellMultLabel">1.0</span>)</small></div>
+        <div style="display:flex; gap:6px; margin-top:6px; flex-wrap:wrap;">
           <button class="sell-btn" id="sellCropsBtn" style="flex:1; margin-top:0;">Sell Crops</button>
+          <button class="sell-btn" id="sellWoodBtn" style="flex:1; margin-top:0;">Sell Wood</button>
           <button class="sell-btn" id="sellDairyBtn" style="flex:1; margin-top:0;">Sell Dairy</button>
         </div>
       </div>
@@ -736,7 +744,7 @@
         <button id="trainWorkerBtn">Train (95g)</button>
       </div>
       <div class="shop-item">
-        <div><b>Buy Chicken</b> (<span id="sChickens">0</span>) / <b>Cow</b> (<span id="sCows">0</span>)<br><small>Produce food to sell</small></div>
+        <div><b>Buy Chicken</b> (<span id="sChickens">0</span>) / <b>Cow</b> (<span id="sCows">0</span>)<br><small>Graze, peck & produce dairy/eggs</small></div>
         <div style="display:flex; gap:6px; margin-top:6px;">
           <button id="buyChickenBtn" style="flex:1; margin-top:0;">Chicken</button>
           <button id="buyCowBtn" style="flex:1; margin-top:0;">Cow</button>
@@ -811,9 +819,9 @@
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x7dd3fc);
-  scene.fog = new THREE.FogExp2(0x7dd3fc, 0.0145);
+  scene.fog = new THREE.FogExp2(0x7dd3fc, 0.0105);
 
-  const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.4, 110);
+  const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.4, 150);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
@@ -835,13 +843,13 @@
   const hemiLight = new THREE.HemisphereLight(0xfefce8, 0x365314, 0.85);
   scene.add(hemiLight);
   const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.15);
-  dirLight.position.set(16, 26, 18);
+  dirLight.position.set(22, 32, 22);
   dirLight.castShadow = true;
   dirLight.shadow.mapSize.width = 1024;
   dirLight.shadow.mapSize.height = 1024;
   dirLight.shadow.camera.near = 2;
-  dirLight.shadow.camera.far = 75;
-  const dCam = 24;
+  dirLight.shadow.camera.far = 95;
+  const dCam = 34;
   dirLight.shadow.camera.left = -dCam;
   dirLight.shadow.camera.right = dCam;
   dirLight.shadow.camera.top = dCam;
@@ -850,10 +858,10 @@
   scene.add(dirLight);
 
   const rimLight = new THREE.DirectionalLight(0x93c5fd, 0.38);
-  rimLight.position.set(-16, 14, -16);
+  rimLight.position.set(-20, 16, -20);
   scene.add(rimLight);
 
-  function makeOrganicTexture(c1, c2, speck, grainAlpha = 0.05, repeatX = 6, repeatY = 5) {
+  function makeOrganicTexture(c1, c2, speck, grainAlpha = 0.05, repeatX = 12, repeatY = 10) {
     const c = document.createElement('canvas');
     c.width = 256;
     c.height = 256;
@@ -881,26 +889,26 @@
     return tex;
   }
 
-  const farmGroundTex = makeOrganicTexture('#4c9f30', '#428c28', 'rgba(255,255,255,0.06)', 0.045);
-  const townGroundTex = makeOrganicTexture('#66773a', '#5a6a32', 'rgba(255,255,255,0.05)', 0.04, 8, 6);
-  const groveGroundTex = makeOrganicTexture('#2d6a4f', '#245841', 'rgba(167,243,208,0.07)', 0.05, 7, 6);
-  const caveGroundTex = makeOrganicTexture('#242d3d', '#1c2330', 'rgba(148,163,184,0.08)', 0.06);
-  const woodFloorTex = makeOrganicTexture('#854d27', '#73411f', 'rgba(0,0,0,0.1)', 0.06, 4, 4);
+  // World doubled in size: HALF_W = 40 (80m wide), HALF_D = 32 (64m deep)
+  const farmGroundTex = makeOrganicTexture('#4c9f30', '#428c28', 'rgba(255,255,255,0.06)', 0.045, 14, 11);
+  const groveGroundTex = makeOrganicTexture('#2d6a4f', '#245841', 'rgba(167,243,208,0.07)', 0.05, 12, 10);
+  const caveGroundTex = makeOrganicTexture('#242d3d', '#1c2330', 'rgba(148,163,184,0.08)', 0.06, 12, 10);
+  const woodFloorTex = makeOrganicTexture('#854d27', '#73411f', 'rgba(0,0,0,0.1)', 0.06, 6, 6);
 
-  const HALF_W = 20;
-  const HALF_D = 16;
+  const HALF_W = 40;
+  const HALF_D = 32;
 
   const groundMat = new THREE.MeshStandardMaterial({ map: farmGroundTex, roughness: 0.9, metalness: 0.04 });
-  const groundMesh = new THREE.Mesh(new THREE.PlaneGeometry(HALF_W * 2 + 8, HALF_D * 2 + 8), groundMat);
+  const groundMesh = new THREE.Mesh(new THREE.PlaneGeometry(HALF_W * 2 + 12, HALF_D * 2 + 12), groundMat);
   groundMesh.rotation.x = -Math.PI / 2;
   groundMesh.receiveShadow = true;
   scene.add(groundMesh);
 
   const weatherPresets = [
-    { name: 'Day', sky: 0x7dd3fc, townSky: 0x93c5fd, groveSky: 0x86efac, hemi: 0.85, dir: 1.15, rain: false },
-    { name: 'Sunset', sky: 0xfb923c, townSky: 0xfdba74, groveSky: 0xfca5a5, hemi: 0.72, dir: 1.25, rain: false },
-    { name: 'Morning', sky: 0xbae6fd, townSky: 0xcbd5e1, groveSky: 0xa7f3d0, hemi: 0.82, dir: 0.92, rain: false },
-    { name: 'Rain', sky: 0x475569, townSky: 0x64748b, groveSky: 0x334155, hemi: 0.62, dir: 0.68, rain: true }
+    { name: 'Day', sky: 0x7dd3fc, groveSky: 0x86efac, hemi: 0.85, dir: 1.15, rain: false },
+    { name: 'Sunset', sky: 0xfb923c, groveSky: 0xfca5a5, hemi: 0.72, dir: 1.25, rain: false },
+    { name: 'Morning', sky: 0xbae6fd, groveSky: 0xa7f3d0, hemi: 0.82, dir: 0.92, rain: false },
+    { name: 'Rain', sky: 0x475569, groveSky: 0x334155, hemi: 0.62, dir: 0.68, rain: true }
   ];
   let weatherIdx = 0;
   let weatherTimer = 0;
@@ -909,28 +917,24 @@
   const rainDrops = [];
   const rainGeo = new THREE.BoxGeometry(0.035, 0.8, 0.035);
   const rainMat = new THREE.MeshBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.55 });
-  for (let i = 0; i < 95; i++) {
+  for (let i = 0; i < 140; i++) {
     const d = new THREE.Mesh(rainGeo, rainMat);
-    d.position.set((Math.random() - 0.5) * 36, Math.random() * 14, (Math.random() - 0.5) * 30);
+    d.position.set((Math.random() - 0.5) * 68, Math.random() * 16, (Math.random() - 0.5) * 56);
     rainGroup.add(d);
     rainDrops.push(d);
   }
   rainGroup.visible = false;
   scene.add(rainGroup);
 
-  let zone = 'farm';
+  // Zone is now 'overworld' (connected Farm + next-door Village), 'grove', 'house', or 'cave'
+  let zone = 'overworld';
   function applyWeather() {
     const w = weatherPresets[weatherIdx];
     document.getElementById('weatherLabel').textContent = w.name;
-    rainGroup.visible = w.rain && (zone === 'farm' || zone === 'town' || zone === 'grove');
-    if (zone === 'farm') {
+    rainGroup.visible = w.rain && (zone === 'overworld' || zone === 'grove');
+    if (zone === 'overworld') {
       scene.background.setHex(w.sky);
       scene.fog.color.setHex(w.sky);
-      hemiLight.intensity = w.hemi;
-      dirLight.intensity = w.dir;
-    } else if (zone === 'town') {
-      scene.background.setHex(w.townSky);
-      scene.fog.color.setHex(w.townSky);
       hemiLight.intensity = w.hemi;
       dirLight.intensity = w.dir;
     } else if (zone === 'grove') {
@@ -994,7 +998,7 @@
   let inv = {
     turnipSeed: 2, berrySeed: 0, starSeed: 0,
     turnip: 0, berry: 0, star: 0,
-    eggs: 0, milk: 0, steak: 1,
+    eggs: 0, milk: 0, steak: 1, wood: 0,
     coal: 0, iron: 0, goldOre: 0, ruby: 0
   };
   let gearBag = [];
@@ -1006,6 +1010,7 @@
   let workerLv = 1;
   let animals = [];
   let workers = [];
+  let chopTrees = [];
 
   function addGold(amt) {
     gold += amt;
@@ -1031,11 +1036,12 @@
     return houseLuckTable[Math.min(houseLv, 5)] + Math.min(8, reputation * 2);
   }
 
+  // Villagers patrol the connected next-door Village on the east side (x: 4..36)
   const villagers = [
     {
       id: 'mira', name: 'Mira', role: 'Baker',
-      x: -5.5, z: 4.5, vx: 0.015, vz: 0.008,
-      minX: -10, maxX: 4, minZ: 1.5, maxZ: 9.5,
+      x: 14.0, z: 6.5, vx: 0.015, vz: 0.008,
+      minX: 6.0, maxX: 24.0, minZ: 2.0, maxZ: 13.0,
       color: 0xe11d48, hatColor: 0xfef3c7, bob: 0,
       step: 0, status: 'available',
       chain: [
@@ -1046,8 +1052,8 @@
     },
     {
       id: 'bram', name: 'Bram', role: 'Miner',
-      x: 6.5, z: 5.5, vx: -0.014, vz: -0.007,
-      minX: 0, maxX: 13, minZ: 2.0, maxZ: 10.0,
+      x: 24.0, z: 7.5, vx: -0.014, vz: -0.007,
+      minX: 14.0, maxX: 34.0, minZ: 3.0, maxZ: 14.0,
       color: 0x0284c7, hatColor: 0x78350f, bob: 1.4,
       step: 0, status: 'available',
       chain: [
@@ -1058,8 +1064,8 @@
     },
     {
       id: 'tessa', name: 'Tessa', role: 'Botanist',
-      x: 1.0, z: -6.5, vx: 0.013, vz: 0.005,
-      minX: -7, maxX: 11, minZ: -8.5, maxZ: -4.5,
+      x: 18.0, z: -9.5, vx: 0.013, vz: 0.005,
+      minX: 8.0, maxX: 32.0, minZ: -13.0, maxZ: -6.0,
       color: 0x16a34a, hatColor: 0xfacc15, bob: 2.8,
       step: 0, status: 'available',
       chain: [
@@ -1070,8 +1076,8 @@
     },
     {
       id: 'rowan', name: 'Rowan', role: 'Ranger',
-      x: -2.0, z: 7.2, vx: 0.012, vz: -0.006,
-      minX: -8, maxX: 8, minZ: 4.0, maxZ: 9.5,
+      x: 11.0, z: 12.0, vx: 0.012, vz: -0.006,
+      minX: 4.0, maxX: 28.0, minZ: 8.0, maxZ: 16.0,
       color: 0x7c3aed, hatColor: 0xd97706, bob: 0.7,
       step: 0, status: 'available',
       chain: [
@@ -1082,8 +1088,8 @@
     },
     {
       id: 'clara', name: 'Clara', role: 'Herbalist',
-      x: 13.5, z: 4.0, vx: -0.011, vz: 0.006,
-      minX: 8, maxX: 16.5, minZ: 1.5, maxZ: 8.5,
+      x: 31.0, z: 5.5, vx: -0.011, vz: 0.006,
+      minX: 22.0, maxX: 36.5, minZ: 1.5, maxZ: 12.5,
       color: 0x0d9488, hatColor: 0xa7f3d0, bob: 2.1,
       step: 0, status: 'available',
       chain: [
@@ -1096,7 +1102,7 @@
   let activeQuestNpc = null;
 
   const player = {
-    x: 0, z: 3, vx: 0, vz: 0, accel: 0.0235,
+    x: -14, z: 4, vx: 0, vz: 0, accel: 0.025,
     hp: 90, maxHp: 90,
     swordLv: 1, swordBonusPwr: 0,
     pickLv: 1, pickBonusPwr: 0,
@@ -1233,26 +1239,29 @@
     pickGroup.visible = isPick;
   }
 
-  const farmGroup = new THREE.Group();
-  const townGroup = new THREE.Group();
+  const worldGroup = new THREE.Group();
   const groveGroup = new THREE.Group();
   const houseGroup = new THREE.Group();
   const caveGroup = new THREE.Group();
   const entityGroup = new THREE.Group();
   const fxGroup = new THREE.Group();
-  scene.add(farmGroup, townGroup, groveGroup, houseGroup, caveGroup, entityGroup, fxGroup);
+  scene.add(worldGroup, groveGroup, houseGroup, caveGroup, entityGroup, fxGroup);
 
-  const farmhousePos = { x: -10.5, z: -5.5 };
-  const townGatePos = { x: 16.5, z: -0.8 };
-  const groveGatePos = { x: -16.5, z: 0.8 };
-  const anvilPos = { x: 9.2, z: -0.8 };
-  const cavePortalPos = { x: 0, z: -10.8 };
+  // Connected Overworld Coordinates (Farm on West: x = -34..-4, Connected Village on East: x = +4..+36)
+  const farmhousePos = { x: -25.0, z: -9.5 };
+  const windmillPos = { x: -8.5, z: -12.5 };
+  const farmWellPos = { x: -16.0, z: 9.5 };
+  const groveGatePos = { x: -36.5, z: 0.5 };
+  const anvilPos = { x: 14.5, z: -1.2 };
+  // Walk-in cave mouth at the northern cliffs (no teleport portal needed to walk inside!)
+  const caveMouthPos = { x: -15.5, z: -23.5 };
 
-  const townExitPos = { x: -15.5, z: 0 };
-  const townMarketPos = { x: -2.0, z: -2.5 };
-  const townOreShopPos = { x: 4.5, z: -2.5 };
-  const townBakeryPos = { x: 11.0, z: -2.5 };
-  const townFountainPos = { x: 1.5, z: 2.8 };
+  // Next-door Village stations (seamlessly connected right next to the farm)
+  const townMarketPos = { x: 10.5, z: -4.5 };
+  const townOreShopPos = { x: 19.5, z: -4.5 };
+  const townBakeryPos = { x: 28.5, z: -4.5 };
+  const townFountainPos = { x: 16.5, z: 3.2 };
+  const townNoticeBoardPos = { x: 8.0, z: 3.5 };
 
   const groveExitPos = { x: 15.5, z: 0 };
   const groveShrinePos = { x: -7.5, z: -4.5 };
@@ -1262,12 +1271,13 @@
   const houseExitPos = { x: 0, z: 6.0 };
   const houseLedgerPos = { x: 0, z: -3.2 };
 
-  const caveExitPos = { x: 0, z: 11.5 };
-  const caveDownPos = { x: 0, z: -11.5 };
-  const caveShrinePos = { x: -9.5, z: 5.5 };
+  const caveRopePos = { x: 0, z: 12.5 };
+  const caveDownPos = { x: 0, z: -12.5 };
+  const caveShrinePos = { x: -11.5, z: 6.5 };
 
-  let portalGlowMesh = null;
   let forgeEmberMesh = null;
+  let windmillRotor = null;
+  let caveRopeMesh = null;
 
   const forge = {
     phase: 'idle', gear: 'sword', mat: 'iron', quality: 0,
@@ -1291,10 +1301,10 @@
 
   function makeStall(colorHex, accentHex) {
     const stall = new THREE.Group();
-    const base = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.8, 2.0), new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.85 })); base.position.y = 0.9;
-    const counter = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.22, 0.7), new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.78 })); counter.position.set(0, 1.05, 1.05);
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.45, 2.5), new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.72 })); roof.position.y = 2.15;
-    const trim = new THREE.Mesh(new THREE.BoxGeometry(3.66, 0.14, 2.56), new THREE.MeshStandardMaterial({ color: accentHex, emissive: accentHex, emissiveIntensity: 0.18, roughness: 0.5 })); trim.position.y = 1.94;
+    const base = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.85, 2.1), new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.85 })); base.position.y = 0.92;
+    const counter = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.24, 0.75), new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.78 })); counter.position.set(0, 1.08, 1.1);
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.48, 2.6), new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.72 })); roof.position.y = 2.2;
+    const trim = new THREE.Mesh(new THREE.BoxGeometry(3.86, 0.14, 2.66), new THREE.MeshStandardMaterial({ color: accentHex, emissive: accentHex, emissiveIntensity: 0.18, roughness: 0.5 })); trim.position.y = 1.98;
     stall.add(base, counter, roof, trim);
     enableShadowsOnGroup(stall);
     return stall;
@@ -1302,8 +1312,8 @@
 
   function addLantern(group, x, z) {
     const lamp = new THREE.Group();
-    const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.6, 0.18), new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.65, roughness: 0.45 })); post.position.y = 1.3;
-    const bulb = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.42), new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfbbf24, emissiveIntensity: 0.85 })); bulb.position.y = 2.75;
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.7, 0.18), new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.65, roughness: 0.45 })); post.position.y = 1.35;
+    const bulb = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.44, 0.44), new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfbbf24, emissiveIntensity: 0.85 })); bulb.position.y = 2.85;
     lamp.add(post, bulb);
     lamp.position.set(x, 0, z);
     enableShadowsOnGroup(lamp);
@@ -1313,8 +1323,8 @@
   function makeDepthBuilding(w, h, d, wallColor, roofColor, trimColor = 0x5c3a21) {
     const b = new THREE.Group();
     const wall = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: wallColor, roughness: 0.85 })); wall.position.y = h / 2;
-    const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * 0.84, 1.85, 4), new THREE.MeshStandardMaterial({ color: roofColor, roughness: 0.78 })); roof.position.y = h + 0.92; roof.rotation.y = Math.PI / 4;
-    const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.55, 1.4, 0.55), new THREE.MeshStandardMaterial({ color: 0x57534e, roughness: 0.9 })); chimney.position.set(w * 0.25, h + 1.1, -d * 0.18);
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * 0.84, 1.9, 4), new THREE.MeshStandardMaterial({ color: roofColor, roughness: 0.78 })); roof.position.y = h + 0.95; roof.rotation.y = Math.PI / 4;
+    const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.55, 1.45, 0.55), new THREE.MeshStandardMaterial({ color: 0x57534e, roughness: 0.9 })); chimney.position.set(w * 0.25, h + 1.15, -d * 0.18);
     const beam = new THREE.Mesh(new THREE.BoxGeometry(w + 0.08, 0.18, d + 0.08), new THREE.MeshStandardMaterial({ color: trimColor, roughness: 0.85 })); beam.position.y = h * 0.52;
     const winL = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.75, 0.12), new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfde047, emissiveIntensity: 0.45 })); winL.position.set(-w * 0.24, h * 0.55, d / 2 + 0.04);
     const winR = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.75, 0.12), new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfde047, emissiveIntensity: 0.45 })); winR.position.set(w * 0.24, h * 0.55, d / 2 + 0.04);
@@ -1323,70 +1333,144 @@
     return b;
   }
 
-  function buildCobblestoneRoad(group) {
+  function buildConnectedPathsAndVillage(group) {
+    const pathMat = new THREE.MeshStandardMaterial({ color: 0x9a6238, roughness: 0.92 });
+    // Main road connecting Farm (-34) right through the open border into the Village (+34)
+    const mainRoad = new THREE.Mesh(new THREE.BoxGeometry(68, 0.08, 2.4), pathMat); mainRoad.position.set(0, 0.04, 0); mainRoad.receiveShadow = true;
+    const northCavePath = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.08, 24), pathMat); northCavePath.position.set(caveMouthPos.x, 0.04, -12); northCavePath.receiveShadow = true;
+    const houseSpur = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.08, 10), pathMat); houseSpur.position.set(farmhousePos.x, 0.04, -5); houseSpur.receiveShadow = true;
+    group.add(mainRoad, northCavePath, houseSpur);
+
+    // Cobblestone plaza inside the connected next-door Village (x: +6 to +34)
     const cobbleA = new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.88, metalness: 0.05 });
     const cobbleB = new THREE.MeshStandardMaterial({ color: 0x78716c, roughness: 0.9, metalness: 0.05 });
-    const stoneGeo = new THREE.BoxGeometry(0.95, 0.07, 0.65);
-    for (let x = -16.5; x <= 16.5; x += 1.05) {
-      for (let z = -1.8; z <= 0.8; z += 0.72) {
-        const s = new THREE.Mesh(stoneGeo, ((Math.round((x + 20) * 2) + Math.round((z + 20) * 2)) % 2 === 0) ? cobbleA : cobbleB);
-        s.position.set(x + Math.sin(z * 3) * 0.08, 0.035, z);
-        s.rotation.y = Math.sin(x * 2 + z) * 0.06;
+    const stoneGeo = new THREE.BoxGeometry(1.05, 0.07, 0.72);
+    for (let x = 6.5; x <= 33.5; x += 1.15) {
+      for (let z = -5.5; z <= 6.5; z += 0.82) {
+        const s = new THREE.Mesh(stoneGeo, ((Math.round(x * 2) + Math.round(z * 2)) % 2 === 0) ? cobbleA : cobbleB);
+        s.position.set(x + Math.sin(z * 2.5) * 0.08, 0.035, z);
+        s.rotation.y = Math.sin(x * 1.7 + z) * 0.06;
         s.receiveShadow = true;
         group.add(s);
       }
     }
-    for (let z = -6.0; z <= 8.5; z += 0.75) {
-      for (let x of [-2.0, 4.5, 11.0]) {
-        const s = new THREE.Mesh(stoneGeo, cobbleB);
-        s.position.set(x + Math.cos(z * 1.4) * 0.12, 0.035, z);
-        s.rotation.y = Math.cos(z) * 0.08;
-        s.receiveShadow = true;
-        group.add(s);
-      }
-    }
-    for (let x = -2.5; x <= 5.5; x += 1.05) {
-      for (let z = 1.2; z <= 4.6; z += 0.75) {
-        const s = new THREE.Mesh(stoneGeo, cobbleA);
-        s.position.set(x, 0.035, z);
-        s.receiveShadow = true;
-        group.add(s);
-      }
+
+    // Village stalls, fountain, notice board & lanterns
+    const marketStall = makeStall(0x16a34a, 0xfef08a); marketStall.position.set(townMarketPos.x, 0, townMarketPos.z);
+    const oreStall = makeStall(0x475569, 0x38bdf8); oreStall.position.set(townOreShopPos.x, 0, townOreShopPos.z);
+    const bakeryStall = makeStall(0xdc2626, 0xfde68a); bakeryStall.position.set(townBakeryPos.x, 0, townBakeryPos.z);
+    group.add(marketStall, oreStall, bakeryStall);
+
+    const fount = new THREE.Group();
+    const basin = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.8, 3.2), new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.75 })); basin.position.y = 0.4;
+    fountainWater = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.18, 2.5), new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.15, metalness: 0.2, transparent: true, opacity: 0.88 })); fountainWater.position.y = 0.75;
+    const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.7, 0.7), new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.72 })); pillar.position.y = 1.2;
+    fount.add(basin, fountainWater, pillar);
+    fount.position.set(townFountainPos.x, 0, townFountainPos.z);
+    enableShadowsOnGroup(fount);
+    group.add(fount);
+
+    // Village bulletin / notice board
+    const board = new THREE.Group();
+    const bPostL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.6, 0.16), new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.85 })); bPostL.position.set(-0.65, 0.8, 0);
+    const bPostR = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.6, 0.16), new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.85 })); bPostR.position.set(0.65, 0.8, 0);
+    const bFace = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.95, 0.14), new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.8 })); bFace.position.set(0, 1.25, 0);
+    const bNote = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.36, 0.18), new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.7 })); bNote.position.set(-0.28, 1.32, 0.02);
+    board.add(bPostL, bPostR, bFace, bNote);
+    board.position.set(townNoticeBoardPos.x, 0, townNoticeBoardPos.z);
+    enableShadowsOnGroup(board);
+    group.add(board);
+
+    addLantern(group, 6.5, -2.2);
+    addLantern(group, 15.0, -2.2);
+    addLantern(group, 24.0, -2.2);
+    addLantern(group, 32.5, -2.2);
+    addLantern(group, -12.0, -1.8);
+    addLantern(group, -24.0, -1.8);
+
+    const villageBuildings = [
+      { x: 8.5, z: -15.5, w: 4.8, h: 3.6, d: 3.8, wall: 0xfef3c7, roof: 0x7c2d12 },
+      { x: 16.5, z: -16.5, w: 4.2, h: 4.2, d: 3.6, wall: 0xe2e8f0, roof: 0x334155 },
+      { x: 24.5, z: -16.0, w: 5.0, h: 3.3, d: 4.0, wall: 0xfde68a, roof: 0x9a3412 },
+      { x: 32.5, z: -15.0, w: 4.4, h: 3.9, d: 3.8, wall: 0xdbeafe, roof: 0x1e3a8a },
+      { x: 9.5, z: 16.5, w: 4.6, h: 3.3, d: 3.6, wall: 0xfce7f3, roof: 0x831843 },
+      { x: 18.5, z: 17.5, w: 4.8, h: 3.7, d: 3.8, wall: 0xfef3c7, roof: 0x9a3412 },
+      { x: 27.5, z: 17.0, w: 4.4, h: 3.5, d: 3.6, wall: 0xdbeafe, roof: 0x1e3a8a },
+      { x: 34.5, z: 14.5, w: 4.2, h: 3.8, d: 3.6, wall: 0xe2e8f0, roof: 0x475569 }
+    ];
+    for (let sp of villageBuildings) {
+      const b = makeDepthBuilding(sp.w, sp.h, sp.d, sp.wall, sp.roof);
+      b.position.set(sp.x, 0, sp.z);
+      group.add(b);
     }
   }
 
-  function buildFarmScene() {
-    while (farmGroup.children.length) farmGroup.remove(farmGroup.children[0]);
+  let villagerMeshes = [];
+  let fountainWater = null;
+
+  function buildConnectedWorldScene() {
+    while (worldGroup.children.length) worldGroup.remove(worldGroup.children[0]);
     groundMat.map = farmGroundTex;
     groundMat.needsUpdate = true;
     applyWeather();
 
-    const pathMat = new THREE.MeshStandardMaterial({ color: 0x9a6238, roughness: 0.92 });
-    const eastPath = new THREE.Mesh(new THREE.BoxGeometry(24, 0.08, 1.8), pathMat); eastPath.position.set(5.5, 0.04, -0.8); eastPath.receiveShadow = true;
-    const westPath = new THREE.Mesh(new THREE.BoxGeometry(10, 0.08, 1.8), pathMat); westPath.position.set(-12.0, 0.04, 0.8); westPath.receiveShadow = true;
-    const northPath = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.08, 11), pathMat); northPath.position.set(0, 0.04, -5.5); northPath.receiveShadow = true;
-    const housePath = new THREE.Mesh(new THREE.BoxGeometry(10, 0.08, 1.6), pathMat); housePath.position.set(-5.5, 0.04, -2.5); housePath.receiveShadow = true;
-    farmGroup.add(eastPath, westPath, northPath, housePath);
+    buildConnectedPathsAndVillage(worldGroup);
 
+    // Perimeter wooden fencing around the expanded 80x64 overworld
     const fenceMat = new THREE.MeshStandardMaterial({ color: 0x713f12, roughness: 0.85 });
     const postGeo = new THREE.BoxGeometry(0.32, 1.15, 0.32);
     const railHGeo = new THREE.BoxGeometry(3.8, 0.16, 0.16);
-    for (let x = -18; x <= 18; x += 4) {
-      for (let z of [-14.5, 14.5]) {
-        const post = new THREE.Mesh(postGeo, fenceMat); post.position.set(x, 0.57, z); post.castShadow = true; post.receiveShadow = true; farmGroup.add(post);
-        if (x < 18) {
+    for (let x = -36; x <= 36; x += 4) {
+      for (let z of [-29.5, 29.5]) {
+        const post = new THREE.Mesh(postGeo, fenceMat); post.position.set(x, 0.57, z); post.castShadow = true; post.receiveShadow = true; worldGroup.add(post);
+        if (x < 36) {
           const r1 = new THREE.Mesh(railHGeo, fenceMat); r1.position.set(x + 2, 0.85, z); r1.castShadow = true;
           const r2 = new THREE.Mesh(railHGeo, fenceMat); r2.position.set(x + 2, 0.45, z); r2.castShadow = true;
-          farmGroup.add(r1, r2);
+          worldGroup.add(r1, r2);
         }
       }
     }
 
+    // Farm well & rotating windmill for extra farm detail
+    const well = new THREE.Group();
+    const wRing = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.05, 2.1), new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.85 })); wRing.position.y = 0.52;
+    const wPostL = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1.5, 0.2), new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.85 })); wPostL.position.set(-0.85, 1.65, 0);
+    const wPostR = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1.5, 0.2), new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.85 })); wPostR.position.set(0.85, 1.65, 0);
+    const wRoof = new THREE.Mesh(new THREE.ConeGeometry(1.6, 1.0, 4), new THREE.MeshStandardMaterial({ color: 0x9a3412, roughness: 0.78 })); wRoof.position.set(0, 2.85, 0); wRoof.rotation.y = Math.PI / 4;
+    well.add(wRing, wPostL, wPostR, wRoof);
+    well.position.set(farmWellPos.x, 0, farmWellPos.z);
+    enableShadowsOnGroup(well);
+    worldGroup.add(well);
+
+    const mill = new THREE.Group();
+    const mTower = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 2.2, 5.2, 8), new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.85 })); mTower.position.y = 2.6;
+    const mCap = new THREE.Mesh(new THREE.ConeGeometry(1.7, 1.5, 8), new THREE.MeshStandardMaterial({ color: 0x7c2d12, roughness: 0.78 })); mCap.position.y = 5.95;
+    windmillRotor = new THREE.Group();
+    windmillRotor.position.set(0, 4.3, 2.05);
+    const bladeMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.7 });
+    const strutMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.85 });
+    for (let i = 0; i < 4; i++) {
+      const arm = new THREE.Group();
+      arm.rotation.z = (i * Math.PI) / 2;
+      const spar = new THREE.Mesh(new THREE.BoxGeometry(0.14, 3.6, 0.14), strutMat); spar.position.y = 1.6;
+      const sail = new THREE.Mesh(new THREE.BoxGeometry(0.75, 2.4, 0.06), bladeMat); sail.position.set(0.38, 1.9, 0.03);
+      arm.add(spar, sail);
+      windmillRotor.add(arm);
+    }
+    mill.add(mTower, mCap, windmillRotor);
+    mill.position.set(windmillPos.x, 0, windmillPos.z);
+    enableShadowsOnGroup(mill);
+    worldGroup.add(mill);
+
+    // Decorative trees
     const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 });
     const leafDark = new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.8 });
     const leafMid = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.75 });
     const leafTop = new THREE.MeshStandardMaterial({ color: 0x4ade80, roughness: 0.72 });
-    const treeCoords = [[-15.5, -11.5], [-9.5, -12], [9.5, -12], [15.5, -11], [-15.5, 6], [15.5, 8], [-9.5, 12], [9.5, 12]];
+    const treeCoords = [
+      [-32, -22], [-22, -25], [-6, -24], [5, -24], [34, -22],
+      [-32, 16], [-24, 22], [-8, 22], [5, 22], [34, 22]
+    ];
     for (let [tx, tz] of treeCoords) {
       const tr = new THREE.Group();
       const trunk = new THREE.Mesh(new THREE.BoxGeometry(0.75, 2.0, 0.75), trunkMat); trunk.position.y = 1.0;
@@ -1396,9 +1480,24 @@
       tr.add(trunk, c1, c2, c3);
       tr.position.set(tx, 0, tz);
       enableShadowsOnGroup(tr);
-      farmGroup.add(tr);
+      worldGroup.add(tr);
     }
 
+    // Chop-able Timber Trees on the farm edges for Wood gathering
+    chopTrees = [];
+    const chopCoords = [[-33, -12], [-33, 10], [-20, 17], [-9, 17]];
+    for (let [cx, cz] of chopCoords) {
+      const cg = new THREE.Group();
+      const cTrunk = new THREE.Mesh(new THREE.BoxGeometry(0.85, 2.2, 0.85), trunkMat); cTrunk.position.y = 1.1;
+      const cCanopy = new THREE.Mesh(new THREE.DodecahedronGeometry(1.65, 0), leafMid); cCanopy.position.y = 2.8;
+      cg.add(cTrunk, cCanopy);
+      cg.position.set(cx, 0, cz);
+      enableShadowsOnGroup(cg);
+      worldGroup.add(cg);
+      chopTrees.push({ x: cx, z: cz, hp: 3, cooldown: 0, mesh: cg });
+    }
+
+    // Farmhouse
     const fh = new THREE.Group();
     const lvScale = 1 + (houseLv - 1) * 0.08;
     const roofColors = [0x9a3412, 0x9a3412, 0x1d4ed8, 0x7e22ce, 0xb45309, 0x0f766e];
@@ -1431,8 +1530,9 @@
     }
     fh.position.set(farmhousePos.x, 0, farmhousePos.z);
     enableShadowsOnGroup(fh);
-    farmGroup.add(fh);
+    worldGroup.add(fh);
 
+    // Blacksmith Anvil in the connected Village
     const anvil = new THREE.Group();
     const aFoot = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.35, 0.95), new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.78, roughness: 0.35 })); aFoot.position.y = 0.175;
     const aNeck = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.5, 0.6), new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.82, roughness: 0.32 })); aNeck.position.y = 0.6;
@@ -1441,18 +1541,9 @@
     anvil.add(aFoot, aNeck, aTop, forgeEmberMesh);
     anvil.position.set(anvilPos.x, 0, anvilPos.z);
     enableShadowsOnGroup(anvil);
-    farmGroup.add(anvil);
+    worldGroup.add(anvil);
 
-    const tg = new THREE.Group();
-    const gpL = new THREE.Mesh(new THREE.BoxGeometry(0.8, 3.0, 0.8), new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.85 })); gpL.position.set(0, 1.5, -1.7);
-    const gpR = new THREE.Mesh(new THREE.BoxGeometry(0.8, 3.0, 0.8), new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.85 })); gpR.position.set(0, 1.5, 1.7);
-    const gTop = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.7, 4.4), new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.8 })); gTop.position.set(0, 3.0, 0);
-    const gPad = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.14, 3.0), new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xeab308, emissiveIntensity: 0.35 })); gPad.position.set(-0.5, 0.07, 0);
-    tg.add(gpL, gpR, gTop, gPad);
-    tg.position.set(townGatePos.x, 0, townGatePos.z);
-    enableShadowsOnGroup(tg);
-    farmGroup.add(tg);
-
+    // Grove Gate on far West
     const gg = new THREE.Group();
     const ggL = new THREE.Mesh(new THREE.BoxGeometry(0.8, 2.8, 0.8), new THREE.MeshStandardMaterial({ color: 0x14532d, roughness: 0.85 })); ggL.position.set(0, 1.4, -1.6);
     const ggR = new THREE.Mesh(new THREE.BoxGeometry(0.8, 2.8, 0.8), new THREE.MeshStandardMaterial({ color: 0x14532d, roughness: 0.85 })); ggR.position.set(0, 1.4, 1.6);
@@ -1461,72 +1552,24 @@
     gg.add(ggL, ggR, ggTop, ggPad);
     gg.position.set(groveGatePos.x, 0, groveGatePos.z);
     enableShadowsOnGroup(gg);
-    farmGroup.add(gg);
+    worldGroup.add(gg);
 
-    const arch = new THREE.Group();
-    const rockMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.88 });
-    const rockDark = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.9 });
-    const leftP = new THREE.Mesh(new THREE.BoxGeometry(1.2, 3.2, 1.6), rockMat); leftP.position.set(-1.9, 1.6, 0);
-    const rightP = new THREE.Mesh(new THREE.BoxGeometry(1.2, 3.2, 1.6), rockMat); rightP.position.set(1.9, 1.6, 0);
-    const lintel = new THREE.Mesh(new THREE.BoxGeometry(5.2, 1.0, 1.9), rockDark); lintel.position.set(0, 3.4, 0);
-    portalGlowMesh = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.7, 0.4), new THREE.MeshStandardMaterial({ color: 0x6366f1, emissive: 0x4f46e5, emissiveIntensity: 0.65, transparent: true, opacity: 0.78 })); portalGlowMesh.position.set(0, 1.35, 0);
-    const pad = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.14, 2.2), new THREE.MeshStandardMaterial({ color: 0x818cf8, emissive: 0x6366f1, emissiveIntensity: 0.35 })); pad.position.set(0, 0.07, 1.1);
-    arch.add(leftP, rightP, lintel, portalGlowMesh, pad);
-    arch.position.set(cavePortalPos.x, 0, cavePortalPos.z);
-    enableShadowsOnGroup(arch);
-    farmGroup.add(arch);
-  }
+    // Connected Walk-In Cave Mouth (rocky hill + open dark cavern entrance, no glowing portal!)
+    const caveMouth = new THREE.Group();
+    const rockMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.9 });
+    const rockDark = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.92 });
+    const cavernHoleMat = new THREE.MeshStandardMaterial({ color: 0x05070e, roughness: 1.0 });
+    const hillMound = new THREE.Mesh(new THREE.BoxGeometry(8.8, 4.2, 4.2), rockMat); hillMound.position.set(0, 2.1, -1.2);
+    const leftCrag = new THREE.Mesh(new THREE.BoxGeometry(1.8, 3.5, 2.2), rockDark); leftCrag.position.set(-2.2, 1.75, 0.3);
+    const rightCrag = new THREE.Mesh(new THREE.BoxGeometry(1.8, 3.5, 2.2), rockDark); rightCrag.position.set(2.2, 1.75, 0.3);
+    const archBrow = new THREE.Mesh(new THREE.BoxGeometry(6.4, 1.2, 2.4), rockMat); archBrow.position.set(0, 3.6, 0.3);
+    const darkMouth = new THREE.Mesh(new THREE.BoxGeometry(2.8, 2.8, 1.2), cavernHoleMat); darkMouth.position.set(0, 1.4, 0.45);
+    caveMouth.add(hillMound, leftCrag, rightCrag, archBrow, darkMouth);
+    caveMouth.position.set(caveMouthPos.x, 0, caveMouthPos.z);
+    enableShadowsOnGroup(caveMouth);
+    worldGroup.add(caveMouth);
 
-  let villagerMeshes = [];
-  let fountainWater = null;
-
-  function buildTownScene() {
-    while (townGroup.children.length) townGroup.remove(townGroup.children[0]);
-    groundMat.map = townGroundTex;
-    groundMat.needsUpdate = true;
-    applyWeather();
-    buildCobblestoneRoad(townGroup);
-
-    const marketStall = makeStall(0x16a34a, 0xfef08a); marketStall.position.set(townMarketPos.x, 0, townMarketPos.z);
-    const oreStall = makeStall(0x475569, 0x38bdf8); oreStall.position.set(townOreShopPos.x, 0, townOreShopPos.z);
-    const bakeryStall = makeStall(0xdc2626, 0xfde68a); bakeryStall.position.set(townBakeryPos.x, 0, townBakeryPos.z);
-    townGroup.add(marketStall, oreStall, bakeryStall);
-
-    const fount = new THREE.Group();
-    const basin = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.75, 2.8), new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.75 })); basin.position.y = 0.38;
-    fountainWater = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.18, 2.2), new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.15, metalness: 0.2, transparent: true, opacity: 0.88 })); fountainWater.position.y = 0.72;
-    const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.65, 1.6, 0.65), new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.72 })); pillar.position.y = 1.15;
-    fount.add(basin, fountainWater, pillar);
-    fount.position.set(townFountainPos.x, 0, townFountainPos.z);
-    enableShadowsOnGroup(fount);
-    townGroup.add(fount);
-
-    addLantern(townGroup, -6.0, -2.5);
-    addLantern(townGroup, 1.5, -2.5);
-    addLantern(townGroup, 8.0, -2.5);
-    addLantern(townGroup, 14.5, -2.5);
-
-    const depthSpecs = [
-      { x: -12.5, z: -9.5, w: 4.4, h: 3.4, d: 3.6, wall: 0xfef3c7, roof: 0x7c2d12 },
-      { x: -5.5, z: -10.5, w: 3.8, h: 4.1, d: 3.4, wall: 0xe2e8f0, roof: 0x334155 },
-      { x: 2.2, z: -10.2, w: 4.6, h: 3.0, d: 3.8, wall: 0xfde68a, roof: 0x9a3412 },
-      { x: 9.8, z: -9.8, w: 4.2, h: 3.8, d: 3.5, wall: 0xdbeafe, roof: 0x1e3a8a },
-      { x: 16.5, z: -8.5, w: 4.0, h: 3.5, d: 3.6, wall: 0xfef3c7, roof: 0x7c2d12 },
-      { x: -12.0, z: 10.5, w: 4.2, h: 3.1, d: 3.4, wall: 0xfce7f3, roof: 0x831843 },
-      { x: -3.5, z: 11.2, w: 4.4, h: 3.5, d: 3.5, wall: 0xfef3c7, roof: 0x9a3412 },
-      { x: 5.2, z: 11.0, w: 3.9, h: 3.3, d: 3.4, wall: 0xdbeafe, roof: 0x1e3a8a },
-      { x: 13.8, z: 10.5, w: 4.5, h: 3.7, d: 3.6, wall: 0xe2e8f0, roof: 0x475569 }
-    ];
-    for (let sp of depthSpecs) {
-      const b = makeDepthBuilding(sp.w, sp.h, sp.d, sp.wall, sp.roof);
-      b.position.set(sp.x, 0, sp.z);
-      townGroup.add(b);
-    }
-
-    const backPad = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.18, 3.4), new THREE.MeshStandardMaterial({ color: 0x4ade80, emissive: 0x22c55e, emissiveIntensity: 0.35 }));
-    backPad.position.set(townExitPos.x, 0.09, townExitPos.z);
-    townGroup.add(backPad);
-
+    // Villager meshes in the connected Village
     villagerMeshes = [];
     for (let v of villagers) {
       const g = new THREE.Group();
@@ -1536,7 +1579,7 @@
       g.add(body, vHead, vHat);
       g.position.set(v.x, 0, v.z);
       enableShadowsOnGroup(g);
-      townGroup.add(g);
+      worldGroup.add(g);
       villagerMeshes.push({ npc: v, mesh: g });
     }
   }
@@ -1656,18 +1699,20 @@
     return { group: g, base, crown, spire };
   }
 
+  // Expanded 14-plot farm patch on the west side of the connected world
   const plots = [];
   for (let r = 0; r < 2; r++) {
-    for (let c = 0; c < 6; c++) {
-      const x = -5.5 + c * 2.1;
-      const z = 1.6 + r * 2.2;
-      const soilMesh = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.22, 1.65), new THREE.MeshStandardMaterial({ color: 0x7c4a21, roughness: 0.94 }));
+    for (let c = 0; c < 7; c++) {
+      const x = -27.5 + c * 2.25;
+      const z = 3.2 + r * 2.3;
+      const soilMesh = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.22, 1.72), new THREE.MeshStandardMaterial({ color: 0x7c4a21, roughness: 0.94 }));
       soilMesh.position.set(x, 0.11, z);
       soilMesh.receiveShadow = true;
       soilMesh.castShadow = true;
       scene.add(soilMesh);
       const cVisual = makeCropMesh(x, z);
-      plots.push({ x, z, cropType: 'turnip', stage: 0, growth: 0, unlockLv: c < 4 ? 1 : (c === 4 ? 2 : 3), soilMesh, cropMesh: cVisual.group, cVisual });
+      const unlockLv = c < 5 ? 1 : (c === 5 ? 2 : 3);
+      plots.push({ x, z, cropType: 'turnip', stage: 0, growth: 0, unlockLv, soilMesh, cropMesh: cVisual.group, cVisual });
     }
   }
 
@@ -1686,9 +1731,9 @@
   }
 
   const wildNodes = [
-    { x: -12, z: 8.5, type: 'turnip', cooldown: 0, mesh: null },
-    { x: 12, z: 8.5, type: 'star', cooldown: 0, mesh: null },
-    { x: 12.8, z: 2.2, type: 'chest', opened: false, mesh: null }
+    { x: -31.5, z: 14.5, type: 'turnip', cooldown: 0, mesh: null },
+    { x: -7.5, z: 14.5, type: 'star', cooldown: 0, mesh: null },
+    { x: -5.5, z: 5.5, type: 'chest', opened: false, mesh: null }
   ];
   for (let wn of wildNodes) {
     const g = new THREE.Group();
@@ -1875,17 +1920,157 @@
     updateHUD();
   };
 
-  function spawnAnimal(type) {
+  function makeRealisticCowMesh(variantIdx = 0) {
     const g = new THREE.Group();
-    const body = new THREE.Mesh(
-      new THREE.BoxGeometry(type === 'cow' ? 1.45 : 0.8, type === 'cow' ? 1.05 : 0.7, type === 'cow' ? 0.95 : 0.7),
-      new THREE.MeshStandardMaterial({ color: type === 'cow' ? 0xf8fafc : 0xffffff, roughness: 0.82 })
-    );
-    body.position.y = type === 'cow' ? 0.55 : 0.35;
-    g.add(body);
+    const coatWhite = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.85 });
+    const spotMat = new THREE.MeshStandardMaterial({ color: variantIdx % 2 === 0 ? 0x1e293b : 0x78350f, roughness: 0.88 });
+    const hoofMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.9 });
+    const pinkMat = new THREE.MeshStandardMaterial({ color: 0xf9a8d4, roughness: 0.75 });
+    const hornMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.6 });
+
+    const barrel = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.92, 0.98), coatWhite);
+    barrel.position.set(0, 0.82, 0);
+    const spotL = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.52, 0.06), spotMat);
+    spotL.position.set(-0.25, 0.88, 0.51);
+    const spotR = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.56, 0.06), spotMat);
+    spotR.position.set(0.32, 0.85, -0.51);
+    const spotTop = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.06, 0.55), spotMat);
+    spotTop.position.set(0.05, 1.29, 0.05);
+    const udder = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.24, 0.42), pinkMat);
+    udder.position.set(-0.35, 0.34, 0);
+
+    const neck = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.62, 0.64), coatWhite);
+    neck.position.set(0.76, 0.98, 0);
+    neck.rotation.z = -0.35;
+
+    const headGroup = new THREE.Group();
+    headGroup.position.set(1.06, 1.16, 0);
+    const cHead = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.54, 0.56), coatWhite);
+    const cPatch = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.28, 0.05), spotMat);
+    cPatch.position.set(0.05, 0.08, 0.29);
+    const muzzle = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.32, 0.48), pinkMat);
+    muzzle.position.set(0.36, -0.09, 0);
+    const earL = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.11, 0.14), spotMat);
+    earL.position.set(-0.04, 0.18, 0.34);
+    earL.rotation.z = 0.25;
+    const earR = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.11, 0.14), coatWhite);
+    earR.position.set(-0.04, 0.18, -0.34);
+    earR.rotation.z = 0.25;
+    const hornL = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.22, 5), hornMat);
+    hornL.position.set(-0.02, 0.36, 0.18);
+    hornL.rotation.x = 0.25;
+    const hornR = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.22, 5), hornMat);
+    hornR.position.set(-0.02, 0.36, -0.18);
+    hornR.rotation.x = -0.25;
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+    const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.09, 0.06), eyeMat);
+    eyeL.position.set(0.14, 0.04, 0.285);
+    const eyeR = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.09, 0.06), eyeMat);
+    eyeR.position.set(0.14, 0.04, -0.285);
+    headGroup.add(cHead, cPatch, muzzle, earL, earR, hornL, hornR, eyeL, eyeR);
+
+    function makeCowLeg(x, z) {
+      const lp = new THREE.Group();
+      lp.position.set(x, 0.44, z);
+      const legMesh = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.44, 0.22), coatWhite);
+      legMesh.position.y = -0.18;
+      const hoofMesh = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.1, 0.24), hoofMat);
+      hoofMesh.position.y = -0.39;
+      lp.add(legMesh, hoofMesh);
+      return lp;
+    }
+    const legFL = makeCowLeg(0.56, 0.32);
+    const legFR = makeCowLeg(0.56, -0.32);
+    const legBL = makeCowLeg(-0.56, 0.32);
+    const legBR = makeCowLeg(-0.56, -0.32);
+
+    const tailPivot = new THREE.Group();
+    tailPivot.position.set(-0.84, 1.05, 0);
+    const tailRod = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.56, 0.08), coatWhite);
+    tailRod.position.set(-0.05, -0.24, 0);
+    tailRod.rotation.z = 0.25;
+    const tailTuft = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.22, 0.14), spotMat);
+    tailTuft.position.set(-0.14, -0.52, 0);
+    tailPivot.add(tailRod, tailTuft);
+
+    g.add(barrel, spotL, spotR, spotTop, udder, neck, headGroup, legFL, legFR, legBL, legBR, tailPivot);
+    return { group: g, headGroup, legs: [legFL, legFR, legBL, legBR], tailPivot };
+  }
+
+  function makeRealisticChickenMesh(variantIdx = 0) {
+    const g = new THREE.Group();
+    const plumageHex = variantIdx % 3 === 0 ? 0xffffff : (variantIdx % 3 === 1 ? 0xd97706 : 0xfef3c7);
+    const featherMat = new THREE.MeshStandardMaterial({ color: plumageHex, roughness: 0.78 });
+    const combMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.6 });
+    const beakMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.65 });
+    const legMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.75 });
+    const tailMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.8 });
+
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.44, 0.46), featherMat);
+    body.position.set(0, 0.36, 0);
+    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.36, 0.34), tailMat);
+    tail.position.set(-0.36, 0.48, 0);
+    tail.rotation.z = 0.42;
+    const wingL = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.24, 0.08), featherMat);
+    wingL.position.set(-0.02, 0.38, 0.25);
+    const wingR = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.24, 0.08), featherMat);
+    wingR.position.set(-0.02, 0.38, -0.25);
+
+    const headGroup = new THREE.Group();
+    headGroup.position.set(0.26, 0.56, 0);
+    const cHead = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 0.26), featherMat);
+    const comb = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, 0.09), combMat);
+    comb.position.set(0.0, 0.19, 0);
+    const beak = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.18, 4), beakMat);
+    beak.rotation.z = -Math.PI / 2;
+    beak.position.set(0.21, -0.02, 0);
+    const wattle = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.12, 0.08), combMat);
+    wattle.position.set(0.14, -0.14, 0);
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+    const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.04), eyeMat);
+    eyeL.position.set(0.06, 0.04, 0.135);
+    const eyeR = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.04), eyeMat);
+    eyeR.position.set(0.06, 0.04, -0.135);
+    headGroup.add(cHead, comb, beak, wattle, eyeL, eyeR);
+
+    function makeBirdLeg(z) {
+      const lp = new THREE.Group();
+      lp.position.set(0.04, 0.18, z);
+      const shin = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.16, 0.06), legMat);
+      shin.position.y = -0.07;
+      const foot = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.04, 0.12), legMat);
+      foot.position.set(0.03, -0.16, 0);
+      lp.add(shin, foot);
+      return lp;
+    }
+    const legL = makeBirdLeg(0.12);
+    const legR = makeBirdLeg(-0.12);
+
+    g.add(body, tail, wingL, wingR, headGroup, legL, legR);
+    return { group: g, headGroup, legs: [legL, legR], tailPivot: null };
+  }
+
+  function spawnAnimal(type) {
+    const idx = animals.length;
+    const parts = type === 'cow' ? makeRealisticCowMesh(idx) : makeRealisticChickenMesh(idx);
+    const g = parts.group;
     enableShadowsOnGroup(g);
     scene.add(g);
-    animals.push({ type, x: -4 + Math.random() * 8, z: -6 + Math.random() * 3.5, vx: (Math.random() - 0.5) * 0.02, vz: (Math.random() - 0.5) * 0.02, timer: type === 'chicken' ? 540 : 680, mesh: g });
+    animals.push({
+      type,
+      x: -26.5 + Math.random() * 14.0,
+      z: -16.5 + Math.random() * 6.5,
+      vx: (Math.random() - 0.5) * 0.015,
+      vz: (Math.random() - 0.5) * 0.015,
+      wanderTimer: 45 + Math.floor(Math.random() * 90),
+      grazeTimer: 0,
+      stepPhase: Math.random() * Math.PI * 2,
+      timer: type === 'chicken' ? 780 : 960,
+      mesh: g,
+      headGroup: parts.headGroup,
+      legs: parts.legs,
+      tailPivot: parts.tailPivot
+    });
   }
   function spawnWorker() {
     const g = new THREE.Group();
@@ -1895,7 +2080,7 @@
     g.add(body, hat, crate);
     enableShadowsOnGroup(g);
     scene.add(g);
-    workers.push({ x: -3 + Math.random() * 6, z: 2 + Math.random() * 2, cooldown: 0, carrying: false, crate, mesh: g });
+    workers.push({ x: -22 + Math.random() * 10, z: 3 + Math.random() * 3, cooldown: 0, carrying: false, crate, mesh: g });
   }
 
   function saveGame() {
@@ -1992,7 +2177,7 @@
   }
 
   function quickPlantNearestPlot() {
-    if (zone !== 'farm') {
+    if (zone !== 'overworld') {
       spawnText(window.innerWidth / 2, window.innerHeight * 0.4, 'Go to Farm Plots to Plant', '#fca5a5');
       return;
     }
@@ -2086,7 +2271,7 @@
       { label: `🍖 Steak Meal (Have: ${inv.steak})`, desc: 'Restores +35 HP', canUse: inv.steak > 0 && player.hp < player.maxHp, act: 'Eat', fn: () => consumeFoodItem('steak') },
       { label: `🫐 Sunberry (Have: ${inv.berry})`, desc: 'Restores +18 HP', canUse: inv.berry > 0 && player.hp < player.maxHp, act: 'Eat', fn: () => consumeFoodItem('berry') },
       { label: `🌟 Starfruit (Have: ${inv.star})`, desc: 'Restores +45 HP & grants Rage', canUse: inv.star > 0, act: 'Eat', fn: () => consumeFoodItem('star') },
-      { label: `🌱 Seeds: Turnip ${inv.turnipSeed} • Berry ${inv.berrySeed} • Star ${inv.starSeed}`, desc: 'Plant on empty Farm plots', canUse: zone === 'farm' && (inv.turnipSeed + inv.berrySeed + inv.starSeed) > 0, act: 'Plant', fn: quickPlantNearestPlot }
+      { label: `🌱 Seeds: Turnip ${inv.turnipSeed} • Berry ${inv.berrySeed} • Star ${inv.starSeed}`, desc: 'Plant on empty Farm plots', canUse: zone === 'overworld' && (inv.turnipSeed + inv.berrySeed + inv.starSeed) > 0, act: 'Plant', fn: quickPlantNearestPlot }
     ];
     for (let fe of foodEntries) {
       const r = document.createElement('div');
@@ -2104,9 +2289,9 @@
     const matSection = document.createElement('div');
     matSection.className = 'shop-item';
     matSection.innerHTML = `
-      <div><b>Harvested Crops & Cave Ores</b><br>
+      <div><b>Harvested Crops, Wood & Cave Ores</b><br>
       <small style="margin-top:6px; display:block; line-height:1.5;">
-        Crops: Turnips <b>${inv.turnip}</b> • Berries <b>${inv.berry}</b> • Starfruit <b>${inv.star}</b><br>
+        Crops: Turnips <b>${inv.turnip}</b> • Berries <b>${inv.berry}</b> • Starfruit <b>${inv.star}</b> • Wood <b>${inv.wood}</b><br>
         Dairy: Eggs <b>${inv.eggs}</b> • Milk <b>${inv.milk}</b><br>
         Ores: Coal <b>${inv.coal}</b> • Iron <b>${inv.iron}</b> • Gold <b>${inv.goldOre}</b> • Ruby <b>${inv.ruby}</b>
       </small></div>
@@ -2164,7 +2349,10 @@
     document.getElementById('hpFill').style.width = `${pct}%`;
     document.getElementById('hpText').textContent = `${Math.max(0, Math.ceil(player.hp))}/${player.maxHp}`;
     document.getElementById('gold').textContent = gold;
-    document.getElementById('zoneLabel').textContent = zone === 'farm' ? 'Farm' : (zone === 'town' ? 'Village' : (zone === 'grove' ? 'Grove' : (zone === 'house' ? 'House' : (caveFloor % 5 === 0 ? `BOSS F${caveFloor}` : `Cave F${caveFloor}`))));
+    document.getElementById('hudWood').textContent = inv.wood;
+    const subArea = player.x >= 4.0 ? 'Village' : 'Farm';
+    document.getElementById('zoneLabel').textContent = zone === 'overworld' ? subArea : (zone === 'grove' ? 'Grove' : (zone === 'house' ? 'House' : (caveFloor % 5 === 0 ? `BOSS F${caveFloor}` : `Cave F${caveFloor}`)));
+    document.getElementById('climbRopeBtn').style.display = zone === 'cave' ? 'inline-block' : 'none';
     document.getElementById('repHud').textContent = reputation;
     document.getElementById('multHud').textContent = multStr;
     document.getElementById('luckHud').textContent = luck;
@@ -2219,6 +2407,7 @@
     document.getElementById('invTurnip').textContent = inv.turnip;
     document.getElementById('invBerry').textContent = inv.berry;
     document.getElementById('invStar').textContent = inv.star;
+    document.getElementById('invWood').textContent = inv.wood;
     document.getElementById('valTurnip').textContent = `${Math.round((inv.turnip * 22 + cropBonusBank.turnip) * mult)}g`;
     document.getElementById('valBerry').textContent = `${Math.round((inv.berry * 52 + cropBonusBank.berry) * mult)}g`;
     document.getElementById('valStar').textContent = `${Math.round((inv.star * 95 + cropBonusBank.star) * mult)}g`;
@@ -2234,6 +2423,7 @@
     document.getElementById('invRuby').textContent = inv.ruby;
     document.getElementById('invOresTotal').textContent = oresTotal;
     document.getElementById('sellCropsBtn').disabled = cropTotal === 0;
+    document.getElementById('sellWoodBtn').disabled = inv.wood === 0;
     document.getElementById('sellDairyBtn').disabled = dairyTotal === 0;
     document.getElementById('sellCoalIronBtn').disabled = coalIronTotal === 0;
     document.getElementById('sellGoldRubyBtn').disabled = goldRubyTotal === 0;
@@ -2370,7 +2560,7 @@
       gold -= cost;
       houseLv += 1;
       if (zone === 'house') buildHouseInterior();
-      else if (zone === 'farm') buildFarmScene();
+      else if (zone === 'overworld') buildConnectedWorldScene();
       beep(880, 0.16, 'triangle');
       spawnText(window.innerWidth / 2, window.innerHeight * 0.36, `House Lv.${houseLv}! x${getHouseMult().toFixed(2)} & +${getHouseAnvilLuck()} Luck`, '#facc15');
       saveGame();
@@ -2586,6 +2776,17 @@
       updateHUD();
     }
   };
+  document.getElementById('sellWoodBtn').onclick = () => {
+    const e = Math.round(inv.wood * 16 * getHouseMult());
+    if (e > 0) {
+      addGold(e);
+      inv.wood = 0;
+      beep(610, 0.1, 'triangle');
+      spawnText(window.innerWidth / 2, window.innerHeight * 0.36, `Sold Timber +${e}g!`, '#d97706');
+      saveGame();
+      updateHUD();
+    }
+  };
   document.getElementById('sellDairyBtn').onclick = () => {
     const e = Math.round((inv.eggs * 12 + inv.milk * 26) * getHouseMult());
     if (e > 0) {
@@ -2681,7 +2882,7 @@
   }
 
   function hideAllZoneGroups() {
-    farmGroup.visible = false; townGroup.visible = false; groveGroup.visible = false; houseGroup.visible = false; caveGroup.visible = false;
+    worldGroup.visible = false; groveGroup.visible = false; houseGroup.visible = false; caveGroup.visible = false;
     for (let p of plots) { p.soilMesh.visible = false; p.cropMesh.visible = false; }
     for (let wn of wildNodes) wn.mesh.visible = false;
     for (let a of animals) a.mesh.visible = false;
@@ -2698,26 +2899,16 @@
     }
   }
 
-  function goToFarm(x = 0, z = 2.5) {
+  function goToOverworld(x = -14, z = 4) {
     if (zone === 'cave') claimLootExtractionBonus();
-    zone = 'farm'; portalCooldown = 55; lastAutoStationKey = ''; setActiveTool('sword');
+    zone = 'overworld'; portalCooldown = 55; lastAutoStationKey = ''; setActiveTool('sword');
     player.x = x; player.z = z; player.vx = 0; player.vz = 0;
-    clearEntities(); hideAllZoneGroups(); buildFarmScene();
-    farmGroup.visible = true;
+    clearEntities(); hideAllZoneGroups(); buildConnectedWorldScene();
+    worldGroup.visible = true;
     for (let p of plots) { p.soilMesh.visible = p.unlockLv <= farmLv; p.cropMesh.visible = p.unlockLv <= farmLv && p.stage > 0; }
     for (let wn of wildNodes) wn.mesh.visible = true;
     for (let a of animals) a.mesh.visible = true;
     for (let w of workers) w.mesh.visible = true;
-    updateHUD();
-  }
-
-  function enterTown() {
-    if (zone === 'cave') claimLootExtractionBonus();
-    zone = 'town'; portalCooldown = 55; lastAutoStationKey = ''; setActiveTool('sword');
-    player.x = -12.5; player.z = 0; player.vx = 0; player.vz = 0;
-    clearEntities(); hideAllZoneGroups(); buildTownScene();
-    townGroup.visible = true;
-    beep(460, 0.1, 'triangle');
     updateHUD();
   }
 
@@ -2756,8 +2947,8 @@
       crown.position.y = r * 1.45;
       g.add(crown);
     }
-    const x = isBoss ? 0 : (-12 + Math.random() * 24);
-    const z = isBoss ? -3 : (-9 + Math.random() * 14);
+    const x = isBoss ? 0 : (-14 + Math.random() * 28);
+    const z = isBoss ? -3 : (-9 + Math.random() * 15);
     g.position.set(x, 0, z);
     enableShadowsOnGroup(g);
     entityGroup.add(g);
@@ -2784,11 +2975,20 @@
     chests.push({ x, z, opened: false, mesh: g, lid });
   }
 
+  function climbRopeOutOfCave() {
+    if (zone !== 'cave' || gameOver) return;
+    closeAllModals(true);
+    beep(620, 0.1, 'triangle');
+    spawnText(window.innerWidth / 2, window.innerHeight * 0.36, 'Climbed Cave Rope to Farm!', '#f59e0b');
+    goToOverworld(caveMouthPos.x, caveMouthPos.z + 2.6);
+  }
+  document.getElementById('climbRopeBtn').onclick = climbRopeOutOfCave;
+
   function enterCave(floor) {
     zone = 'cave'; caveFloor = floor; portalCooldown = 60; lastAutoStationKey = ''; setActiveTool('sword');
     rainGroup.visible = false; caveLootCollected = 0;
     if (floor > stats.bestFloor) stats.bestFloor = floor;
-    player.x = 0; player.z = 8.2; player.vx = 0; player.vz = 0;
+    player.x = 0; player.z = 9.2; player.vx = 0; player.vz = 0;
     clearEntities(); hideAllZoneGroups();
     while (caveGroup.children.length) caveGroup.remove(caveGroup.children[0]);
     caveGroup.visible = true;
@@ -2806,9 +3006,20 @@
     const wE = new THREE.Mesh(new THREE.BoxGeometry(1.5, 3, HALF_D * 2), wallMat); wE.position.set(HALF_W, 1.5, 0);
     caveGroup.add(wN, wS, wW, wE);
 
-    const exitPad = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.25, 2.0), new THREE.MeshStandardMaterial({ color: 0x4ade80, emissive: 0x22c55e, emissiveIntensity: 0.35 })); exitPad.position.set(caveExitPos.x, 0.12, caveExitPos.z); caveGroup.add(exitPad);
+    // Cave Rope hanging down near the entrance so you can climb out anytime
+    const ropeGroup = new THREE.Group();
+    const ropeMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.9 });
+    const ropeLine = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 4.6, 8), ropeMat); ropeLine.position.y = 2.3;
+    const ropeKnot = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.35, 0.45), new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.7 })); ropeKnot.position.y = 0.25;
+    ropeGroup.add(ropeLine, ropeKnot);
+    ropeGroup.position.set(caveRopePos.x, 0, caveRopePos.z);
+    enableShadowsOnGroup(ropeGroup);
+    caveRopeMesh = ropeGroup;
+    caveGroup.add(ropeGroup);
+
+    // Round-to-round portal / stairs to advance to next floor
     const isBoss = floor % 5 === 0;
-    const downPad = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.25, 2.0), new THREE.MeshStandardMaterial({ color: isBoss ? 0x64748b : 0xfacc15, emissive: isBoss ? 0x334155 : 0xeab308, emissiveIntensity: 0.35 })); downPad.position.set(caveDownPos.x, 0.12, caveDownPos.z); caveGroup.add(downPad);
+    const downPad = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.28, 2.2), new THREE.MeshStandardMaterial({ color: isBoss ? 0x64748b : 0xfacc15, emissive: isBoss ? 0x334155 : 0xeab308, emissiveIntensity: 0.4 })); downPad.position.set(caveDownPos.x, 0.14, caveDownPos.z); caveGroup.add(downPad);
 
     const shrine = new THREE.Group();
     const sBase = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.4, 1.2), new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.75 })); sBase.position.y = 0.7;
@@ -2820,11 +3031,11 @@
 
     beep(180, 0.14, 'sawtooth', 0.05);
     const oreColorMap = { coal: 0x334155, iron: 0xe2e8f0, goldOre: 0xfacc15, ruby: 0xf43f5e };
-    const rCount = isBoss ? 5 : 9 + Math.min(floor, 4);
+    const rCount = isBoss ? 5 : 10 + Math.min(floor, 5);
     const hpMap = { coal: 5, iron: 9, goldOre: 13, ruby: 18 };
     for (let i = 0; i < rCount; i++) {
-      const x = -13 + Math.random() * 26;
-      const z = -8.5 + Math.random() * 15;
+      const x = -16 + Math.random() * 32;
+      const z = -9.5 + Math.random() * 17;
       let type = 'coal';
       const roll = Math.random() + floor * 0.15;
       if (roll > 1.35) type = 'ruby';
@@ -2840,8 +3051,8 @@
       rocks.push({ x, z, r: 0.9, type, hp: hpMap[type], maxHp: hpMap[type], mesh: g });
     }
 
-    spawnCaveChest(-8.5 + (Math.random() - 0.5) * 6, -4 + (Math.random() - 0.5) * 6);
-    if (floor >= 2) spawnCaveChest(8.5 + (Math.random() - 0.5) * 6, -3 + (Math.random() - 0.5) * 6);
+    spawnCaveChest(-10.5 + (Math.random() - 0.5) * 6, -4 + (Math.random() - 0.5) * 6);
+    if (floor >= 2) spawnCaveChest(10.5 + (Math.random() - 0.5) * 6, -3 + (Math.random() - 0.5) * 6);
 
     if (isBoss) {
       const styles = ['dasher', 'swarm', 'slammer'];
@@ -2884,32 +3095,30 @@
     }
 
     let currentStationKey = '';
-    if (zone === 'farm') {
-      if (Math.hypot(player.x - anvilPos.x, player.z - anvilPos.z) < 2.55) {
-        currentStationKey = 'farm:anvil';
+    if (zone === 'overworld') {
+      if (Math.hypot(player.x - anvilPos.x, player.z - anvilPos.z) < 2.65) {
+        currentStationKey = 'overworld:anvil';
         if (!anvilOpen && lastAutoStationKey !== currentStationKey) {
           lastAutoStationKey = currentStationKey;
           openAnvil();
           return;
         }
-      }
-    } else if (zone === 'town') {
-      if (Math.hypot(player.x - townMarketPos.x, player.z - (townMarketPos.z + 1.0)) < 2.65) {
-        currentStationKey = 'town:market';
+      } else if (Math.hypot(player.x - townMarketPos.x, player.z - (townMarketPos.z + 1.1)) < 2.75) {
+        currentStationKey = 'overworld:market';
         if (!shopOpen && lastAutoStationKey !== currentStationKey) {
           lastAutoStationKey = currentStationKey;
           openShop('Seeds', '🌾 Produce & Seed Market');
           return;
         }
-      } else if (Math.hypot(player.x - townOreShopPos.x, player.z - (townOreShopPos.z + 1.0)) < 2.65) {
-        currentStationKey = 'town:ores';
+      } else if (Math.hypot(player.x - townOreShopPos.x, player.z - (townOreShopPos.z + 1.1)) < 2.75) {
+        currentStationKey = 'overworld:ores';
         if (!shopOpen && lastAutoStationKey !== currentStationKey) {
           lastAutoStationKey = currentStationKey;
           openShop('Ores', '⛏️ Ore & Gem Trader');
           return;
         }
-      } else if (Math.hypot(player.x - townBakeryPos.x, player.z - (townBakeryPos.z + 1.0)) < 2.65) {
-        currentStationKey = 'town:bakery';
+      } else if (Math.hypot(player.x - townBakeryPos.x, player.z - (townBakeryPos.z + 1.1)) < 2.75) {
+        currentStationKey = 'overworld:bakery';
         if (!shopOpen && lastAutoStationKey !== currentStationKey) {
           lastAutoStationKey = currentStationKey;
           openShop('Bakery', '🥖 Bakery & Gear Stall');
@@ -2925,12 +3134,32 @@
 
   function handleInteract() {
     if (gameOver || bagOpen || shopOpen || anvilOpen || houseOpen || questOpen || shrineOpen || harvestActive) return;
-    if (zone === 'farm') {
-      if (Math.hypot(player.x - cavePortalPos.x, player.z - cavePortalPos.z) < 4.0) { enterCave(1); return; }
-      if (Math.hypot(player.x - townGatePos.x, player.z - townGatePos.z) < 3.8) { enterTown(); return; }
+    if (zone === 'overworld') {
       if (Math.hypot(player.x - groveGatePos.x, player.z - groveGatePos.z) < 3.8) { enterGrove(); return; }
-      if (Math.hypot(player.x - farmhousePos.x, player.z - (farmhousePos.z + 2.4)) < 3.2) { enterHouse(); return; }
+      if (Math.hypot(player.x - farmhousePos.x, player.z - (farmhousePos.z + 2.5)) < 3.4) { enterHouse(); return; }
       if (Math.hypot(player.x - anvilPos.x, player.z - anvilPos.z) < 3.0) { openAnvil(); return; }
+      if (Math.hypot(player.x - farmWellPos.x, player.z - farmWellPos.z) < 2.8) {
+        player.hp = Math.min(player.maxHp, player.hp + 15);
+        beep(640, 0.09, 'sine');
+        spawnBurst3D(farmWellPos.x, farmWellPos.z, 0x38bdf8, 8);
+        spawnText(window.innerWidth / 2, window.innerHeight * 0.36, 'Fresh Well Water: +15 HP!', '#38bdf8');
+        updateHUD();
+        return;
+      }
+      if (Math.hypot(player.x - townNoticeBoardPos.x, player.z - townNoticeBoardPos.z) < 2.6) {
+        addGold(15);
+        beep(720, 0.09, 'triangle');
+        spawnText(window.innerWidth / 2, window.innerHeight * 0.36, 'Village Bounty Note: +15g!', '#facc15');
+        saveGame();
+        updateHUD();
+        return;
+      }
+      for (let v of villagers) {
+        if (Math.hypot(player.x - v.x, player.z - v.z) < 2.7) { openQuestModal(v); return; }
+      }
+      if (Math.hypot(player.x - townMarketPos.x, player.z - townMarketPos.z) < 3.4) { openShop('Seeds', '🌾 Produce & Seed Market'); return; }
+      if (Math.hypot(player.x - townOreShopPos.x, player.z - townOreShopPos.z) < 3.4) { openShop('Ores', '⛏️ Ore & Gem Trader'); return; }
+      if (Math.hypot(player.x - townBakeryPos.x, player.z - townBakeryPos.z) < 3.4) { openShop('Bakery', '🥖 Bakery & Gear Stall'); return; }
       for (let wn of wildNodes) {
         if (Math.hypot(player.x - wn.x, player.z - wn.z) < 2.4) {
           if (wn.type === 'chest' && !wn.opened) {
@@ -2979,16 +3208,8 @@
           return;
         }
       }
-    } else if (zone === 'town') {
-      for (let v of villagers) {
-        if (Math.hypot(player.x - v.x, player.z - v.z) < 2.6) { openQuestModal(v); return; }
-      }
-      if (Math.hypot(player.x - townMarketPos.x, player.z - townMarketPos.z) < 3.4) { openShop('Seeds', '🌾 Produce & Seed Market'); return; }
-      if (Math.hypot(player.x - townOreShopPos.x, player.z - townOreShopPos.z) < 3.4) { openShop('Ores', '⛏️ Ore & Gem Trader'); return; }
-      if (Math.hypot(player.x - townBakeryPos.x, player.z - townBakeryPos.z) < 3.4) { openShop('Bakery', '🥖 Bakery & Gear Stall'); return; }
-      if (Math.hypot(player.x - townExitPos.x, player.z - townExitPos.z) < 3.4) { goToFarm(13.0, -0.8); return; }
     } else if (zone === 'grove') {
-      if (Math.hypot(player.x - groveExitPos.x, player.z - groveExitPos.z) < 3.4) { goToFarm(-13.0, 0.8); return; }
+      if (Math.hypot(player.x - groveExitPos.x, player.z - groveExitPos.z) < 3.4) { goToOverworld(groveGatePos.x + 2.8, groveGatePos.z); return; }
       if (Math.hypot(player.x - groveShrinePos.x, player.z - groveShrinePos.z) < 2.8) {
         player.hp = Math.min(player.maxHp, player.hp + 25);
         addGold(25);
@@ -3022,8 +3243,9 @@
       }
     } else if (zone === 'house') {
       if (Math.hypot(player.x - houseLedgerPos.x, player.z - houseLedgerPos.z) < 3.2) { openHouse(); return; }
-      if (Math.hypot(player.x - houseExitPos.x, player.z - houseExitPos.z) < 3.0) { goToFarm(farmhousePos.x, farmhousePos.z + 3.6); return; }
+      if (Math.hypot(player.x - houseExitPos.x, player.z - houseExitPos.z) < 3.0) { goToOverworld(farmhousePos.x, farmhousePos.z + 3.6); return; }
     } else if (zone === 'cave') {
+      if (Math.hypot(player.x - caveRopePos.x, player.z - caveRopePos.z) < 2.8) { climbRopeOutOfCave(); return; }
       if (Math.hypot(player.x - caveShrinePos.x, player.z - caveShrinePos.z) < 2.8) { openShrine(); return; }
       for (let ch of chests) {
         if (!ch.opened && Math.hypot(player.x - ch.x, player.z - ch.z) < 2.4) {
@@ -3044,7 +3266,6 @@
           return;
         }
       }
-      if (Math.hypot(player.x - caveExitPos.x, player.z - caveExitPos.z) < 3.6) { goToFarm(0, -7.2); return; }
       if (Math.hypot(player.x - caveDownPos.x, player.z - caveDownPos.z) < 3.6) {
         if (!enemies.some(e => e.isBoss)) enterCave(caveFloor + 1);
         else {
@@ -3082,6 +3303,30 @@
       beep(nearRock ? 420 : 240, 0.06, nearRock ? 'triangle' : 'sawtooth', 0.03);
 
       let hit = false;
+      if (zone === 'overworld') {
+        for (let tr of chopTrees) {
+          if (tr.cooldown <= 0 && Math.hypot(hitX - tr.x, hitZ - tr.z) < 1.55 + swordReach * 0.5) {
+            hit = true;
+            tr.hp -= 1;
+            tr.mesh.rotation.z = 0.14;
+            setTimeout(() => { if (tr.mesh) tr.mesh.rotation.z = 0; }, 110);
+            spawnBurst3D(tr.x, tr.z, 0x22c55e, 6);
+            if (tr.hp <= 0) {
+              tr.hp = 3;
+              tr.cooldown = 720;
+              tr.mesh.scale.setScalar(0.28);
+              const gotWood = 2 + Math.floor(Math.random() * 2);
+              inv.wood += gotWood;
+              beep(640, 0.11, 'triangle');
+              spawnText(window.innerWidth / 2, window.innerHeight * 0.36, `+${gotWood} Timber!`, '#fbbf24');
+              saveGame();
+              updateHUD();
+            }
+            break;
+          }
+        }
+      }
+
       if (!nearRock) {
         for (let i = enemies.length - 1; i >= 0; i--) {
           const en = enemies[i];
@@ -3198,6 +3443,7 @@
       if (bagOpen) closeAllModals(true);
       else openBag();
     }
+    if (e.code === 'KeyR' && zone === 'cave') climbRopeOutOfCave();
     if (e.code === 'Space') { e.preventDefault(); triggerAttack(); }
     if (e.code === 'KeyE') handleInteract();
     if (e.code === 'KeyF') eatFood();
@@ -3215,11 +3461,26 @@
     caveLootCollected = 0;
     gameOver = false;
     restartBtn.style.display = 'none';
-    goToFarm();
+    goToOverworld(-14, 4);
     updateHUD();
   };
 
   function updateFarmAutomation() {
+    if (zone === 'overworld' && windmillRotor) {
+      windmillRotor.rotation.z += 0.018;
+    }
+    if (zone === 'overworld') {
+      for (let tr of chopTrees) {
+        if (tr.cooldown > 0) {
+          tr.cooldown--;
+          if (tr.cooldown <= 0) {
+            tr.cooldown = 0;
+            tr.hp = 3;
+            tr.mesh.scale.setScalar(1);
+          }
+        }
+      }
+    }
     const mistBoost = weatherPresets[weatherIdx].name === 'Morning' ? 1.25 : 1.0;
     for (let wn of wildNodes) {
       if (wn.cooldown > 0) {
@@ -3245,7 +3506,7 @@
     const cropPaceMap = { turnip: 1.0, berry: 0.78, star: 0.62 };
     const baseGrow = 0.00145 + (farmLv - 1) * 0.0011;
     for (let p of plots) {
-      const unlocked = zone === 'farm' && p.unlockLv <= farmLv;
+      const unlocked = zone === 'overworld' && p.unlockLv <= farmLv;
       p.soilMesh.visible = unlocked;
       if (!unlocked) {
         p.cropMesh.visible = false;
@@ -3267,23 +3528,78 @@
       }
     }
     for (let a of animals) {
-      a.x += a.vx;
-      a.z += a.vz;
-      if (a.x < -7 || a.x > 5) a.vx *= -1;
-      if (a.z < -7 || a.z > -2) a.vz *= -1;
-      a.mesh.position.set(a.x, 0, a.z);
-      a.mesh.visible = zone === 'farm';
+      a.mesh.visible = zone === 'overworld';
+      if (a.grazeTimer > 0) {
+        a.grazeTimer--;
+        a.vx = 0;
+        a.vz = 0;
+        if (a.headGroup) {
+          a.headGroup.rotation.z = a.type === 'cow' ? -0.55 : -0.68;
+          a.headGroup.position.y = a.type === 'cow' ? 0.88 : 0.44;
+        }
+        if (a.legs) {
+          for (let lg of a.legs) lg.rotation.z = 0;
+        }
+      } else {
+        if (a.headGroup) {
+          a.headGroup.rotation.z = Math.sin(clockTime * 2.2 + a.stepPhase) * 0.05;
+          a.headGroup.position.y = a.type === 'cow' ? 1.16 : 0.56;
+        }
+        a.wanderTimer--;
+        if (a.wanderTimer <= 0) {
+          if (Math.random() < 0.36) {
+            a.grazeTimer = 70 + Math.floor(Math.random() * 85);
+            a.wanderTimer = 30;
+          } else {
+            const ang = Math.random() * Math.PI * 2;
+            const spd = a.type === 'cow' ? 0.011 : 0.022;
+            a.vx = Math.cos(ang) * spd;
+            a.vz = Math.sin(ang) * spd;
+            a.wanderTimer = 60 + Math.floor(Math.random() * 110);
+          }
+        }
+        a.x += a.vx;
+        a.z += a.vz;
+        if (a.x < -28.0) { a.x = -28.0; a.vx = Math.abs(a.vx); }
+        if (a.x > -11.0) { a.x = -11.0; a.vx = -Math.abs(a.vx); }
+        if (a.z < -17.5) { a.z = -17.5; a.vz = Math.abs(a.vz); }
+        if (a.z > -9.5) { a.z = -9.5; a.vz = -Math.abs(a.vz); }
+
+        const spdNow = Math.hypot(a.vx, a.vz);
+        if (spdNow > 0.002) {
+          a.stepPhase += a.type === 'cow' ? 0.14 : 0.28;
+          a.mesh.rotation.y = Math.atan2(-a.vz, a.vx);
+        }
+        if (a.legs) {
+          const swing = spdNow > 0.002 ? Math.sin(a.stepPhase) * (a.type === 'cow' ? 0.32 : 0.45) : 0;
+          if (a.legs.length === 4) {
+            a.legs[0].rotation.z = swing;
+            a.legs[1].rotation.z = -swing;
+            a.legs[2].rotation.z = -swing;
+            a.legs[3].rotation.z = swing;
+          } else if (a.legs.length === 2) {
+            a.legs[0].rotation.z = swing;
+            a.legs[1].rotation.z = -swing;
+          }
+        }
+      }
+      if (a.tailPivot) {
+        a.tailPivot.rotation.z = Math.sin(clockTime * 4.5 + a.stepPhase) * 0.28;
+      }
+      const hop = (a.type === 'chicken' && a.grazeTimer === 0 && Math.hypot(a.vx, a.vz) > 0.002) ? Math.abs(Math.sin(a.stepPhase)) * 0.06 : 0;
+      a.mesh.position.set(a.x, hop, a.z);
+
       a.timer--;
       if (a.timer <= 0) {
-        if (a.type === 'chicken') { inv.eggs += 1; a.timer = 720; }
-        else { inv.milk += 1; a.timer = 900; }
+        if (a.type === 'chicken') { inv.eggs += 1; a.timer = 780; }
+        else { inv.milk += 1; a.timer = 960; }
         saveGame();
         updateHUD();
       }
     }
     const wSpeed = 0.035 + (workerLv - 1) * 0.013;
     for (let w of workers) {
-      w.mesh.visible = zone === 'farm';
+      w.mesh.visible = zone === 'overworld';
       w.mesh.position.set(w.x, 0, w.z);
       w.crate.visible = w.carrying;
       if (w.cooldown > 0) {
@@ -3333,12 +3649,16 @@
   }
 
   let clockTime = 0;
+  let lastAreaName = 'Farm';
   function update(dt) {
     clockTime += dt;
     updateAnvilMiniGame(dt);
 
-    if (zone === 'farm' && forgeEmberMesh) {
+    if (zone === 'overworld' && forgeEmberMesh) {
       forgeEmberMesh.material.emissiveIntensity = 0.75 + Math.sin(clockTime * 7.5) * 0.35;
+    }
+    if (zone === 'cave' && caveRopeMesh) {
+      caveRopeMesh.rotation.z = Math.sin(clockTime * 2.4) * 0.04;
     }
 
     if (shrineRageTimer > 0) {
@@ -3365,11 +3685,11 @@
     if (rainGroup.visible) {
       for (let d of rainDrops) {
         d.position.y -= 0.42;
-        if (d.position.y < 0) d.position.y = 14;
+        if (d.position.y < 0) d.position.y = 16;
       }
     }
-    if (zone === 'town' && fountainWater) {
-      fountainWater.position.y = 0.72 + Math.sin(clockTime * 5) * 0.04;
+    if (zone === 'overworld' && fountainWater) {
+      fountainWater.position.y = 0.75 + Math.sin(clockTime * 5) * 0.04;
     }
 
     if (harvestActive) {
@@ -3383,9 +3703,8 @@
     if (shakeTime > 0) shakeTime--;
     if (portalCooldown > 0) portalCooldown--;
     updateFarmAutomation();
-    if (zone === 'farm' && portalGlowMesh) portalGlowMesh.material.opacity = 0.65 + Math.sin(clockTime * 3.5) * 0.2;
 
-    if (zone === 'town') {
+    if (zone === 'overworld') {
       for (let item of villagerMeshes) {
         const v = item.npc;
         v.x += v.vx;
@@ -3423,31 +3742,37 @@
     player.x += player.vx;
     player.z += player.vz;
 
-    const limX = zone === 'house' ? 6.8 : HALF_W - 2.2;
-    const limZ = zone === 'house' ? 6.2 : HALF_D - 2.2;
+    const limX = zone === 'house' ? 6.8 : HALF_W - 2.4;
+    const limZ = zone === 'house' ? 6.2 : HALF_D - 2.4;
     if (player.x < -limX) { player.x = -limX; player.vx *= -0.3; }
     if (player.x > limX) { player.x = limX; player.vx *= -0.3; }
     if (player.z < -limZ) { player.z = -limZ; player.vz *= -0.3; }
     if (player.z > limZ) { player.z = limZ; player.vz *= -0.3; }
 
+    if (zone === 'overworld') {
+      const curArea = player.x >= 4.0 ? 'Village' : 'Farm';
+      if (curArea !== lastAreaName) {
+        lastAreaName = curArea;
+        updateHUD();
+      }
+    }
+
     checkAutoOpenStations();
     if (shopOpen || anvilOpen) return;
 
     if (portalCooldown === 0) {
-      if (zone === 'farm') {
-        if (Math.hypot(player.x - cavePortalPos.x, player.z - cavePortalPos.z) < 2.8) enterCave(1);
-        else if (Math.hypot(player.x - townGatePos.x, player.z - townGatePos.z) < 2.6) enterTown();
+      if (zone === 'overworld') {
+        // Walk straight into the connected cave mouth (no teleport portal!)
+        if (Math.hypot(player.x - caveMouthPos.x, player.z - (caveMouthPos.z + 0.8)) < 2.2) enterCave(1);
         else if (Math.hypot(player.x - groveGatePos.x, player.z - groveGatePos.z) < 2.6) enterGrove();
-        else if (Math.hypot(player.x - farmhousePos.x, player.z - (farmhousePos.z + 2.4)) < 2.2) enterHouse();
-      } else if (zone === 'town') {
-        if (Math.hypot(player.x - townExitPos.x, player.z - townExitPos.z) < 2.4) goToFarm(13.0, -0.8);
+        else if (Math.hypot(player.x - farmhousePos.x, player.z - (farmhousePos.z + 2.5)) < 2.2) enterHouse();
       } else if (zone === 'grove') {
-        if (Math.hypot(player.x - groveExitPos.x, player.z - groveExitPos.z) < 2.4) goToFarm(-13.0, 0.8);
+        if (Math.hypot(player.x - groveExitPos.x, player.z - groveExitPos.z) < 2.4) goToOverworld(groveGatePos.x + 2.8, groveGatePos.z);
       } else if (zone === 'house') {
-        if (Math.hypot(player.x - houseExitPos.x, player.z - houseExitPos.z) < 2.0) goToFarm(farmhousePos.x, farmhousePos.z + 3.6);
+        if (Math.hypot(player.x - houseExitPos.x, player.z - houseExitPos.z) < 2.0) goToOverworld(farmhousePos.x, farmhousePos.z + 3.6);
       } else if (zone === 'cave') {
-        if (Math.hypot(player.x - caveExitPos.x, player.z - caveExitPos.z) < 2.5) goToFarm(0, -7.2);
-        else if (Math.hypot(player.x - caveDownPos.x, player.z - caveDownPos.z) < 2.5) {
+        // Round-to-round portal/stairs to go deeper
+        if (Math.hypot(player.x - caveDownPos.x, player.z - caveDownPos.z) < 2.5) {
           if (!enemies.some(e => e.isBoss)) enterCave(caveFloor + 1);
           else {
             spawnText(window.innerWidth / 2, window.innerHeight * 0.36, 'Defeat Boss First!', '#f43f5e');
@@ -3563,107 +3888,108 @@
       if (ft.life <= 0) floatingTexts.splice(i, 1);
     }
 
-    const moving = Math.hypot(player.vx, player.vz) > 0.01;
-    legL.position.z = moving ? Math.sin(player.bob) * 0.18 : 0;
-    legR.position.z = moving ? -Math.sin(player.bob) * 0.18 : 0;
-    playerMesh.position.set(player.x, moving ? Math.abs(Math.sin(player.bob)) * 0.1 : 0, player.z);
+    playerMesh.position.set(player.x, Math.abs(Math.sin(player.bob)) * 0.08, player.z);
     playerMesh.rotation.y = Math.atan2(-player.dirX, -player.dirZ);
-    playerMesh.visible = !(player.invincible > 0 && player.invincible % 10 > 5);
+    playerMesh.visible = !(player.invincible > 0 && Math.floor(player.invincible / 3) % 2 === 0);
 
     const sx = shakeTime > 0 ? (Math.random() - 0.5) * shakeIntensity : 0;
-    const sz = shakeTime > 0 ? (Math.random() - 0.5) * shakeIntensity : 0;
-    const camH = zone === 'house' ? 10.5 : 13.0;
-    const camD = zone === 'house' ? 10.5 : 13.0;
-    camera.position.lerp(new THREE.Vector3(player.x + sx, camH, player.z + camD + sz), 0.12);
-    camera.lookAt(player.x, 0.8, player.z - 1.5);
+    const sy = shakeTime > 0 ? (Math.random() - 0.5) * shakeIntensity : 0;
+    camera.position.set(player.x + sx, 16.5 + sy, player.z + 18.5);
+    camera.lookAt(player.x, 0.8, player.z - 0.5);
+    dirLight.position.set(player.x + 18, 28, player.z + 18);
+    dirLight.target.position.set(player.x, 0, player.z);
+    dirLight.target.updateMatrixWorld();
   }
 
-  const tmpVec = new THREE.Vector3();
-  function drawWorldLabel(wx, wy, wz, text, color) {
-    tmpVec.set(wx, wy, wz).project(camera);
-    if (tmpVec.z > 1) return;
-    const sx = (tmpVec.x * 0.5 + 0.5) * overlay.width;
-    const sy = (-tmpVec.y * 0.5 + 0.5) * overlay.height;
-    tctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+  function projectLabel(x, y, z, text, bg = 'rgba(15,23,42,0.82)', fg = '#f8fafc') {
+    const v = new THREE.Vector3(x, y, z).project(camera);
+    if (v.z > 1) return;
+    const px = (v.x * 0.5 + 0.5) * overlay.width;
+    const py = (-v.y * 0.5 + 0.5) * overlay.height;
+    tctx.font = 'bold 11px sans-serif';
     const w = tctx.measureText(text).width + 12;
-    tctx.fillRect(sx - w / 2, sy - 11, w, 18);
-    tctx.fillStyle = color;
-    tctx.fillText(text, sx, sy + 2);
+    tctx.fillStyle = bg;
+    tctx.fillRect(px - w / 2, py - 10, w, 19);
+    tctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    tctx.strokeRect(px - w / 2, py - 10, w, 19);
+    tctx.fillStyle = fg;
+    tctx.textAlign = 'center';
+    tctx.fillText(text, px, py + 3);
   }
 
-  function drawOverlay() {
+  function render() {
+    renderer.render(scene, camera);
     tctx.clearRect(0, 0, overlay.width, overlay.height);
-    tctx.font = 'bold 12px -apple-system, sans-serif';
-    tctx.textAlign = 'center';
-    if (zone === 'farm') {
-      drawWorldLabel(cavePortalPos.x, 4.4, cavePortalPos.z, 'CAVE', '#a5b4fc');
-      drawWorldLabel(townGatePos.x, 3.8, townGatePos.z, 'VILLAGE', '#facc15');
-      drawWorldLabel(groveGatePos.x, 3.6, groveGatePos.z, 'GROVE', '#34d399');
-      drawWorldLabel(farmhousePos.x, 4.9, farmhousePos.z, `HOUSE Lv.${houseLv} (USE)`, '#fde68a');
-      drawWorldLabel(anvilPos.x, 2.2, anvilPos.z, 'ANVIL (AUTO)', '#fb923c');
-    } else if (zone === 'town') {
-      drawWorldLabel(townMarketPos.x, 3.2, townMarketPos.z, 'PRODUCE (AUTO)', '#4ade80');
-      drawWorldLabel(townOreShopPos.x, 3.2, townOreShopPos.z, 'ORES (AUTO)', '#38bdf8');
-      drawWorldLabel(townBakeryPos.x, 3.2, townBakeryPos.z, 'BAKERY (AUTO)', '#fda4af');
-      drawWorldLabel(townExitPos.x, 1.8, townExitPos.z, 'FARM', '#4ade80');
+    if (zone === 'overworld') {
+      projectLabel(farmhousePos.x, 4.9, farmhousePos.z, `HOUSE Lv.${houseLv}`);
+      projectLabel(windmillPos.x, 6.9, windmillPos.z, 'WINDMILL');
+      projectLabel(farmWellPos.x, 3.4, farmWellPos.z, 'WELL (+15 HP)');
+      projectLabel(groveGatePos.x, 3.5, groveGatePos.z, 'GROVE');
+      projectLabel(caveMouthPos.x, 4.4, caveMouthPos.z, 'CAVE MOUTH (WALK IN)');
+      projectLabel(anvilPos.x, 2.3, anvilPos.z, 'ANVIL');
+      projectLabel(townMarketPos.x, 2.9, townMarketPos.z, 'PRODUCE & SEEDS');
+      projectLabel(townOreShopPos.x, 2.9, townOreShopPos.z, 'ORE TRADER');
+      projectLabel(townBakeryPos.x, 2.9, townBakeryPos.z, 'BAKERY & GEAR');
+      projectLabel(townFountainPos.x, 2.4, townFountainPos.z, 'VILLAGE PLAZA');
+      projectLabel(townNoticeBoardPos.x, 2.3, townNoticeBoardPos.z, 'BOUNTY BOARD');
       for (let v of villagers) {
-        const qTag = v.status === 'available' ? `! ${v.name}` : (v.status === 'active' ? `? ${v.name}` : v.name);
-        const qCol = v.status === 'available' ? '#facc15' : (v.status === 'active' ? '#38bdf8' : '#cbd5e1');
-        drawWorldLabel(v.x, 2.6, v.z, qTag, qCol);
+        const badge = v.status === 'done' ? '✓' : (v.status === 'active' ? '!' : '?');
+        projectLabel(v.x, 2.55, v.z, `${v.name} [${badge}]`, 'rgba(15,23,42,0.86)', '#facc15');
+      }
+      for (let tr of chopTrees) {
+        if (tr.cooldown <= 0) projectLabel(tr.x, 4.4, tr.z, 'TIMBER', 'rgba(20,83,45,0.85)', '#bbf7d0');
+      }
+      for (let p of plots) {
+        if (p.unlockLv <= farmLv && p.stage === 2) projectLabel(p.x, 1.35, p.z, 'HARVEST!', 'rgba(20,83,45,0.88)', '#4ade80');
       }
     } else if (zone === 'grove') {
-      drawWorldLabel(groveShrinePos.x, 2.7, groveShrinePos.z, 'SPRING (USE)', '#38bdf8');
-      drawWorldLabel(groveLookoutPos.x, 1.8, groveLookoutPos.z, 'OVERLOOK (USE)', '#facc15');
-      drawWorldLabel(groveExitPos.x, 1.8, groveExitPos.z, 'FARM', '#4ade80');
-      for (let fn of groveForageNodes) {
-        if (fn.cooldown <= 0) drawWorldLabel(fn.x, 1.7, fn.z, `FORAGE ${fn.reward.toUpperCase()}`, '#4ade80');
-      }
+      projectLabel(groveExitPos.x, 2.2, groveExitPos.z, 'EXIT GROVE');
+      projectLabel(groveShrinePos.x, 2.8, groveShrinePos.z, 'GROVE SPRING');
+      projectLabel(groveLookoutPos.x, 1.8, groveLookoutPos.z, 'LOOKOUT (+35g)');
     } else if (zone === 'house') {
-      drawWorldLabel(houseLedgerPos.x, 2.1, houseLedgerPos.z, 'UPGRADE (USE)', '#facc15');
-      drawWorldLabel(houseExitPos.x, 1.5, houseExitPos.z, 'EXIT', '#4ade80');
-    } else {
-      if (shrineUsedFloor !== caveFloor) drawWorldLabel(caveShrinePos.x, 2.4, caveShrinePos.z, 'SHRINE (USE)', '#38bdf8');
-      for (let ch of chests) {
-        if (!ch.opened) drawWorldLabel(ch.x, 1.6, ch.z, 'CHEST (USE)', '#facc15');
-      }
+      projectLabel(houseLedgerPos.x, 2.1, houseLedgerPos.z, 'UPGRADE LEDGER');
+      projectLabel(houseExitPos.x, 1.5, houseExitPos.z, 'EXIT HOUSE');
+    } else if (zone === 'cave') {
+      projectLabel(caveRopePos.x, 2.6, caveRopePos.z, 'CLIMB ROPE (OUT)');
+      projectLabel(caveShrinePos.x, 2.5, caveShrinePos.z, shrineUsedFloor === caveFloor ? 'SHRINE USED' : 'SHRINE');
+      projectLabel(caveDownPos.x, 1.9, caveDownPos.z, enemies.some(e => e.isBoss) ? 'DEFEAT BOSS' : `ROUND ${caveFloor + 1} PORTAL`);
       for (let en of enemies) {
-        if (en.windup > 0) drawWorldLabel(en.x, en.radius * 1.9, en.z, '!', '#f87171');
+        const tag = en.isBoss ? `BOSS [${en.bossStyle.toUpperCase()}] ${Math.max(0, en.hp)}/${en.maxHp}` : `${Math.max(0, en.hp)}/${en.maxHp}`;
+        projectLabel(en.x, en.radius * 1.9 + 0.5, en.z, tag, en.isBoss ? 'rgba(127,29,29,0.9)' : 'rgba(15,23,42,0.78)', en.isBoss ? '#fca5a5' : '#fecdd3');
       }
-      drawWorldLabel(caveExitPos.x, 1.8, caveExitPos.z, 'FARM', '#4ade80');
-      drawWorldLabel(caveDownPos.x, 1.8, caveDownPos.z, enemies.some(e => e.isBoss) ? 'BOSS' : `FLOOR ${caveFloor + 1}`, enemies.some(e => e.isBoss) ? '#f43f5e' : '#facc15');
     }
-    tctx.font = 'bold 16px -apple-system, sans-serif';
     for (let ft of floatingTexts) {
       tctx.globalAlpha = Math.max(0, ft.life);
+      tctx.font = 'bold 14px sans-serif';
+      tctx.textAlign = 'center';
       tctx.fillStyle = '#0f172a';
       tctx.fillText(ft.text, ft.x + 1, ft.y + 1);
       tctx.fillStyle = ft.color;
       tctx.fillText(ft.text, ft.x, ft.y);
+      tctx.globalAlpha = 1;
     }
-    tctx.globalAlpha = 1;
     if (gameOver) {
-      tctx.fillStyle = 'rgba(0,0,0,0.68)';
+      tctx.fillStyle = 'rgba(0,0,0,0.65)';
       tctx.fillRect(0, 0, overlay.width, overlay.height);
-      tctx.fillStyle = '#ffffff';
-      tctx.font = 'bold 32px -apple-system, sans-serif';
-      tctx.fillText('KNOCKED OUT', overlay.width / 2, overlay.height / 2 - 14);
+      tctx.fillStyle = '#f87171';
+      tctx.font = 'bold 34px sans-serif';
+      tctx.textAlign = 'center';
+      tctx.fillText('YOU FAINTED', overlay.width / 2, overlay.height * 0.44);
     }
   }
 
-  let lastTime = performance.now();
-  function loop(now = performance.now()) {
-    const dt = Math.min(0.05, (now - lastTime) / 1000);
-    lastTime = now;
+  let lastT = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastT) / 1000);
+    lastT = now;
     update(dt);
-    renderer.render(scene, camera);
-    drawOverlay();
+    render();
     requestAnimationFrame(loop);
   }
-
-  buildFarmScene();
   loadGame();
-  goToFarm();
-  loop();
+  goToOverworld(-14, 4);
+  updateHUD();
+  requestAnimationFrame(loop);
 </script>
 </body>
 </html>
