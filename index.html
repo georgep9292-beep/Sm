@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Crop &amp; Clash — 3D Farm &amp; Adventure RPG</title>
+  <title>Crop &amp; Clash — Unified 3D Farm &amp; Adventure RPG</title>
   <style>
     * {
       box-sizing: border-box;
@@ -25,10 +25,7 @@
 
     #game-container {
       position: fixed;
-      top: 0;
-      right: 0;
-      bottom: 0;
-      left: 0;
+      inset: 0;
       z-index: 1;
     }
 
@@ -47,7 +44,7 @@
     }
 
     #hud-stats {
-      background: rgba(15, 23, 42, 0.78);
+      background: rgba(15, 23, 42, 0.82);
       border: 1px solid rgba(255, 255, 255, 0.16);
       border-radius: 10px;
       padding: 8px 12px;
@@ -65,7 +62,7 @@
     }
 
     .hud-btn {
-      background: rgba(30, 41, 59, 0.9);
+      background: rgba(30, 41, 59, 0.92);
       color: #f8fafc;
       border: 1px solid rgba(255, 255, 255, 0.22);
       border-radius: 8px;
@@ -78,7 +75,7 @@
 
     .hud-btn:active {
       transform: scale(0.97);
-      background: rgba(51, 65, 85, 0.95);
+      background: rgba(51, 65, 85, 0.96);
     }
 
     #interact-prompt {
@@ -87,8 +84,8 @@
       left: 50%;
       transform: translateX(-50%);
       z-index: 20;
-      background: rgba(15, 23, 42, 0.85);
-      border: 1px solid rgba(250, 204, 21, 0.55);
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(250, 204, 21, 0.6);
       color: #fef08a;
       border-radius: 999px;
       padding: 6px 14px;
@@ -104,7 +101,7 @@
 
     #popups {
       position: fixed;
-      top: 64px;
+      top: 66px;
       right: 12px;
       z-index: 25;
       display: flex;
@@ -115,7 +112,7 @@
     }
 
     .toast-msg {
-      background: rgba(15, 23, 42, 0.9);
+      background: rgba(15, 23, 42, 0.92);
       border-left: 3px solid #facc15;
       color: #f8fafc;
       padding: 8px 12px;
@@ -132,8 +129,8 @@
       width: 112px;
       height: 112px;
       border-radius: 50%;
-      background: rgba(15, 23, 42, 0.45);
-      border: 2px solid rgba(255, 255, 255, 0.25);
+      background: rgba(15, 23, 42, 0.48);
+      border: 2px solid rgba(255, 255, 255, 0.26);
       z-index: 30;
       pointer-events: auto;
     }
@@ -147,7 +144,7 @@
       margin-top: -22px;
       margin-left: -22px;
       border-radius: 50%;
-      background: rgba(250, 204, 21, 0.85);
+      background: rgba(250, 204, 21, 0.88);
       border: 2px solid #ffffff;
       pointer-events: none;
     }
@@ -216,6 +213,1464 @@
   </div>
 
   <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
-  <script type="module" src="./main.js"></script>
+  <script>
+    const SURFACE_PROFILES = {
+      grass: { name: 'grass', accelMult: 1.0, damping: 0.0022, maxSpeedMult: 1.0, slip: 0.0, footstepInterval: 0.34 },
+      dirt: { name: 'dirt', accelMult: 1.05, damping: 0.0018, maxSpeedMult: 1.04, slip: 0.02, footstepInterval: 0.31 },
+      mud: { name: 'mud', accelMult: 0.65, damping: 0.0004, maxSpeedMult: 0.68, slip: 0.05, footstepInterval: 0.45 },
+      stone: { name: 'stone', accelMult: 1.1, damping: 0.0026, maxSpeedMult: 1.08, slip: 0.01, footstepInterval: 0.29 },
+      water: { name: 'water', accelMult: 0.58, damping: 0.0003, maxSpeedMult: 0.62, slip: 0.08, footstepInterval: 0.48 },
+      ice: { name: 'ice', accelMult: 0.42, damping: 0.28, maxSpeedMult: 1.18, slip: 0.85, footstepInterval: 0.38 }
+    };
+
+    class SpatialHash {
+      constructor(cellSize = 4.0) {
+        this.cellSize = cellSize;
+        this.invCell = 1.0 / cellSize;
+        this.buckets = new Map();
+      }
+      clear() { this.buckets.clear(); }
+      _key(cx, cz) { return `${cx},${cz}`; }
+      _cellCoord(v) { return Math.floor(v * this.invCell); }
+      insert(item, x, z, radius = 0.5) {
+        const minX = this._cellCoord(x - radius);
+        const maxX = this._cellCoord(x + radius);
+        const minZ = this._cellCoord(z - radius);
+        const maxZ = this._cellCoord(z + radius);
+        for (let cx = minX; cx <= maxX; cx++) {
+          for (let cz = minZ; cz <= maxZ; cz++) {
+            const key = this._key(cx, cz);
+            let bucket = this.buckets.get(key);
+            if (!bucket) {
+              bucket = [];
+              this.buckets.set(key, bucket);
+            }
+            bucket.push(item);
+          }
+        }
+      }
+      queryCircle(x, z, radius, outSet = new Set()) {
+        const minX = this._cellCoord(x - radius);
+        const maxX = this._cellCoord(x + radius);
+        const minZ = this._cellCoord(z - radius);
+        const maxZ = this._cellCoord(z + radius);
+        for (let cx = minX; cx <= maxX; cx++) {
+          for (let cz = minZ; cz <= maxZ; cz++) {
+            const bucket = this.buckets.get(this._key(cx, cz));
+            if (!bucket) continue;
+            for (let i = 0; i < bucket.length; i++) outSet.add(bucket[i]);
+          }
+        }
+        return outSet;
+      }
+    }
+
+    class PhysicsWorld {
+      constructor() {
+        this.circleColliders = [];
+        this.boxColliders = [];
+        this.surfaceZones = [];
+        this.spatialGrid = new SpatialHash(4.0);
+        this._queryCache = new Set();
+        this.particles = [];
+        this.particlePool = [];
+        this.maxActiveParticles = 260;
+        this.hitStopTimer = 0;
+        this.shakeTime = 0;
+        this.shakeDuration = 0;
+        this.shakeIntensity = 0;
+        this.trauma = 0;
+        this.camPos = new THREE.Vector3(0, 12.5, 13);
+        this.camLook = new THREE.Vector3(0, 0.8, 0);
+        this.camZoom = 1.0;
+        this.targetZoom = 1.0;
+      }
+
+      clearColliders() {
+        this.circleColliders.length = 0;
+        this.boxColliders.length = 0;
+        this.surfaceZones.length = 0;
+        this.spatialGrid.clear();
+      }
+
+      addCircleCollider(x, z, radius, tag = 'prop') {
+        const col = { kind: 'circle', x, z, radius, tag };
+        this.circleColliders.push(col);
+        this.spatialGrid.insert(col, x, z, radius);
+        return col;
+      }
+
+      addBoxCollider(x, z, width, depth, tag = 'box') {
+        const halfW = width * 0.5;
+        const halfD = depth * 0.5;
+        const col = { kind: 'box', x, z, width, depth, halfW, halfD, tag };
+        this.boxColliders.push(col);
+        this.spatialGrid.insert(col, x, z, Math.max(halfW, halfD) * 1.4142);
+        return col;
+      }
+
+      addSurfaceZone(x, z, width, depth, surfaceType = 'dirt', elevation = 0) {
+        const zone = {
+          x, z, width, depth,
+          halfW: width * 0.5,
+          halfD: depth * 0.5,
+          surfaceType,
+          profile: SURFACE_PROFILES[surfaceType] || SURFACE_PROFILES.grass,
+          elevation
+        };
+        this.surfaceZones.push(zone);
+        return zone;
+      }
+
+      sampleSurface(x, z) {
+        for (let i = this.surfaceZones.length - 1; i >= 0; i--) {
+          const zne = this.surfaceZones[i];
+          if (Math.abs(x - zne.x) <= zne.halfW && Math.abs(z - zne.z) <= zne.halfD) {
+            return zne;
+          }
+        }
+        return { surfaceType: 'grass', profile: SURFACE_PROFILES.grass, elevation: 0 };
+      }
+
+      clampToBounds(body, bounds, margin = 0.75) {
+        const limit = Math.max(1, bounds - margin);
+        if (body.x < -limit) { body.x = -limit; if (body.vx < 0) body.vx = 0; }
+        else if (body.x > limit) { body.x = limit; if (body.vx > 0) body.vx = 0; }
+        if (body.z < -limit) { body.z = -limit; if (body.vz < 0) body.vz = 0; }
+        else if (body.z > limit) { body.z = limit; if (body.vz > 0) body.vz = 0; }
+      }
+
+      resolveSingleCircle(body, c, radius) {
+        const dx = body.x - c.x;
+        const dz = body.z - c.z;
+        const minDist = radius + c.radius;
+        const distSq = dx * dx + dz * dz;
+        if (distSq >= minDist * minDist) return;
+        const dist = Math.sqrt(distSq) || 0.0001;
+        const nx = dx / dist;
+        const nz = dz / dist;
+        const overlap = minDist - dist;
+        body.x += nx * overlap;
+        body.z += nz * overlap;
+        const vn = body.vx * nx + body.vz * nz;
+        if (vn < 0) { body.vx -= vn * nx; body.vz -= vn * nz; }
+      }
+
+      resolveSingleBox(body, b, radius) {
+        const closestX = Math.max(b.x - b.halfW, Math.min(body.x, b.x + b.halfW));
+        const closestZ = Math.max(b.z - b.halfD, Math.min(body.z, b.z + b.halfD));
+        const dx = body.x - closestX;
+        const dz = body.z - closestZ;
+        const distSq = dx * dx + dz * dz;
+        if (distSq >= radius * radius) return;
+        if (distSq > 0.000001) {
+          const dist = Math.sqrt(distSq);
+          const nx = dx / dist;
+          const nz = dz / dist;
+          const overlap = radius - dist;
+          body.x += nx * overlap;
+          body.z += nz * overlap;
+          const vn = body.vx * nx + body.vz * nz;
+          if (vn < 0) { body.vx -= vn * nx; body.vz -= vn * nz; }
+        }
+      }
+
+      resolveCollisions(body, radius) {
+        this._queryCache.clear();
+        this.spatialGrid.queryCircle(body.x, body.z, radius + 5.0, this._queryCache);
+        if (this._queryCache.size === 0) {
+          for (let i = 0; i < this.circleColliders.length; i++) this.resolveSingleCircle(body, this.circleColliders[i], radius);
+          for (let i = 0; i < this.boxColliders.length; i++) this.resolveSingleBox(body, this.boxColliders[i], radius);
+          return;
+        }
+        for (const item of this._queryCache) {
+          if (item.kind === 'circle') this.resolveSingleCircle(body, item, radius);
+          else if (item.kind === 'box') this.resolveSingleBox(body, item, radius);
+        }
+      }
+
+      separateBodies(bodyA, radiusA, bodyB, radiusB, weightA = 0.5) {
+        const dx = bodyB.x - bodyA.x;
+        const dz = bodyB.z - bodyA.z;
+        const minDist = radiusA + radiusB;
+        const distSq = dx * dx + dz * dz;
+        if (distSq >= minDist * minDist) return;
+        const dist = Math.sqrt(distSq) || 0.0001;
+        const nx = dx / dist;
+        const nz = dz / dist;
+        const overlap = minDist - dist;
+        bodyA.x -= nx * overlap * weightA;
+        bodyA.z -= nz * overlap * weightA;
+        bodyB.x += nx * overlap * (1 - weightA);
+        bodyB.z += nz * overlap * (1 - weightA);
+      }
+
+      stepBody(body, ix, iz, dt, opts = {}) {
+        if (this.hitStopTimer > 0 && opts.ignoreHitStop !== true) return this.sampleSurface(body.x, body.z);
+        const surf = this.sampleSurface(body.x, body.z);
+        const prof = surf.profile;
+        const accel = (opts.accel ?? 44) * prof.accelMult;
+        const maxSpeed = (opts.maxSpeed ?? 9.5) * prof.maxSpeedMult;
+        const radius = opts.radius ?? 0.55;
+        const bounds = opts.bounds ?? 22;
+
+        const len = Math.hypot(ix, iz);
+        const nx = len > 1 ? ix / len : ix;
+        const nz = len > 1 ? iz / len : iz;
+
+        if (Math.hypot(nx, nz) > 0.04) {
+          body.vx += nx * accel * dt;
+          body.vz += nz * accel * dt;
+          if (body.dirX !== undefined && body.dirZ !== undefined) {
+            const dLen = Math.hypot(nx, nz) || 1;
+            body.dirX = nx / dLen;
+            body.dirZ = nz / dLen;
+          }
+        }
+
+        const decay = Math.pow(opts.damping ?? prof.damping, dt);
+        body.vx *= decay;
+        body.vz *= decay;
+
+        const speed = Math.hypot(body.vx, body.vz);
+        if (speed > maxSpeed && (!body.dashTimer || body.dashTimer <= 0)) {
+          const blend = Math.min(1, dt * 10);
+          const nextSpd = speed + (maxSpeed - speed) * blend;
+          body.vx = (body.vx / speed) * nextSpd;
+          body.vz = (body.vz / speed) * nextSpd;
+        }
+
+        if (body.dashTimer && body.dashTimer > 0) body.dashTimer = Math.max(0, body.dashTimer - dt);
+
+        const subSteps = Math.max(1, Math.min(5, Math.ceil((speed * dt) / Math.max(0.18, radius * 0.45))));
+        const subDt = dt / subSteps;
+        for (let s = 0; s < subSteps; s++) {
+          body.x += body.vx * subDt;
+          body.z += body.vz * subDt;
+          this.resolveCollisions(body, radius);
+          this.clampToBounds(body, bounds, radius + 0.35);
+        }
+
+        if (body.stepTimer !== undefined && speed > 0.8) {
+          body.stepTimer -= dt * (speed / Math.max(1, maxSpeed));
+          if (body.stepTimer <= 0) {
+            body.stepTimer = prof.footstepInterval;
+            body.lastSurface = surf.surfaceType;
+            if (typeof opts.onFootstep === 'function') opts.onFootstep(body.x, body.z, surf.surfaceType);
+          }
+        }
+        return surf;
+      }
+
+      applyKnockback(target, sourceX, sourceZ, strength = 10) {
+        let dx = target.x - sourceX;
+        let dz = target.z - sourceZ;
+        const len = Math.hypot(dx, dz);
+        if (len < 0.001) { dx = 0; dz = 1; } else { dx /= len; dz /= len; }
+        target.vx = (target.vx || 0) + dx * strength;
+        target.vz = (target.vz || 0) + dz * strength;
+      }
+
+      applyImpulse(target, dirX, dirZ, speed = 14) {
+        const len = Math.hypot(dirX, dirZ) || 1;
+        target.vx = (dirX / len) * speed;
+        target.vz = (dirZ / len) * speed;
+      }
+
+      inRadius(ax, az, bx, bz, radius) {
+        const dx = ax - bx;
+        const dz = az - bz;
+        return dx * dx + dz * dz <= radius * radius;
+      }
+
+      inCone(originX, originZ, dirX, dirZ, targetX, targetZ, range, minDot = 0.25) {
+        const dx = targetX - originX;
+        const dz = targetZ - originZ;
+        const dist = Math.hypot(dx, dz);
+        if (dist > range) return false;
+        if (dist < 0.001) return true;
+        return ((dx / dist) * dirX + (dz / dist) * dirZ) >= minDot;
+      }
+
+      setHitStop(duration = 0.04) { this.hitStopTimer = Math.max(this.hitStopTimer, duration); }
+      updateHitStop(dt) {
+        if (this.hitStopTimer > 0) { this.hitStopTimer = Math.max(0, this.hitStopTimer - dt); return true; }
+        return false;
+      }
+
+      addShake(intensity = 0.25, duration = 0.16) {
+        this.shakeIntensity = Math.max(this.shakeIntensity, intensity);
+        this.shakeDuration = Math.max(duration, 0.05);
+        this.shakeTime = this.shakeDuration;
+        this.trauma = Math.min(1.0, this.trauma + Math.min(0.65, intensity * 1.4));
+      }
+
+      computeShakeOffset(dt) {
+        let x = 0, y = 0;
+        if (this.shakeTime > 0) {
+          this.shakeTime = Math.max(0, this.shakeTime - dt);
+          const mag = this.shakeIntensity * (this.shakeTime / this.shakeDuration);
+          x += (Math.random() * 2 - 1) * mag;
+          y += (Math.random() * 2 - 1) * mag * 0.7;
+          if (this.shakeTime === 0) this.shakeIntensity = 0;
+        }
+        if (this.trauma > 0) {
+          this.trauma = Math.max(0, this.trauma - dt * 1.65);
+          const curve = this.trauma * this.trauma * 0.55;
+          x += (Math.random() * 2 - 1) * curve;
+          y += (Math.random() * 2 - 1) * curve * 0.75;
+        }
+        return { x, y };
+      }
+
+      updateCamera(camera, px, pz, dirX, dirZ, dt) {
+        const leadX = (dirX || 0) * 1.4;
+        const leadZ = (dirZ || -1) * 1.4;
+        const rate = 1 - Math.exp(-8.5 * dt);
+        this.camPos.x += ((px + leadX * 0.55) - this.camPos.x) * rate;
+        this.camPos.y += (12.5 - this.camPos.y) * rate;
+        this.camPos.z += ((pz + 13.0 + leadZ * 0.55) - this.camPos.z) * rate;
+        this.camLook.x += ((px + leadX) - this.camLook.x) * rate;
+        this.camLook.y += (0.8 - this.camLook.y) * rate;
+        this.camLook.z += ((pz + leadZ) - this.camLook.z) * rate;
+        const sh = this.computeShakeOffset(dt);
+        camera.position.set(this.camPos.x + sh.x, this.camPos.y + sh.y, this.camPos.z);
+        camera.lookAt(this.camLook.x, this.camLook.y, this.camLook.z);
+      }
+
+      _acquireParticle(scene, color, size) {
+        const entry = this.particlePool.pop();
+        if (entry) {
+          entry.mesh.material.color.setHex(color);
+          entry.mesh.material.opacity = 1;
+          entry.mesh.visible = true;
+          entry.mesh.scale.setScalar(size);
+          if (entry.mesh.parent !== scene) scene.add(entry.mesh);
+          return entry.mesh;
+        }
+        const mesh = new THREE.Mesh(
+          new THREE.BoxGeometry(1, 1, 1),
+          new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 1 })
+        );
+        mesh.scale.setScalar(size);
+        scene.add(mesh);
+        return mesh;
+      }
+
+      spawnBurst(scene, x, y, z, color = 0xfacc15, count = 8, speed = 5.0, size = 0.24) {
+        for (let i = 0; i < count; i++) {
+          if (this.particles.length >= this.maxActiveParticles) break;
+          const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
+          const spd = speed * (0.45 + Math.random() * 0.75);
+          const mesh = this._acquireParticle(scene, color, size);
+          mesh.position.set(x, y, z);
+          this.particles.push({
+            mesh, baseSize: size,
+            vx: Math.cos(ang) * spd,
+            vy: 2.0 + Math.random() * (speed * 0.65),
+            vz: Math.sin(ang) * spd,
+            life: 0.35 + Math.random() * 0.25,
+            maxLife: 0.6
+          });
+        }
+      }
+
+      spawnDirectionalSpray(scene, x, y, z, dirX, dirZ, spread = 0.7, color = 0xfacc15, count = 6, speed = 6.0) {
+        const base = Math.atan2(dirZ || -1, dirX || 0);
+        for (let i = 0; i < count; i++) {
+          if (this.particles.length >= this.maxActiveParticles) break;
+          const ang = base + (Math.random() - 0.5) * spread;
+          const spd = speed * (0.55 + Math.random() * 0.65);
+          const mesh = this._acquireParticle(scene, color, 0.22);
+          mesh.position.set(x, y, z);
+          this.particles.push({
+            mesh, baseSize: 0.22,
+            vx: Math.cos(ang) * spd,
+            vy: 1.5 + Math.random() * 3.2,
+            vz: Math.sin(ang) * spd,
+            life: 0.28 + Math.random() * 0.18,
+            maxLife: 0.46
+          });
+        }
+      }
+
+      updateParticles(dt) {
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+          const p = this.particles[i];
+          p.life -= dt;
+          if (p.life <= 0) {
+            p.mesh.visible = false;
+            this.particlePool.push({ mesh: p.mesh });
+            this.particles.splice(i, 1);
+            continue;
+          }
+          p.vy -= 15.0 * dt;
+          p.mesh.position.x += p.vx * dt;
+          p.mesh.position.y += p.vy * dt;
+          p.mesh.position.z += p.vz * dt;
+          if (p.mesh.position.y < 0.1) {
+            p.mesh.position.y = 0.1;
+            p.vy = Math.abs(p.vy) * 0.35;
+          }
+          const ratio = Math.max(0, p.life / p.maxLife);
+          p.mesh.material.opacity = ratio;
+          p.mesh.scale.setScalar(p.baseSize * (0.35 + ratio * 0.75));
+        }
+      }
+    }
+
+    const REGIONS = {
+      homestead: { id: 'homestead', label: 'Homestead Farm', bounds: 22, groundColor: 0x4d7c0f, defaultSpawn: { x: 0, z: 4 } },
+      village: { id: 'village', label: 'Sunstone Village', bounds: 22, groundColor: 0x65a30d, defaultSpawn: { x: 0, z: 12 } },
+      wilds: { id: 'wilds', label: 'Sunlit Wilds & Ruins', bounds: 24, groundColor: 0x3f6212, defaultSpawn: { x: 0, z: 15 } },
+      cavern: { id: 'cavern', label: 'Echoing Cavern', bounds: 22, groundColor: 0x1e293b, defaultSpawn: { x: 0, z: 14 } }
+    };
+
+    class WorldManager {
+      constructor(scene, hemiLight, dirLight, physics) {
+        this.scene = scene;
+        this.hemiLight = hemiLight;
+        this.dirLight = dirLight;
+        this.physics = physics;
+        this.worldRoot = new THREE.Group();
+        this.scene.add(this.worldRoot);
+        this.currentRegionId = 'homestead';
+        this.region = REGIONS.homestead;
+        this.timeOfDay = 0.28;
+        this.weather = 'Clear';
+        this.weatherTimer = 18;
+        this.plots = [];
+        this.ores = [];
+        this.interactables = [];
+        this.animatedProps = [];
+      }
+
+      clearRegion() {
+        while (this.worldRoot.children.length > 0) this.worldRoot.remove(this.worldRoot.children[0]);
+        this.plots.length = 0;
+        this.ores.length = 0;
+        this.interactables.length = 0;
+        this.animatedProps.length = 0;
+        this.physics.clearColliders();
+      }
+
+      _addBoxProp(x, y, z, w, h, d, color, colliderRadius = 0) {
+        const mesh = new THREE.Mesh(
+          new THREE.BoxGeometry(w, h, d),
+          new THREE.MeshLambertMaterial({ color })
+        );
+        mesh.position.set(x, y, z);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        this.worldRoot.add(mesh);
+        if (colliderRadius > 0) this.physics.addCircleCollider(x, z, colliderRadius, 'prop');
+        return mesh;
+      }
+
+      _addPortal(x, z, targetRegion, targetSpawn, label, color = 0x38bdf8) {
+        const pad = new THREE.Mesh(
+          new THREE.CylinderGeometry(1.45, 1.65, 0.14, 20),
+          new THREE.MeshLambertMaterial({ color })
+        );
+        pad.position.set(x, 0.07, z);
+        pad.receiveShadow = true;
+        this.worldRoot.add(pad);
+
+        const beacon = new THREE.Mesh(
+          new THREE.BoxGeometry(0.45, 1.35, 0.45),
+          new THREE.MeshLambertMaterial({ color })
+        );
+        beacon.position.set(x + 1.35, 0.68, z);
+        beacon.castShadow = true;
+        this.worldRoot.add(beacon);
+
+        this.interactables.push({
+          type: 'portal', x, z, radius: 2.1, label, targetRegion, targetSpawn, mesh: pad
+        });
+      }
+
+      loadRegion(regionId, spawnOverride = null, adventures = null) {
+        this.clearRegion();
+        const reg = REGIONS[regionId] || REGIONS.homestead;
+        this.currentRegionId = reg.id;
+        this.region = reg;
+
+        const ground = new THREE.Mesh(
+          new THREE.PlaneGeometry(reg.bounds * 2.4, reg.bounds * 2.4),
+          new THREE.MeshLambertMaterial({ color: reg.groundColor })
+        );
+        ground.rotation.x = -Math.PI / 2;
+        ground.receiveShadow = true;
+        this.worldRoot.add(ground);
+
+        if (reg.id === 'homestead') {
+          this.physics.addSurfaceZone(0, 6, 4.2, 16, 'dirt');
+          this.physics.addSurfaceZone(-6.5, -2, 7, 7, 'mud');
+          this._addBoxProp(-7.5, 1.4, -7.5, 4.4, 2.8, 3.8, 0x9a3412, 2.1);
+          this._addBoxProp(7.5, 1.2, -7.0, 3.6, 2.4, 3.4, 0x78350f, 1.8);
+          this._addBoxProp(3.8, 0.45, 2.5, 1.3, 0.9, 1.3, 0xf97316, 0.75);
+          this.interactables.push({ type: 'campfire', x: 3.8, z: 2.5, radius: 2.0, label: '[E] Rest & Extract Loot' });
+
+          this._addBoxProp(-3.5, 0.5, 4.5, 1.4, 1.0, 1.4, 0x64748b, 0.8);
+          this.interactables.push({ type: 'well', x: -3.5, z: 4.5, radius: 2.0, label: '[E] Draw Well Water (+15g)' });
+
+          for (let row = 0; row < 2; row++) {
+            for (let col = 0; col < 3; col++) {
+              const px = -7.5 + col * 2.1;
+              const pz = -3.2 + row * 2.2;
+              const soil = new THREE.Mesh(
+                new THREE.BoxGeometry(1.6, 0.16, 1.6),
+                new THREE.MeshLambertMaterial({ color: 0x451a03 })
+              );
+              soil.position.set(px, 0.08, pz);
+              soil.receiveShadow = true;
+              this.worldRoot.add(soil);
+
+              const sprout = new THREE.Mesh(
+                new THREE.BoxGeometry(0.65, 0.65, 0.65),
+                new THREE.MeshLambertMaterial({ color: 0xa855f7 })
+              );
+              sprout.position.set(px, 0.45, pz);
+              sprout.visible = false;
+              this.worldRoot.add(sprout);
+
+              this.plots.push({ x: px, z: pz, stage: 0, growth: 0, growRate: 1.0, sellValue: 18, cropId: null, sprout });
+            }
+          }
+
+          this._addPortal(0, -14.5, 'wilds', { x: 0, z: 14.5 }, '[E] Travel North: Sunlit Wilds', 0x4ade80);
+          this._addPortal(14.5, 0, 'village', { x: -14.5, z: 0 }, '[E] Travel East: Sunstone Village', 0xfacc15);
+        } else if (reg.id === 'village') {
+          this.physics.addSurfaceZone(0, 0, 10, 24, 'stone');
+          this._addBoxProp(0, 0.55, 0, 2.2, 1.1, 2.2, 0x38bdf8, 1.15);
+          this.interactables.push({ type: 'village_fountain', x: 0, z: 0, radius: 2.3, label: '[E] Fountain Blessing' });
+
+          this._addBoxProp(-6.5, 1.1, -4.5, 3.2, 2.2, 2.4, 0xb45309, 1.6);
+          this.interactables.push({ type: 'village_stall', x: -6.5, z: -4.5, radius: 2.3, label: '[E] Market Trade (+20g & Ration)' });
+
+          this._addBoxProp(6.5, 1.0, -4.5, 2.0, 2.0, 1.2, 0x92400e, 1.1);
+          this.interactables.push({ type: 'bulletin_board', x: 6.5, z: -4.5, radius: 2.2, label: '[E] Cycle Expedition' });
+
+          const flMesh = this._addBoxProp(5.5, 0.35, 5.5, 0.8, 0.7, 0.8, 0xf472b6, 0);
+          this.interactables.push({ type: 'village_flower', x: 5.5, z: 5.5, radius: 1.9, label: '[E] Gather Wildflowers (+12g)', mesh: flMesh, cooldown: 0 });
+
+          this._addPortal(-16.5, 0, 'homestead', { x: 12.5, z: 0 }, '[E] Return West: Homestead Farm', 0x4ade80);
+        } else if (reg.id === 'wilds') {
+          this.physics.addSurfaceZone(0, 0, 6, 28, 'dirt');
+          this._addBoxProp(-7.5, 1.7, -5.5, 1.5, 3.4, 1.5, 0x475569, 0.9);
+          this.interactables.push({ type: 'obelisk', x: -7.5, z: -5.5, radius: 2.3, label: '[E] Attune Ancient Obelisk (+2 ATK)', used: false });
+
+          this._addBoxProp(8.0, 0.45, 7.0, 1.2, 0.9, 1.2, 0xeab308, 0.7);
+          this.interactables.push({ type: 'forage_cache', x: 8.0, z: 7.0, radius: 2.0, label: '[E] Open Supply Cache', used: false });
+
+          this._addBoxProp(-6.0, 1.4, 6.0, 1.5, 2.8, 1.5, 0x166534, 0.85);
+          this._addBoxProp(6.5, 1.5, -7.5, 1.6, 3.0, 1.6, 0x166534, 0.9);
+
+          this._addPortal(0, 17.5, 'homestead', { x: 0, z: -12.5 }, '[E] Return South: Homestead Farm', 0x4ade80);
+          this._addPortal(0, -17.5, 'cavern', { x: 0, z: 13.0 }, '[E] Descend North: Echoing Cavern', 0xc084fc);
+        } else if (reg.id === 'cavern') {
+          const oreCoords = [
+            { x: -6.0, z: -5.0, gold: 28, color: 0x38bdf8 },
+            { x: 6.0, z: -5.0, gold: 32, color: 0xfacc15 },
+            { x: 0.0, z: -12.0, gold: 45, color: 0xf43f5e },
+            { x: -7.5, z: 4.0, gold: 24, color: 0xc084fc }
+          ];
+          for (let i = 0; i < oreCoords.length; i++) {
+            const oc = oreCoords[i];
+            const mesh = this._addBoxProp(oc.x, 0.7, oc.z, 1.4, 1.4, 1.4, oc.color, 0.85);
+            this.ores.push({ x: oc.x, z: oc.z, hp: 3, gold: oc.gold, color: oc.color, broken: false, mesh });
+          }
+          this._addPortal(0, 16.5, 'wilds', { x: 0, z: -15.0 }, '[E] Ascend South: Sunlit Wilds', 0x4ade80);
+        }
+
+        if (adventures && typeof adventures.onRegionEntered === 'function') {
+          adventures.onRegionEntered(reg.id, this);
+        }
+
+        return spawnOverride ? { x: spawnOverride.x, z: spawnOverride.z } : { ...reg.defaultSpawn };
+      }
+
+      findNearestInteractable(px, pz) {
+        let best = null;
+        let bestDist = Infinity;
+
+        for (let i = 0; i < this.interactables.length; i++) {
+          const item = this.interactables[i];
+          if (item.used || (item.cooldown && item.cooldown > 0)) continue;
+          const d = Math.hypot(px - item.x, pz - item.z);
+          if (d <= item.radius && d < bestDist) {
+            bestDist = d;
+            best = item;
+          }
+        }
+
+        for (let i = 0; i < this.plots.length; i++) {
+          const p = this.plots[i];
+          const d = Math.hypot(px - p.x, pz - p.z);
+          if (d <= 1.75 && d < bestDist) {
+            bestDist = d;
+            if (p.stage === 0) best = { type: 'plant_plot', plot: p, label: '[E] Plant Seed' };
+            else if (p.stage === 2) best = { type: 'harvest_plot', plot: p, label: '[E] Harvest Crop' };
+            else best = { type: 'growing_plot', plot: p, label: 'Growing...' };
+          }
+        }
+
+        return best;
+      }
+
+      getTimeLabel() {
+        if (this.timeOfDay < 0.25) return 'Dawn';
+        if (this.timeOfDay < 0.65) return 'Day';
+        if (this.timeOfDay < 0.82) return 'Dusk';
+        return 'Night';
+      }
+
+      update(dt) {
+        this.timeOfDay = (this.timeOfDay + dt * 0.018) % 1.0;
+        const sunAngle = this.timeOfDay * Math.PI * 2;
+        const daylight = Math.max(0.28, Math.sin(sunAngle));
+
+        if (this.hemiLight) this.hemiLight.intensity = 0.45 + daylight * 0.55;
+        if (this.dirLight) {
+          this.dirLight.intensity = 0.35 + daylight * 0.85;
+          this.dirLight.position.set(Math.cos(sunAngle) * 18, Math.max(5, Math.sin(sunAngle) * 24), 12);
+        }
+
+        this.weatherTimer -= dt;
+        if (this.weatherTimer <= 0) {
+          this.weather = this.weather === 'Clear' ? 'Rain' : 'Clear';
+          this.weatherTimer = 18 + Math.random() * 14;
+        }
+
+        for (let i = 0; i < this.interactables.length; i++) {
+          const item = this.interactables[i];
+          if (item.cooldown && item.cooldown > 0) {
+            item.cooldown = Math.max(0, item.cooldown - dt);
+            if (item.cooldown === 0 && item.mesh) item.mesh.visible = true;
+          }
+        }
+      }
+    }
+
+    const ENEMY_ARCHETYPES = {
+      boggle: { id: 'boggle', name: 'Field Boggle', maxHp: 28, atk: 6, speed: 4.1, radius: 0.62, goldMin: 12, goldMax: 22, lootLabel: 'Wild Berry', lootValue: 14, color: 0x65a30d, accentColor: 0xa3e635, aggroRange: 9.5, attackRange: 1.55, windupTime: 0.42, recoveryTime: 0.65, knockbackResist: 0.15 },
+      bramble_hound: { id: 'bramble_hound', name: 'Bramble Hound', maxHp: 38, atk: 8, speed: 5.4, radius: 0.68, goldMin: 18, goldMax: 30, lootLabel: 'Thorn Pelt', lootValue: 20, color: 0x92400e, accentColor: 0xf59e0b, aggroRange: 11.5, attackRange: 1.75, windupTime: 0.34, recoveryTime: 0.55, knockbackResist: 0.25 },
+      ruin_sentinel: { id: 'ruin_sentinel', name: 'Ruin Sentinel', maxHp: 72, atk: 12, speed: 3.2, radius: 0.88, goldMin: 35, goldMax: 55, lootLabel: 'Rune Shard', lootValue: 32, color: 0x475569, accentColor: 0x38bdf8, aggroRange: 10.5, attackRange: 2.15, windupTime: 0.62, recoveryTime: 0.85, knockbackResist: 0.65 },
+      crystal_mite: { id: 'crystal_mite', name: 'Crystal Mite', maxHp: 34, atk: 9, speed: 5.0, radius: 0.6, goldMin: 16, goldMax: 26, lootLabel: 'Quartz Chip', lootValue: 18, color: 0x0284c7, accentColor: 0x7dd3fc, aggroRange: 10.5, attackRange: 1.6, windupTime: 0.36, recoveryTime: 0.58, knockbackResist: 0.2 },
+      cavern_stalker: { id: 'cavern_stalker', name: 'Deep Stalker', maxHp: 56, atk: 13, speed: 4.9, radius: 0.74, goldMin: 26, goldMax: 42, lootLabel: 'Shadow Silk', lootValue: 28, color: 0x581c87, accentColor: 0xc084fc, aggroRange: 12.0, attackRange: 1.9, windupTime: 0.45, recoveryTime: 0.68, knockbackResist: 0.35 },
+      golem_warden: { id: 'golem_warden', name: 'Cavern Warden', maxHp: 115, atk: 17, speed: 2.9, radius: 1.05, goldMin: 55, goldMax: 85, lootLabel: 'Heartstone', lootValue: 55, color: 0x334155, accentColor: 0xf43f5e, aggroRange: 12.5, attackRange: 2.4, windupTime: 0.75, recoveryTime: 0.95, knockbackResist: 0.8 }
+    };
+
+    const EXPEDITIONS = [
+      { id: 'exp_obelisk', title: 'Attune the Wilds Obelisk', rewardGold: 75, rewardRations: 1 },
+      { id: 'exp_wilds_clear', title: 'Clear the Wilds Patrol', rewardGold: 95, rewardRations: 1 },
+      { id: 'exp_cavern_veins', title: 'Mine the Echoing Cavern', rewardGold: 120, rewardRations: 2 },
+      { id: 'exp_cavern_warden', title: 'Vanquish the Cavern Warden', rewardGold: 160, rewardRations: 2 }
+    ];
+
+    class AdventureManager {
+      constructor(scene, physics) {
+        this.scene = scene;
+        this.physics = physics;
+        this.enemyRoot = new THREE.Group();
+        this.scene.add(this.enemyRoot);
+        this.enemies = [];
+        this.lootDrops = [];
+        this.expeditionIndex = 0;
+        this.completedExpeditions = new Set();
+      }
+
+      get activeExpedition() {
+        return EXPEDITIONS[this.expeditionIndex % EXPEDITIONS.length];
+      }
+
+      cycleExpedition() {
+        this.expeditionIndex = (this.expeditionIndex + 1) % EXPEDITIONS.length;
+        return this.activeExpedition;
+      }
+
+      clearEnemies() {
+        while (this.enemyRoot.children.length > 0) this.enemyRoot.remove(this.enemyRoot.children[0]);
+        this.enemies.length = 0;
+        this.lootDrops.length = 0;
+      }
+
+      onRegionEntered(regionId, world) {
+        this.clearEnemies();
+        const bounds = world.region ? world.region.bounds : 22;
+        if (regionId === 'wilds') {
+          this._spawnEnemy('boggle', -5.5, 5.5, bounds);
+          this._spawnEnemy('boggle', 5.5, -6.5, bounds);
+          this._spawnEnemy('bramble_hound', 8.0, 6.5, bounds);
+          this._spawnEnemy('ruin_sentinel', -9.0, -9.0, bounds);
+        } else if (regionId === 'cavern') {
+          this._spawnEnemy('crystal_mite', -5.0, -3.5, bounds);
+          this._spawnEnemy('crystal_mite', 5.5, -2.5, bounds);
+          this._spawnEnemy('cavern_stalker', -6.5, 4.5, bounds);
+          this._spawnEnemy('cavern_stalker', 6.5, 5.0, bounds);
+          this._spawnEnemy('golem_warden', 0.0, -8.5, bounds);
+        }
+      }
+
+      _spawnEnemy(archetypeId, x, z, bounds) {
+        const arch = ENEMY_ARCHETYPES[archetypeId];
+        if (!arch) return;
+        const group = new THREE.Group();
+        const body = new THREE.Mesh(
+          new THREE.BoxGeometry(arch.radius * 1.65, arch.radius * 1.5, arch.radius * 1.65),
+          new THREE.MeshLambertMaterial({ color: arch.color })
+        );
+        body.position.y = arch.radius * 0.85;
+        body.castShadow = true;
+
+        const crest = new THREE.Mesh(
+          new THREE.BoxGeometry(arch.radius * 0.9, arch.radius * 0.45, arch.radius * 0.9),
+          new THREE.MeshLambertMaterial({ color: arch.accentColor })
+        );
+        crest.position.y = arch.radius * 1.82;
+        crest.castShadow = true;
+
+        group.add(body, crest);
+        group.position.set(x, 0, z);
+        this.enemyRoot.add(group);
+
+        this.enemies.push({
+          ...arch,
+          hp: arch.maxHp,
+          x, z, vx: 0, vz: 0, dirX: 0, dirZ: 1,
+          homeX: x, homeZ: z, patrolTargetX: x, patrolTargetZ: z, patrolTimer: 0.5,
+          state: 'patrol', stateTimer: 0, attackedThisSwing: false, flashTimer: 0,
+          bounds, group, body, crest
+        });
+      }
+
+      updateEnemies(dt, elapsed, player, onEnemyAttackPlayer) {
+        for (let i = 0; i < this.enemies.length; i++) {
+          const e = this.enemies[i];
+          if (!e || e.hp <= 0) continue;
+
+          if (e.flashTimer > 0) {
+            e.flashTimer = Math.max(0, e.flashTimer - dt);
+            e.body.material.color.setHex(e.flashTimer > 0 ? 0xffffff : e.color);
+          }
+
+          const dxP = player.x - e.x;
+          const dzP = player.z - e.z;
+          const distP = Math.hypot(dxP, dzP);
+          let ix = 0, iz = 0;
+
+          if (e.state === 'stagger') {
+            e.stateTimer -= dt;
+            if (e.stateTimer <= 0) e.state = distP <= e.aggroRange ? 'chase' : 'patrol';
+          } else if (e.state === 'patrol') {
+            if (distP <= e.aggroRange) e.state = 'chase';
+            else {
+              e.patrolTimer -= dt;
+              const dx = e.patrolTargetX - e.x;
+              const dz = e.patrolTargetZ - e.z;
+              const d = Math.hypot(dx, dz);
+              if (d < 0.45 || e.patrolTimer <= 0) {
+                const ang = Math.random() * Math.PI * 2;
+                const rad = 1.5 + Math.random() * 4.0;
+                const lim = Math.max(2, e.bounds - 3);
+                e.patrolTargetX = Math.max(-lim, Math.min(lim, e.homeX + Math.cos(ang) * rad));
+                e.patrolTargetZ = Math.max(-lim, Math.min(lim, e.homeZ + Math.sin(ang) * rad));
+                e.patrolTimer = 1.5 + Math.random() * 2.0;
+              } else {
+                ix = (dx / d) * 0.55;
+                iz = (dz / d) * 0.55;
+              }
+            }
+          } else if (e.state === 'chase') {
+            if (distP > e.aggroRange * 1.35) e.state = 'patrol';
+            else if (distP <= e.attackRange) {
+              e.state = 'windup';
+              e.stateTimer = e.windupTime;
+              e.attackedThisSwing = false;
+              if (distP > 0.001) { e.dirX = dxP / distP; e.dirZ = dzP / distP; }
+            } else if (distP > 0.001) {
+              ix = dxP / distP;
+              iz = dzP / distP;
+            }
+          } else if (e.state === 'windup') {
+            e.stateTimer -= dt;
+            if (e.stateTimer <= 0) {
+              e.state = 'strike';
+              e.stateTimer = 0.16;
+              this.physics.applyImpulse(e, e.dirX, e.dirZ, e.speed * 2.0);
+            }
+          } else if (e.state === 'strike') {
+            e.stateTimer -= dt;
+            if (!e.attackedThisSwing && distP <= e.attackRange + 0.65) {
+              e.attackedThisSwing = true;
+              if (typeof onEnemyAttackPlayer === 'function') onEnemyAttackPlayer(e);
+            }
+            if (e.stateTimer <= 0) { e.state = 'recover'; e.stateTimer = e.recoveryTime; }
+          } else if (e.state === 'recover') {
+            e.stateTimer -= dt;
+            if (e.stateTimer <= 0) e.state = distP <= e.aggroRange ? 'chase' : 'patrol';
+          }
+
+          this.physics.stepBody(e, ix, iz, dt, { accel: 34, maxSpeed: e.speed, radius: e.radius, bounds: e.bounds });
+          for (let j = i + 1; j < this.enemies.length; j++) {
+            const other = this.enemies[j];
+            if (other && other.hp > 0) this.physics.separateBodies(e, e.radius, other, other.radius, 0.5);
+          }
+          e.group.position.set(e.x, 0, e.z);
+          e.group.rotation.y = Math.atan2(e.dirX || 0, e.dirZ || 1);
+          e.crest.position.y = e.radius * 1.82 + Math.sin(elapsed * 5 + i) * 0.05;
+        }
+      }
+
+      dealPlayerAttack(player, atkDamage, range = 2.65, minDot = 0.15, onNotify = null) {
+        let hits = 0;
+        for (let i = this.enemies.length - 1; i >= 0; i--) {
+          const e = this.enemies[i];
+          if (!e || e.hp <= 0) continue;
+          const ok =
+            this.physics.inRadius(player.x, player.z, e.x, e.z, range + e.radius) &&
+            this.physics.inCone(player.x, player.z, player.dirX || 0, player.dirZ || -1, e.x, e.z, range + e.radius, minDot);
+          if (!ok) continue;
+
+          hits++;
+          e.hp -= atkDamage;
+          e.flashTimer = 0.14;
+          this.physics.applyKnockback(e, player.x, player.z, Math.max(2.5, 11.0 * (1 - (e.knockbackResist || 0))));
+          this.physics.spawnBurst(this.scene, e.x, 0.9, e.z, e.accentColor, 7, 5.2, 0.22);
+
+          if (e.hp <= 0) {
+            const gold = e.goldMin + Math.floor(Math.random() * Math.max(1, e.goldMax - e.goldMin + 1));
+            this._spawnLoot(e.x, e.z, 'gold', `${gold}g`, gold, 0xfacc15);
+            this._spawnLoot(e.x + 0.5, e.z, 'loot', e.lootLabel, e.lootValue, e.accentColor);
+            this.physics.spawnBurst(this.scene, e.x, 0.85, e.z, 0xf97316, 12, 6.2, 0.26);
+            this.enemyRoot.remove(e.group);
+            this.enemies.splice(i, 1);
+            if (onNotify) onNotify(`Defeated ${e.name}! Dropped ${gold}g & ${e.lootLabel}.`);
+          }
+        }
+        if (hits > 0) {
+          this.physics.setHitStop(0.035);
+          this.physics.addShake(0.18, 0.12);
+        }
+        return hits;
+      }
+
+      _spawnLoot(x, z, kind, label, value, color) {
+        const mesh = new THREE.Mesh(
+          new THREE.BoxGeometry(0.55, 0.55, 0.55),
+          new THREE.MeshLambertMaterial({ color })
+        );
+        mesh.position.set(x, 0.45, z);
+        mesh.castShadow = true;
+        this.enemyRoot.add(mesh);
+        this.lootDrops.push({ kind, label, value, x, z, phase: Math.random() * 6.28, mesh });
+      }
+
+      updateLootDrops(dt, elapsed, player, onPickup) {
+        for (let i = this.lootDrops.length - 1; i >= 0; i--) {
+          const drop = this.lootDrops[i];
+          drop.mesh.position.y = 0.45 + Math.sin(elapsed * 4.5 + drop.phase) * 0.12;
+          drop.mesh.rotation.y += 2.2 * dt;
+          const dx = player.x - drop.x;
+          const dz = player.z - drop.z;
+          const dist = Math.hypot(dx, dz);
+          if (dist < 2.8 && dist > 0.05) {
+            const pull = (1 - dist / 2.8) * 7.5 * dt;
+            drop.x += (dx / dist) * pull;
+            drop.z += (dz / dist) * pull;
+            drop.mesh.position.set(drop.x, drop.mesh.position.y, drop.z);
+          }
+          if (dist <= 1.25) {
+            this.enemyRoot.remove(drop.mesh);
+            this.lootDrops.splice(i, 1);
+            if (typeof onPickup === 'function') onPickup(drop);
+          }
+        }
+      }
+
+      evaluateExpeditions(regionId, stats, onComplete) {
+        const exp = this.activeExpedition;
+        if (!exp || this.completedExpeditions.has(exp.id)) return;
+        let done = false;
+        if (exp.id === 'exp_obelisk' && stats.attunedObelisk) done = true;
+        else if (exp.id === 'exp_wilds_clear' && regionId === 'wilds' && this.enemies.length === 0) done = true;
+        else if (exp.id === 'exp_cavern_veins' && (stats.oresMined || 0) >= 3) done = true;
+        else if (exp.id === 'exp_cavern_warden' && regionId === 'cavern' && !this.enemies.some((e) => e.id === 'golem_warden' && e.hp > 0)) done = true;
+        if (!done) return;
+
+        this.completedExpeditions.add(exp.id);
+        stats.gold += exp.rewardGold;
+        stats.rations += exp.rewardRations;
+        if (onComplete) onComplete(exp);
+        this.cycleExpedition();
+      }
+
+      getExpeditionStatusText() {
+        const exp = this.activeExpedition;
+        if (!exp) return '';
+        const tag = this.completedExpeditions.has(exp.id) ? '[DONE]' : '[ACTIVE]';
+        return `${tag} ${exp.title} (${exp.rewardGold}g)`;
+      }
+    }
+
+    const CROP_CATALOG = {
+      turnip: { id: 'turnip', name: 'Sun Turnip', seedCost: 6, sellValue: 18, growRate: 1.0, color: 0xa855f7, matureColor: 0xd8b4fe },
+      wheat: { id: 'wheat', name: 'Golden Wheat', seedCost: 12, sellValue: 32, growRate: 0.78, color: 0xeab308, matureColor: 0xfef08a },
+      pumpkin: { id: 'pumpkin', name: 'Barn Pumpkin', seedCost: 22, sellValue: 58, growRate: 0.56, color: 0xea580c, matureColor: 0xfb923c }
+    };
+
+    const SAVE_KEY = 'crop_and_clash_unified_v1';
+
+    class GameSystems {
+      constructor() {
+        this.state = {
+          hp: 100, maxHp: 100, gold: 50, pendingLoot: 0, rations: 2,
+          baseAtk: 3, forgeLevel: 1, houseLevel: 1,
+          maxWorkers: 4, maxAnimals: 4, selectedCropId: 'turnip',
+          workers: [], animals: [], cropsHarvested: 0, oresMined: 0,
+          attunedObelisk: false, dayCount: 1
+        };
+        this._lastTod = undefined;
+      }
+
+      get totalAtk() { return this.state.baseAtk + Math.max(0, this.state.forgeLevel - 1) * 2; }
+      get selectedCrop() { return CROP_CATALOG[this.state.selectedCropId] || CROP_CATALOG.turnip; }
+      getForgeCost() { return 35 + (this.state.forgeLevel - 1) * 30; }
+      getHouseCost() { return 40 + (this.state.houseLevel - 1) * 35; }
+      getWorkerCost() { return 25 + this.state.workers.length * 15; }
+      getAnimalCost() { return 35 + this.state.animals.length * 15; }
+
+      cycleSelectedCrop() {
+        const keys = Object.keys(CROP_CATALOG);
+        this.state.selectedCropId = keys[(keys.indexOf(this.state.selectedCropId) + 1) % keys.length];
+        return this.selectedCrop;
+      }
+
+      upgradeForge(onNotify) {
+        const cost = this.getForgeCost();
+        if (this.state.gold < cost) { if (onNotify) onNotify(`Need ${cost}g for Forge.`); return; }
+        this.state.gold -= cost;
+        this.state.forgeLevel += 1;
+        if (onNotify) onNotify(`Forge Lv.${this.state.forgeLevel}! ATK: ${this.totalAtk}`);
+      }
+
+      upgradeHouse(onNotify) {
+        const cost = this.getHouseCost();
+        if (this.state.gold < cost) { if (onNotify) onNotify(`Need ${cost}g for House.`); return; }
+        this.state.gold -= cost;
+        this.state.houseLevel += 1;
+        this.state.maxHp += 20;
+        this.state.hp = Math.min(this.state.maxHp, this.state.hp + 25);
+        if (onNotify) onNotify(`House Lv.${this.state.houseLevel}! Max HP: ${this.state.maxHp}`);
+      }
+
+      hireWorker(onNotify) {
+        if (this.state.workers.length >= this.state.maxWorkers) { if (onNotify) onNotify('Workers full.'); return; }
+        const cost = this.getWorkerCost();
+        if (this.state.gold < cost) { if (onNotify) onNotify(`Need ${cost}g to hire worker.`); return; }
+        this.state.gold -= cost;
+        this.state.workers.push({ id: Date.now() });
+        if (onNotify) onNotify(`Hired worker (${this.state.workers.length}/${this.state.maxWorkers}).`);
+      }
+
+      adoptAnimal(onNotify) {
+        if (this.state.animals.length >= this.state.maxAnimals) { if (onNotify) onNotify('Animals full.'); return; }
+        const cost = this.getAnimalCost();
+        if (this.state.gold < cost) { if (onNotify) onNotify(`Need ${cost}g to adopt animal.`); return; }
+        this.state.gold -= cost;
+        this.state.animals.push({ id: Date.now() });
+        if (onNotify) onNotify(`Adopted animal (${this.state.animals.length}/${this.state.maxAnimals}).`);
+      }
+
+      eatRation(onNotify) {
+        if (this.state.rations <= 0) { if (onNotify) onNotify('No rations left.'); return false; }
+        if (this.state.hp >= this.state.maxHp) { if (onNotify) onNotify('HP already full.'); return false; }
+        this.state.rations -= 1;
+        this.state.hp = Math.min(this.state.maxHp, this.state.hp + 35);
+        if (onNotify) onNotify(`Ate ration (+35 HP).`);
+        return true;
+      }
+
+      damagePlayer(amount, onRespawn, onNotify) {
+        this.state.hp = Math.max(0, this.state.hp - Math.max(1, Math.round(amount)));
+        if (this.state.hp <= 0) {
+          this.state.pendingLoot = 0;
+          this.state.hp = Math.max(30, Math.floor(this.state.maxHp * 0.65));
+          if (onNotify) onNotify('Knocked out! Recovered at Homestead.');
+          if (typeof onRespawn === 'function') onRespawn();
+        }
+      }
+
+      tickWorldSystems(dt, world, adventures, onNotify) {
+        const rainBoost = world.weather === 'Rain' ? 1.45 : 1.0;
+        const workerBoost = 1.0 + Math.min(0.6, this.state.workers.length * 0.15);
+        for (let i = 0; i < world.plots.length; i++) {
+          const p = world.plots[i];
+          if (p.stage === 1) {
+            p.growth += dt * (p.growRate || 1.0) * 0.14 * rainBoost * workerBoost;
+            if (p.sprout) {
+              p.sprout.visible = true;
+              p.sprout.scale.setScalar(0.35 + Math.min(1, p.growth) * 0.75);
+            }
+            if (p.growth >= 1) {
+              p.stage = 2;
+              if (p.sprout) {
+                p.sprout.scale.setScalar(1.22);
+                if (p.cropId && CROP_CATALOG[p.cropId]) p.sprout.material.color.setHex(CROP_CATALOG[p.cropId].matureColor);
+              }
+            }
+          }
+        }
+        if (this._lastTod !== undefined && world.timeOfDay < this._lastTod - 0.5) {
+          this.state.dayCount += 1;
+          this.state.rations += this.state.animals.length;
+          adventures.evaluateExpeditions(world.currentRegionId, this.state, (exp) => {
+            if (onNotify) onNotify(`Expedition Complete: ${exp.title}!`);
+          });
+        }
+        this._lastTod = world.timeOfDay;
+      }
+
+      handleInteract(target, world, adventures, onTravel, onNotify) {
+        const s = this.state;
+        if (target.type === 'portal') {
+          this.saveToStorage();
+          if (onTravel) onTravel(target.targetRegion, target.targetSpawn);
+          return true;
+        }
+        if (target.type === 'plant_plot') {
+          const c = this.selectedCrop;
+          if (s.gold < c.seedCost) { if (onNotify) onNotify(`Need ${c.seedCost}g for ${c.name}.`); return false; }
+          s.gold -= c.seedCost;
+          target.plot.stage = 1;
+          target.plot.growth = 0;
+          target.plot.cropId = c.id;
+          target.plot.growRate = c.growRate;
+          target.plot.sellValue = c.sellValue;
+          if (target.plot.sprout) {
+            target.plot.sprout.material.color.setHex(c.color);
+            target.plot.sprout.visible = true;
+            target.plot.sprout.scale.setScalar(0.35);
+          }
+          if (onNotify) onNotify(`Planted ${c.name}.`);
+          return true;
+        }
+        if (target.type === 'harvest_plot') {
+          s.gold += target.plot.sellValue || 18;
+          s.cropsHarvested += 1;
+          if (s.cropsHarvested % 3 === 0) s.rations += 1;
+          target.plot.stage = 0;
+          target.plot.growth = 0;
+          if (target.plot.sprout) target.plot.sprout.visible = false;
+          if (onNotify) onNotify(`Harvested crop (+${target.plot.sellValue || 18}g)!`);
+          return true;
+        }
+        if (target.type === 'campfire') {
+          s.hp = Math.min(s.maxHp, s.hp + 25);
+          const ext = s.pendingLoot || 0;
+          s.gold += ext;
+          s.pendingLoot = 0;
+          if (onNotify) onNotify(ext > 0 ? `Rested & extracted ${ext}g loot!` : 'Rested (+25 HP).');
+          return true;
+        }
+        if (target.type === 'well') { s.gold += 15; if (onNotify) onNotify('Drew well water (+15g).'); return true; }
+        if (target.type === 'village_fountain') { s.hp = Math.min(s.maxHp, s.hp + 15); s.gold += 5; if (onNotify) onNotify('Fountain blessing (+15 HP, +5g).'); return true; }
+        if (target.type === 'village_stall') { s.gold += 20; s.rations += 1; if (onNotify) onNotify('Traded at market (+20g & Ration).'); return true; }
+        if (target.type === 'bulletin_board') { const next = adventures.cycleExpedition(); if (onNotify) onNotify(`Expedition: ${next.title}`); return true; }
+        if (target.type === 'village_flower') { s.gold += 12; target.cooldown = 20; if (target.mesh) target.mesh.visible = false; if (onNotify) onNotify('Gathered wildflowers (+12g).'); return true; }
+        if (target.type === 'obelisk' && !target.used) {
+          target.used = true; s.baseAtk += 2; s.attunedObelisk = true;
+          adventures.evaluateExpeditions(world.currentRegionId, s, (exp) => { if (onNotify) onNotify(`Expedition Complete: ${exp.title}!`); });
+          if (onNotify) onNotify(`Attuned Obelisk! ATK: ${this.totalAtk}`);
+          return true;
+        }
+        if (target.type === 'forage_cache' && !target.used) {
+          target.used = true; s.gold += 35; s.rations += 1;
+          if (onNotify) onNotify('Opened Supply Cache (+35g & Ration)!');
+          return true;
+        }
+        return false;
+      }
+
+      handlePlayerAttack(player, world, adventures, onNotify) {
+        let hits = adventures.dealPlayerAttack(player, this.totalAtk, 2.65, 0.15, onNotify);
+        for (let i = 0; i < world.ores.length; i++) {
+          const ore = world.ores[i];
+          if (ore.broken) continue;
+          if (Math.hypot(player.x - ore.x, player.z - ore.z) <= 2.55) {
+            hits++;
+            ore.hp -= Math.max(1, Math.floor((this.totalAtk + 1) * 0.5));
+            this.physics.spawnBurst(world.scene, ore.x, 0.8, ore.z, ore.color, 6, 4.5, 0.2);
+            if (ore.hp <= 0) {
+              ore.broken = true;
+              this.state.oresMined += 1;
+              this.state.pendingLoot += ore.gold;
+              if (ore.mesh) ore.mesh.visible = false;
+              adventures.evaluateExpeditions(world.currentRegionId, this.state, (exp) => { if (onNotify) onNotify(`Expedition Complete: ${exp.title}!`); });
+              if (onNotify) onNotify(`Shattered ore (+${ore.gold}g loot)!`);
+            }
+          }
+        }
+        return hits;
+      }
+
+      saveToStorage() {
+        try { localStorage.setItem(SAVE_KEY, JSON.stringify(this.state)); } catch (_) {}
+      }
+
+      loadFromStorage() {
+        try {
+          const raw = localStorage.getItem(SAVE_KEY);
+          if (raw) this.state = { ...this.state, ...JSON.parse(raw) };
+        } catch (_) {}
+      }
+    }
+
+    class CropAndClashApp {
+      constructor() {
+        this.physics = new PhysicsWorld();
+        this.systems = new GameSystems();
+        this.systems.loadFromStorage();
+
+        this.scene = new THREE.Scene();
+        this.scene.background = new THREE.Color(0x0f172a);
+        this.camera = new THREE.PerspectiveCamera(45, Math.max(1, window.innerWidth) / Math.max(1, window.innerHeight), 0.1, 140);
+
+        this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        this.renderer.setSize(window.innerWidth, window.innerHeight);
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        this.renderer.shadowMap.enabled = true;
+        this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+        const container = document.getElementById('game-container');
+        container.innerHTML = '';
+        container.appendChild(this.renderer.domElement);
+
+        this.hemiLight = new THREE.HemisphereLight(0xffffff, 0x4b5563, 0.85);
+        this.scene.add(this.hemiLight);
+
+        this.dirLight = new THREE.DirectionalLight(0xfffbeb, 1.0);
+        this.dirLight.position.set(16, 24, 14);
+        this.dirLight.castShadow = true;
+        this.dirLight.shadow.mapSize.set(1024, 1024);
+        const d = 24;
+        this.dirLight.shadow.camera.left = -d;
+        this.dirLight.shadow.camera.right = d;
+        this.dirLight.shadow.camera.top = d;
+        this.dirLight.shadow.camera.bottom = -d;
+        this.scene.add(this.dirLight);
+
+        this.world = new WorldManager(this.scene, this.hemiLight, this.dirLight, this.physics);
+        this.adventures = new AdventureManager(this.scene, this.physics);
+
+        this.player = {
+          x: 0, z: 4, vx: 0, vz: 0, dirX: 0, dirZ: -1,
+          dashTimer: 0, dashCooldown: 0, attackTimer: 0, attackCooldown: 0,
+          invulnTimer: 0, stepTimer: 0.3, lastSurface: 'grass', rig: null
+        };
+
+        this._buildPlayerRig();
+        this._setupInputs();
+        this._setupButtons();
+
+        const start = this.world.loadRegion('homestead', { x: 0, z: 4 }, this.adventures);
+        this.player.x = start.x;
+        this.player.z = start.z;
+        this._syncPlayerRig(0);
+
+        this.elapsed = 0;
+        this.lastTime = performance.now();
+        this.notify(`Entered ${this.world.region.label}.`);
+        this.refreshHud();
+      }
+
+      _buildPlayerRig() {
+        const group = new THREE.Group();
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.78, 0.42), new THREE.MeshLambertMaterial({ color: 0x2563eb }));
+        torso.position.y = 0.88; torso.castShadow = true;
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.56, 0.56), new THREE.MeshLambertMaterial({ color: 0xfde68a }));
+        head.position.y = 1.56; head.castShadow = true;
+        const brim = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.09, 0.96), new THREE.MeshLambertMaterial({ color: 0xd97706 }));
+        brim.position.y = 1.84; brim.castShadow = true;
+        const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.48, 0.26), new THREE.MeshLambertMaterial({ color: 0x1e3a8a }));
+        leftLeg.position.set(-0.18, 0.24, 0); leftLeg.castShadow = true;
+        const rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.48, 0.26), new THREE.MeshLambertMaterial({ color: 0x1e3a8a }));
+        rightLeg.position.set(0.18, 0.24, 0); rightLeg.castShadow = true;
+        const weaponPivot = new THREE.Group();
+        weaponPivot.position.set(0.46, 0.92, 0);
+        const blade = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 1.15), new THREE.MeshLambertMaterial({ color: 0xfacc15 }));
+        blade.position.set(0, 0, -0.52); blade.castShadow = true;
+        weaponPivot.add(blade);
+        group.add(torso, head, brim, leftLeg, rightLeg, weaponPivot);
+        this.scene.add(group);
+        this.player.rig = { group, torso, leftLeg, rightLeg, weaponPivot };
+      }
+
+      _setupInputs() {
+        this.keys = new Set();
+        this.joy = { x: 0, z: 0, active: false };
+        window.addEventListener('keydown', (e) => {
+          this.keys.add(e.code);
+          if (e.code === 'Space' || e.code === 'KeyJ') { e.preventDefault(); this.doAttack(); }
+          else if (e.code === 'ShiftLeft' || e.code === 'KeyK') { e.preventDefault(); this.doDash(); }
+          else if (e.code === 'KeyE' || e.code === 'Enter') { e.preventDefault(); this.doInteract(); }
+          else if (e.code === 'KeyQ') { e.preventDefault(); this.doCycleCrop(); }
+          else if (e.code === 'KeyR' || e.code === 'KeyH') { e.preventDefault(); this.doEatRation(); }
+        });
+        window.addEventListener('keyup', (e) => this.keys.delete(e.code));
+        window.addEventListener('resize', () => {
+          this.camera.aspect = Math.max(1, window.innerWidth) / Math.max(1, window.innerHeight);
+          this.camera.updateProjectionMatrix();
+          this.renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        const zone = document.getElementById('joy-zone');
+        const knob = document.getElementById('joy-knob');
+        if (zone && knob) {
+          const maxR = 42;
+          let activeId = null, ox = 0, oy = 0;
+          const reset = () => {
+            activeId = null; this.joy.x = 0; this.joy.z = 0; this.joy.active = false;
+            knob.style.transform = 'translate(0px, 0px)';
+          };
+          const move = (cx, cy) => {
+            let dx = cx - ox, dy = cy - oy;
+            const dist = Math.hypot(dx, dy);
+            if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
+            knob.style.transform = `translate(${dx}px, ${dy}px)`;
+            this.joy.x = dx / maxR; this.joy.z = dy / maxR; this.joy.active = dist > 6;
+          };
+          zone.addEventListener('pointerdown', (e) => {
+            e.preventDefault(); activeId = e.pointerId;
+            const r = zone.getBoundingClientRect();
+            ox = r.left + r.width * 0.5; oy = r.top + r.height * 0.5;
+            if (zone.setPointerCapture) { try { zone.setPointerCapture(activeId); } catch (_) {} }
+            move(e.clientX, e.clientY);
+          }, { passive: false });
+          zone.addEventListener('pointermove', (e) => { if (activeId === e.pointerId) { e.preventDefault(); move(e.clientX, e.clientY); } }, { passive: false });
+          zone.addEventListener('pointerup', (e) => { if (activeId === e.pointerId) reset(); });
+          zone.addEventListener('pointercancel', (e) => { if (activeId === e.pointerId) reset(); });
+        }
+      }
+
+      _bindPress(id, fn) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        let locked = false;
+        const fire = (e) => {
+          e.preventDefault();
+          if (locked) return;
+          locked = true;
+          setTimeout(() => { locked = false; }, 90);
+          fn();
+        };
+        el.addEventListener('pointerdown', fire, { passive: false });
+        el.addEventListener('click', (e) => { e.preventDefault(); if (!locked) fn(); });
+      }
+
+      _setupButtons() {
+        this._bindPress('btn-atk', () => this.doAttack());
+        this._bindPress('btn-dash', () => this.doDash());
+        this._bindPress('btn-act', () => this.doInteract());
+        this._bindPress('btn-eat', () => this.doEatRation());
+        this._bindPress('btn-crop', () => this.doCycleCrop());
+        this._bindPress('btn-upgrade-forge', () => { this.systems.upgradeForge((m) => this.notify(m)); this.systems.saveToStorage(); this.refreshHud(); });
+        this._bindPress('btn-upgrade-house', () => { this.systems.upgradeHouse((m) => this.notify(m)); this.systems.saveToStorage(); this.refreshHud(); });
+        this._bindPress('btn-hire-worker', () => { this.systems.hireWorker((m) => this.notify(m)); this.systems.saveToStorage(); this.refreshHud(); });
+        this._bindPress('btn-adopt-animal', () => { this.systems.adoptAnimal((m) => this.notify(m)); this.systems.saveToStorage(); this.refreshHud(); });
+      }
+
+      _getMoveInput() {
+        let ix = 0, iz = 0;
+        if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) ix -= 1;
+        if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) ix += 1;
+        if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) iz -= 1;
+        if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) iz += 1;
+        if (this.joy.active) { ix += this.joy.x; iz += this.joy.z; }
+        const len = Math.hypot(ix, iz);
+        if (len > 1) { ix /= len; iz /= len; }
+        return { x: ix, z: iz };
+      }
+
+      doAttack() {
+        const p = this.player;
+        if (p.attackCooldown > 0) return;
+        p.attackTimer = 0.2;
+        p.attackCooldown = 0.34;
+        this.physics.spawnDirectionalSpray(this.scene, p.x + (p.dirX || 0) * 1.4, 0.95, p.z + (p.dirZ || -1) * 1.4, p.dirX || 0, p.dirZ || -1, 0.85, 0xfacc15, 7, 6.2);
+        this.systems.handlePlayerAttack(p, this.world, this.adventures, (m) => this.notify(m));
+        this.refreshHud();
+      }
+
+      doDash() {
+        const p = this.player;
+        if (p.dashCooldown > 0 || p.dashTimer > 0) return;
+        const m = this._getMoveInput();
+        const dx = Math.hypot(m.x, m.z) > 0.08 ? m.x : (p.dirX || 0);
+        const dz = Math.hypot(m.x, m.z) > 0.08 ? m.z : (p.dirZ || -1);
+        const len = Math.hypot(dx, dz) || 1;
+        p.dirX = dx / len; p.dirZ = dz / len;
+        p.dashTimer = 0.17; p.dashCooldown = 0.72; p.invulnTimer = Math.max(p.invulnTimer, 0.22);
+        this.physics.applyImpulse(p, p.dirX, p.dirZ, 18.0);
+        this.physics.spawnBurst(this.scene, p.x, 0.4, p.z, 0x93c5fd, 6, 4.5, 0.2);
+      }
+
+      doInteract() {
+        const target = this.world.findNearestInteractable(this.player.x, this.player.z);
+        if (!target) { this.notify('Nothing nearby to interact with.'); return; }
+        const ok = this.systems.handleInteract(
+          target, this.world, this.adventures,
+          (reg, sp) => {
+            const next = this.world.loadRegion(reg, sp, this.adventures);
+            this.player.x = next.x; this.player.z = next.z; this.player.vx = 0; this.player.vz = 0;
+            this._syncPlayerRig(0);
+            this.notify(`Entered ${this.world.region.label}.`);
+          },
+          (m) => this.notify(m)
+        );
+        if (ok) this.systems.saveToStorage();
+        this.refreshHud();
+      }
+
+      doCycleCrop() {
+        const c = this.systems.cycleSelectedCrop();
+        this.notify(`Seed: ${c.name} (${c.seedCost}g -> ${c.sellValue}g)`);
+        this.refreshHud();
+      }
+
+      doEatRation() {
+        if (this.systems.eatRation((m) => this.notify(m))) {
+          this.physics.spawnBurst(this.scene, this.player.x, 1.1, this.player.z, 0x4ade80, 8, 4.0, 0.22);
+          this.systems.saveToStorage();
+          this.refreshHud();
+        }
+      }
+
+      _syncPlayerRig(dt) {
+        const p = this.player;
+        const rig = p.rig;
+        if (!rig) return;
+        rig.group.position.set(p.x, 0, p.z);
+        rig.group.rotation.y = Math.atan2(-(p.dirX || 0), -(p.dirZ || -1));
+        const spd = Math.hypot(p.vx, p.vz);
+        if (spd > 0.35 && dt > 0) {
+          const sw = Math.sin(this.elapsed * 14) * Math.min(0.65, spd * 0.08);
+          rig.leftLeg.rotation.x = sw; rig.rightLeg.rotation.x = -sw;
+        } else {
+          rig.leftLeg.rotation.x = 0; rig.rightLeg.rotation.x = 0;
+        }
+        rig.weaponPivot.rotation.y = p.attackTimer > 0 ? -0.7 + (1 - p.attackTimer / 0.2) * 1.65 : 0;
+        rig.group.visible = !(p.invulnTimer > 0 && Math.floor(p.invulnTimer * 18) % 2 === 0);
+      }
+
+      notify(text) {
+        const popups = document.getElementById('popups');
+        if (!popups || !text) return;
+        const el = document.createElement('div');
+        el.className = 'toast-msg';
+        el.textContent = text;
+        popups.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 250);
+        }, 2200);
+      }
+
+      refreshHud() {
+        const s = this.systems.state;
+        const hud = document.getElementById('hud-stats');
+        if (hud) {
+          hud.textContent =
+            `${this.world.region.label} • ${this.world.getTimeLabel()} • Day ${s.dayCount} | ` +
+            `HP ${s.hp}/${s.maxHp} | Gold ${s.gold}g | Rations ${s.rations} | ` +
+            `ATK ${this.systems.totalAtk} (Forge Lv.${s.forgeLevel}) | House Lv.${s.houseLevel} | ` +
+            `Workers ${s.workers.length}/${s.maxWorkers} | Animals ${s.animals.length}/${s.maxAnimals} | ` +
+            `Loot ${s.pendingLoot}g | Seed: ${this.systems.selectedCrop.name} | ` +
+            `${this.adventures.getExpeditionStatusText()}`;
+        }
+        const prompt = document.getElementById('interact-prompt');
+        if (prompt) {
+          const near = this.world.findNearestInteractable(this.player.x, this.player.z);
+          prompt.textContent = near ? near.label : '';
+        }
+        const setTxt = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; };
+        setTxt('btn-upgrade-forge', `Upgrade Forge (${this.systems.getForgeCost()}g)`);
+        setTxt('btn-upgrade-house', `Upgrade House (${this.systems.getHouseCost()}g)`);
+        setTxt('btn-hire-worker', `Hire Worker (${this.systems.getWorkerCost()}g)`);
+        setTxt('btn-adopt-animal', `Adopt Animal (${this.systems.getAnimalCost()}g)`);
+      }
+
+      stepFrame(now) {
+        const dt = Math.max(0.001, Math.min(0.05, (now - this.lastTime) / 1000));
+        this.lastTime = now;
+
+        if (!this.physics.updateHitStop(dt)) {
+          this.elapsed += dt;
+          const p = this.player;
+          if (p.dashCooldown > 0) p.dashCooldown = Math.max(0, p.dashCooldown - dt);
+          if (p.attackTimer > 0) p.attackTimer = Math.max(0, p.attackTimer - dt);
+          if (p.attackCooldown > 0) p.attackCooldown = Math.max(0, p.attackCooldown - dt);
+          if (p.invulnTimer > 0) p.invulnTimer = Math.max(0, p.invulnTimer - dt);
+
+          const m = this._getMoveInput();
+          this.physics.stepBody(p, m.x, m.z, dt, {
+            accel: 46, maxSpeed: 9.2, radius: 0.56, bounds: this.world.region.bounds,
+            onFootstep: (x, z, surf) => {
+              if (surf === 'mud' || surf === 'water') {
+                this.physics.spawnBurst(this.scene, x, 0.12, z, surf === 'water' ? 0x38bdf8 : 0x78350f, 3, 2.4, 0.16);
+              }
+            }
+          });
+
+          this.world.update(dt);
+          this.systems.tickWorldSystems(dt, this.world, this.adventures, (msg) => { this.notify(msg); this.refreshHud(); });
+          this.adventures.updateEnemies(dt, this.elapsed, p, (enemy) => {
+            if (p.invulnTimer > 0) return;
+            p.invulnTimer = 0.55;
+            this.physics.applyKnockback(p, enemy.x, enemy.z, 9.5);
+            this.physics.addShake(0.28, 0.18);
+            this.physics.spawnBurst(this.scene, p.x, 0.9, p.z, 0xef4444, 8, 5.2, 0.22);
+            this.systems.damagePlayer(enemy.atk, () => {
+              const sp = this.world.loadRegion('homestead', { x: 0, z: 4 }, this.adventures);
+              p.x = sp.x; p.z = sp.z; p.vx = 0; p.vz = 0;
+              this.systems.saveToStorage();
+            }, (msg) => this.notify(msg));
+            this.refreshHud();
+          });
+
+          this.adventures.updateLootDrops(dt, this.elapsed, p, (drop) => {
+            this.systems.state.pendingLoot += drop.value || 0;
+            this.notify(`Picked up ${drop.label} (+${drop.value}g loot)`);
+            this.refreshHud();
+          });
+
+          this._syncPlayerRig(dt);
+          this.refreshHud();
+        }
+
+        this.physics.updateParticles(dt);
+        this.physics.updateCamera(this.camera, this.player.x, this.player.z, this.player.dirX, this.player.dirZ, dt);
+        this.renderer.render(this.scene, this.camera);
+        window.requestAnimationFrame((t) => this.stepFrame(t));
+      }
+
+      start() {
+        this.lastTime = performance.now();
+        window.requestAnimationFrame((t) => this.stepFrame(t));
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      try {
+        const app = new CropAndClashApp();
+        window.cropAndClashApp = app;
+        app.start();
+      } catch (err) {
+        const hud = document.getElementById('hud-stats');
+        if (hud) hud.textContent = `Init Error: ${err.message}`;
+        console.error(err);
+      }
+    });
+  </script>
 </body>
 </html>
