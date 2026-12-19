@@ -62,6 +62,17 @@
       align-items: center;
       gap: 8px;
       box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+      pointer-events: auto;
+    }
+    .hud-btn {
+      background: #2563eb;
+      color: #fff;
+      border: 1px solid #93c5fd;
+      border-radius: 7px;
+      padding: 4px 9px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
     }
     .hp-track {
       width: 82px;
@@ -133,6 +144,7 @@
       box-shadow: 0 6px 16px rgba(0,0,0,0.45);
       touch-action: none;
       transition: opacity 0.15s ease;
+      cursor: pointer;
     }
     .round-btn:active { transform: scale(0.92); }
     .round-btn.cooling { opacity: 0.55; }
@@ -148,7 +160,7 @@
       top: 50%;
       left: 50%;
       transform: translate(-50%, -50%);
-      width: min(94vw, 640px);
+      width: min(94vw, 650px);
       max-height: 88vh;
       background: rgba(15, 23, 42, 0.98);
       border: 3px solid #eab308;
@@ -170,12 +182,12 @@
     .modal-header h2 { margin: 0; font-size: 17px; color: #facc15; }
     .close-btn {
       background: #ef4444; color: #fff; border: none;
-      border-radius: 8px; padding: 6px 12px; font-weight: 700;
+      border-radius: 8px; padding: 6px 12px; font-weight: 700; cursor: pointer;
     }
     .shop-tabs { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
     .shop-tabs button {
       flex: 1; min-width: 82px; padding: 8px 6px; border: none; border-radius: 8px;
-      font-weight: 700; font-size: 12px; background: #334155; color: #cbd5e1;
+      font-weight: 700; font-size: 12px; background: #334155; color: #cbd5e1; cursor: pointer;
     }
     .shop-tabs button.active { background: #facc15; color: #0f172a; }
     .shop-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -186,10 +198,10 @@
     }
     .shop-item button {
       margin-top: 7px; padding: 8px; border: none; border-radius: 8px;
-      font-weight: 700; font-size: 12px; background: #3b82f6; color: #fff;
+      font-weight: 700; font-size: 12px; background: #3b82f6; color: #fff; cursor: pointer;
     }
     .shop-item button.sell-btn { background: #10b981; color: #022c22; }
-    .shop-item button:disabled { background: #334155; color: #64748b; }
+    .shop-item button:disabled { background: #334155; color: #64748b; cursor: default; }
 
     /* Harvest Timing Mini-Game Overlay */
     #harvestModal {
@@ -250,6 +262,7 @@
       color: #052e16;
       font-size: 15px;
       font-weight: 900;
+      cursor: pointer;
     }
 
     /* Anvil Selectors & Canvas */
@@ -284,7 +297,7 @@
     }
     #anvilCanvas {
       width: 100%;
-      height: 136px;
+      height: 142px;
       background: #18151f;
       border: 2px solid #475569;
       border-radius: 10px;
@@ -296,6 +309,8 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
       font-size: 12px;
       font-weight: 700;
       background: #1e293b;
@@ -311,10 +326,46 @@
       color: #fff;
       font-size: 14px;
       font-weight: 800;
+      cursor: pointer;
     }
     .anvil-action-btn:disabled {
       background: #334155;
       color: #94a3b8;
+      cursor: default;
+    }
+    .forge-choice-row {
+      display: none;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .forge-choice-row button {
+      flex: 1;
+      padding: 10px;
+      border: none;
+      border-radius: 9px;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .equip-choice-btn { background: #22c55e; color: #052e16; }
+    .bag-choice-btn { background: #3b82f6; color: #fff; }
+
+    .gear-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 7px 9px;
+      margin-top: 6px;
+      font-size: 12px;
+    }
+    .gear-row button {
+      margin-top: 0;
+      padding: 5px 10px;
+      font-size: 11px;
     }
 
     #restartBtn {
@@ -331,6 +382,7 @@
       border: 2px solid #93c5fd;
       border-radius: 12px;
       z-index: 25;
+      cursor: pointer;
     }
   </style>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -342,13 +394,14 @@
       <span>❤️</span>
       <div class="hp-track"><div class="hp-fill" id="hpFill"></div></div>
       <span id="hpText">90/90</span>
+      <button class="hud-btn" id="openBagBtn">🎒 Bag (<span id="bagCountHud">0</span>)</button>
     </div>
     <div class="hud-pill">
       <span>💰 <span id="gold">35</span>g</span>
       <span>📍 <span id="zoneLabel">Farm</span></span>
       <span>🌤️ <span id="weatherLabel">Day</span></span>
       <span>⭐ Rep <span id="repHud">0</span></span>
-      <span>🏠 x<span id="multHud">1.0</span></span>
+      <span>🏠 x<span id="multHud">1.0</span> (🍀+<span id="luckHud">0</span>)</span>
       <span>⚔️<span id="swordPowerHud">1</span> (R:<span id="swordReachHud">1.6</span>) ⛏️<span id="pickPowerHud">1</span> 🛡️<span id="armorPowerHud">0</span></span>
       <span>🧱 I:<span id="hudIron">0</span> G:<span id="hudGoldOre">0</span> R:<span id="hudRuby">0</span> ★:<span id="hudStar">0</span></span>
     </div>
@@ -366,6 +419,33 @@
     <button class="round-btn btn-eat" id="foodBtn"><span>🍖</span><span id="foodSub">1</span></button>
     <button class="round-btn btn-dash" id="dashBtn"><span>⚡</span><span id="dashSub">DASH</span></button>
     <button class="round-btn btn-swing" id="swordBtn"><span>⚔️</span><span>HIT</span></button>
+  </div>
+
+  <!-- Player Inventory Modal -->
+  <div class="modal-box" id="inventoryModal">
+    <div class="modal-header">
+      <h2>🎒 Player Inventory</h2>
+      <button class="close-btn" id="closeBagBtn">Close</button>
+    </div>
+    <div class="shop-item" style="margin-bottom:8px;">
+      <div>
+        <b>Equipped Gear</b><br>
+        <small>⚔️ Sword Lv.<span id="bagEqSwordLv">1</span> (Pwr <span id="bagEqSwordPwr">1</span>) • ⛏️ Pickaxe Lv.<span id="bagEqPickLv">1</span> (Pwr <span id="bagEqPickPwr">1</span>) • 🛡️ Armor Lv.<span id="bagEqArmorLv">0</span> (Pwr <span id="bagEqArmorPwr">0</span>, Max HP <span id="bagEqHp">90</span>)</small>
+      </div>
+    </div>
+    <div class="shop-item" style="margin-bottom:8px;">
+      <div>
+        <b>Stored Weapons & Gear (<span id="bagGearCount">0</span>)</b><br>
+        <small style="color:#94a3b8;">Equip any stored piece or sell extra items at the Village Market.</small>
+      </div>
+      <div id="bagGearList"></div>
+    </div>
+    <div class="shop-item">
+      <div>
+        <b>Resources & Provisions</b><br>
+        <small id="bagResourcesSummary"></small>
+      </div>
+    </div>
   </div>
 
   <!-- Harvest Timing Mini-Game Overlay -->
@@ -418,8 +498,8 @@
     <div class="shop-item" style="margin-bottom:8px;">
       <div>
         <b>Farmhouse Level <span id="hLv">1</span>/5</b> • Reputation: <b><span id="hRep">0</span></b><br>
-        <small>Current Sell Multiplier: <b style="color:#facc15;">x<span id="hMult">1.0</span></b></small><br>
-        <small style="color:#94a3b8;">Upgrading adds interior furnishings and boosts sell prices across town.</small>
+        <small>Sell Multiplier: <b style="color:#facc15;">x<span id="hMult">1.0</span></b> • Anvil Luck: <b style="color:#4ade80;">+<span id="hLuck">0</span> Quality</b></small><br>
+        <small style="color:#94a3b8;">Each Farmhouse upgrade expands the house exterior/furnishings, boosts sell prices, and raises your Anvil Luck.</small>
       </div>
       <button id="upgradeHouseBtn">Upgrade House (140g)</button>
     </div>
@@ -491,7 +571,11 @@
         <button id="buyFeastBtn">Buy Feast</button>
       </div>
       <div class="shop-item" style="grid-column: span 2;">
-        <div><b>Current Gear & House Bonus</b><br><small>⚔️ Sword <span id="bSwordPwr">1</span> (Reach <span id="bSwordReach">1.6</span>) • ⛏️ Pick <span id="bPickPwr">1</span> • 🛡️ Armor <span id="bArmorPwr">0</span> • 🏠 House x<span id="bHouseMult">1.0</span></small></div>
+        <div><b>Sell Stored Weapons & Gear</b> (<span id="shopGearCount">0</span> in Bag)<br><small style="color:#94a3b8;">Unequipped items in your Inventory can be sold here for Gold (with x<span id="gearMultLabel">1.0</span> House bonus).</small></div>
+        <div id="shopGearSellList"></div>
+      </div>
+      <div class="shop-item" style="grid-column: span 2;">
+        <div><b>Equipped Gear & House Bonus</b><br><small>⚔️ Sword <span id="bSwordPwr">1</span> (Reach <span id="bSwordReach">1.6</span>) • ⛏️ Pick <span id="bPickPwr">1</span> • 🛡️ Armor <span id="bArmorPwr">0</span> • 🏠 House x<span id="bHouseMult">1.0</span> (🍀+<span id="bHouseLuck">0</span>)</small></div>
         <small style="color:#facc15; margin-top:6px;">Higher forge tiers visually upgrade your sword blade & unlock wider reach.</small>
       </div>
     </div>
@@ -548,15 +632,20 @@
 
     <div class="anvil-stats">
       <span id="anvilStepBadge">READY TO FORGE</span>
+      <span id="anvilLuckBadge" style="color:#4ade80;">LUCK: +0</span>
       <span id="anvilRankPreview">RANK: --</span>
       <span id="anvilQuality">QUALITY: +0</span>
     </div>
 
-    <canvas id="anvilCanvas" width="540" height="136"></canvas>
+    <canvas id="anvilCanvas" width="540" height="142"></canvas>
 
     <button class="anvil-action-btn" id="anvilPrimaryBtn">START FORGE (25g + 1 Material)</button>
+    <div class="forge-choice-row" id="forgeChoiceRow">
+      <button class="equip-choice-btn" id="equipForgedBtn">⚔️ Equip Now</button>
+      <button class="bag-choice-btn" id="storeForgedBtn">🎒 Add to Inventory</button>
+    </div>
     <div id="anvilResultMsg" style="text-align:center; font-size:12px; color:#cbd5e1; margin-top:6px; min-height:18px;">
-      Masterwork (55+) = +3 Lv & Bonus Power • Superior (38+) = +2 Lv & Bonus Power
+      1) Pump heat into the green/gold zone • 2) Strike on center • 3) Launch blade into blue quench tub!
     </div>
   </div>
 
@@ -566,6 +655,7 @@
   const canvas = document.getElementById('game');
   const overlay = document.getElementById('overlay');
   const tctx = overlay.getContext('2d');
+  const inventoryModal = document.getElementById('inventoryModal');
   const shopModal = document.getElementById('shopModal');
   const questModal = document.getElementById('questModal');
   const shrineModal = document.getElementById('shrineModal');
@@ -579,12 +669,16 @@
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x7dd3fc);
-  scene.fog = new THREE.Fog(0x7dd3fc, 30, 68);
+  scene.fog = new THREE.FogExp2(0x7dd3fc, 0.0145);
 
-  const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.5, 100);
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.4, 110);
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.06;
 
   function handleResize() {
     camera.aspect = window.innerWidth / window.innerHeight;
@@ -596,16 +690,28 @@
   handleResize();
   window.addEventListener('resize', handleResize);
 
-  const hemiLight = new THREE.HemisphereLight(0xfefce8, 0x3f6212, 0.92);
+  const hemiLight = new THREE.HemisphereLight(0xfefce8, 0x365314, 0.85);
   scene.add(hemiLight);
-  const dirLight = new THREE.DirectionalLight(0xfffbeb, 0.92);
+  const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.15);
   dirLight.position.set(16, 26, 18);
+  dirLight.castShadow = true;
+  dirLight.shadow.mapSize.width = 1024;
+  dirLight.shadow.mapSize.height = 1024;
+  dirLight.shadow.camera.near = 2;
+  dirLight.shadow.camera.far = 75;
+  const dCam = 24;
+  dirLight.shadow.camera.left = -dCam;
+  dirLight.shadow.camera.right = dCam;
+  dirLight.shadow.camera.top = dCam;
+  dirLight.shadow.camera.bottom = -dCam;
+  dirLight.shadow.bias = -0.0005;
   scene.add(dirLight);
-  const rimLight = new THREE.DirectionalLight(0xbae6fd, 0.3);
-  rimLight.position.set(-14, 12, -16);
+
+  const rimLight = new THREE.DirectionalLight(0x93c5fd, 0.38);
+  rimLight.position.set(-16, 14, -16);
   scene.add(rimLight);
 
-  function makeGridTexture(c1, c2, speck, repeatX = 5, repeatY = 4) {
+  function makeOrganicTexture(c1, c2, speck, grainAlpha = 0.05, repeatX = 6, repeatY = 5) {
     const c = document.createElement('canvas');
     c.width = 256; c.height = 256;
     const g = c.getContext('2d');
@@ -615,9 +721,15 @@
         g.fillStyle = ((x / step + y / step) % 2 === 0) ? c1 : c2;
         g.fillRect(x, y, step, step);
         g.fillStyle = speck;
-        g.fillRect(x + 5, y + 8, 4, 4);
-        g.fillRect(x + 19, y + 21, 3, 3);
+        g.fillRect(x + 4, y + 7, 5, 3);
+        g.fillRect(x + 18, y + 20, 4, 4);
       }
+    }
+    for (let i = 0; i < 420; i++) {
+      const gx = Math.floor(Math.random() * 256);
+      const gy = Math.floor(Math.random() * 256);
+      g.fillStyle = i % 2 === 0 ? `rgba(255,255,255,${grainAlpha})` : `rgba(0,0,0,${grainAlpha * 1.2})`;
+      g.fillRect(gx, gy, 2, 2);
     }
     const tex = new THREE.CanvasTexture(c);
     tex.wrapS = THREE.RepeatWrapping;
@@ -626,31 +738,32 @@
     return tex;
   }
 
-  const farmGroundTex = makeGridTexture('#4ea032', '#448e2b', 'rgba(255,255,255,0.06)');
-  const townGroundTex = makeGridTexture('#6b7a3d', '#5f6e34', 'rgba(255,255,255,0.05)', 7, 6);
-  const caveGroundTex = makeGridTexture('#293242', '#202736', 'rgba(148,163,184,0.08)');
-  const woodFloorTex = makeGridTexture('#854d27', '#754220', 'rgba(0,0,0,0.09)', 3, 3);
+  const farmGroundTex = makeOrganicTexture('#4c9f30', '#428c28', 'rgba(255,255,255,0.06)', 0.045);
+  const townGroundTex = makeOrganicTexture('#66773a', '#5a6a32', 'rgba(255,255,255,0.05)', 0.04, 8, 6);
+  const caveGroundTex = makeOrganicTexture('#242d3d', '#1c2330', 'rgba(148,163,184,0.08)', 0.06);
+  const woodFloorTex = makeOrganicTexture('#854d27', '#73411f', 'rgba(0,0,0,0.1)', 0.06, 4, 4);
 
   const HALF_W = 20;
   const HALF_D = 16;
 
-  const groundMat = new THREE.MeshLambertMaterial({ map: farmGroundTex });
-  const groundMesh = new THREE.Mesh(new THREE.PlaneGeometry(HALF_W * 2 + 6, HALF_D * 2 + 6), groundMat);
+  const groundMat = new THREE.MeshStandardMaterial({ map: farmGroundTex, roughness: 0.9, metalness: 0.04 });
+  const groundMesh = new THREE.Mesh(new THREE.PlaneGeometry(HALF_W * 2 + 8, HALF_D * 2 + 8), groundMat);
   groundMesh.rotation.x = -Math.PI / 2;
+  groundMesh.receiveShadow = true;
   scene.add(groundMesh);
 
   const weatherPresets = [
-    { name: 'Day', sky: 0x7dd3fc, townSky: 0x93c5fd, hemi: 0.92, dir: 0.92, rain: false },
-    { name: 'Sunset', sky: 0xfb923c, townSky: 0xfdba74, hemi: 0.78, dir: 1.05, rain: false },
-    { name: 'Morning', sky: 0xbae6fd, townSky: 0xcbd5e1, hemi: 0.85, dir: 0.75, rain: false },
-    { name: 'Rain', sky: 0x475569, townSky: 0x64748b, hemi: 0.65, dir: 0.6, rain: true }
+    { name: 'Day', sky: 0x7dd3fc, townSky: 0x93c5fd, hemi: 0.85, dir: 1.15, rain: false },
+    { name: 'Sunset', sky: 0xfb923c, townSky: 0xfdba74, hemi: 0.72, dir: 1.25, rain: false },
+    { name: 'Morning', sky: 0xbae6fd, townSky: 0xcbd5e1, hemi: 0.82, dir: 0.92, rain: false },
+    { name: 'Rain', sky: 0x475569, townSky: 0x64748b, hemi: 0.62, dir: 0.68, rain: true }
   ];
   let weatherIdx = 0;
   let weatherTimer = 0;
 
   const rainGroup = new THREE.Group();
   const rainDrops = [];
-  const rainGeo = new THREE.BoxGeometry(0.04, 0.75, 0.04);
+  const rainGeo = new THREE.BoxGeometry(0.035, 0.8, 0.035);
   const rainMat = new THREE.MeshBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.55 });
   for (let i = 0; i < 95; i++) {
     const d = new THREE.Mesh(rainGeo, rainMat);
@@ -674,15 +787,13 @@
     }
   }
 
-  const shadowGeo = new THREE.CircleGeometry(0.85, 12);
-  const shadowMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false });
-  function addShadow(parent, scale = 1, y = 0.03) {
-    const s = new THREE.Mesh(shadowGeo, shadowMat);
-    s.rotation.x = -Math.PI / 2;
-    s.position.y = y;
-    s.scale.setScalar(scale);
-    parent.add(s);
-    return s;
+  function enableShadowsOnGroup(grp, cast = true, receive = true) {
+    grp.traverse(obj => {
+      if (obj.isMesh) {
+        obj.castShadow = cast;
+        obj.receiveShadow = receive;
+      }
+    });
   }
 
   let audioCtx = null;
@@ -711,6 +822,7 @@
   let caveLootCollected = 0;
 
   let gameOver = false;
+  let bagOpen = false;
   let shopOpen = false;
   let questOpen = false;
   let shrineOpen = false;
@@ -718,6 +830,8 @@
   let houseOpen = false;
   let harvestActive = false;
   let portalCooldown = 0;
+  let autoTriggerCooldown = 0;
+  let lastAutoStationKey = '';
   let shakeTime = 0, shakeIntensity = 0;
 
   let inv = {
@@ -726,6 +840,8 @@
     eggs: 0, milk: 0, steak: 1,
     coal: 0, iron: 0, goldOre: 0, ruby: 0
   };
+  let gearBag = [];
+  let pendingForgedGear = null;
   let cropBonusBank = { turnip: 0, berry: 0, star: 0 };
 
   let farmLv = 1;
@@ -748,9 +864,14 @@
 
   const houseMultTable = [1.0, 1.0, 1.25, 1.5, 2.0, 2.5];
   const houseCostTable = [0, 140, 280, 480, 780, 0];
+  const houseLuckTable = [0, 0, 4, 8, 13, 20];
+
   function getHouseMult() {
     const repBonus = reputation * 0.04;
     return houseMultTable[Math.min(houseLv, 5)] + repBonus;
+  }
+  function getHouseAnvilLuck() {
+    return houseLuckTable[Math.min(houseLv, 5)] + Math.min(8, reputation * 2);
   }
 
   const villagers = [
@@ -828,30 +949,52 @@
     return 1.6 + stageBonus;
   }
 
+  function getGearSellValue(item) {
+    const pwr = item.lv + item.extraPwr;
+    const base = item.gear === 'sword' ? 35 : (item.gear === 'pickaxe' ? 32 : 38);
+    return Math.max(15, Math.round((base + pwr * 18 + Math.round(item.quality * 0.8)) * getHouseMult()));
+  }
+
+  function applyGearPieceToPlayer(item) {
+    if (item.gear === 'sword') {
+      player.swordLv = item.lv;
+      player.swordBonusPwr = item.extraPwr;
+      updateSwordTierVisuals();
+    } else if (item.gear === 'pickaxe') {
+      player.pickLv = item.lv;
+      player.pickBonusPwr = item.extraPwr;
+    } else if (item.gear === 'armor') {
+      player.armorLv = item.lv;
+      player.armorBonusPwr = item.extraPwr;
+      const targetMaxHp = 90 + item.lv * 14 + item.extraPwr * 8;
+      player.maxHp = Math.max(90, targetMaxHp);
+      player.hp = Math.min(player.maxHp, Math.max(player.hp, player.maxHp));
+    }
+  }
+
   const playerMesh = new THREE.Group();
-  addShadow(playerMesh, 0.95);
-  const legMat = new THREE.MeshLambertMaterial({ color: 0x1e3a8a });
+  const legMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.75 });
   const legL = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.45, 0.3), legMat); legL.position.set(-0.2, 0.23, 0);
   const legR = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.45, 0.3), legMat); legR.position.set(0.2, 0.23, 0);
-  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.85, 0.58), new THREE.MeshLambertMaterial({ color: 0x1d4ed8 })); torso.position.y = 0.85;
-  const head = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.72, 0.74), new THREE.MeshLambertMaterial({ color: 0xfde68a })); head.position.y = 1.62;
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.85, 0.58), new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.65 })); torso.position.y = 0.85;
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.72, 0.74), new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.6 })); head.position.y = 1.62;
   const eyeMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
   const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.14, 0.08), eyeMat); eyeL.position.set(-0.16, 1.64, -0.37);
   const eyeR = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.14, 0.08), eyeMat); eyeR.position.set(0.16, 1.64, -0.37);
-  const hatBrim = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.14, 1.45), new THREE.MeshLambertMaterial({ color: 0xd97706 })); hatBrim.position.y = 2.02;
-  const hatBand = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.14, 0.92), new THREE.MeshLambertMaterial({ color: 0xb91c1c })); hatBand.position.y = 2.13;
-  const hatTop = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.3, 0.86), new THREE.MeshLambertMaterial({ color: 0xf59e0b })); hatTop.position.y = 2.34;
+  const hatBrim = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.14, 1.45), new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.8 })); hatBrim.position.y = 2.02;
+  const hatBand = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.14, 0.92), new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.7 })); hatBand.position.y = 2.13;
+  const hatTop = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.3, 0.86), new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.75 })); hatTop.position.y = 2.34;
 
   const toolPivot = new THREE.Group();
   toolPivot.position.set(0.55, 0.95, -0.15);
 
   const swordGroup = new THREE.Group();
-  const sPommel = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.16), new THREE.MeshLambertMaterial({ color: 0xf59e0b })); sPommel.position.set(0, 0, 0.32);
-  const sGrip = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.11, 0.32), new THREE.MeshLambertMaterial({ color: 0x78350f })); sGrip.position.set(0, 0, 0.14);
-  const sGuard = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.13, 0.13), new THREE.MeshLambertMaterial({ color: 0xfbbf24 }));
-  const bladeMat = new THREE.MeshLambertMaterial({ color: 0xf1f5f9 });
-  const fullerMat = new THREE.MeshLambertMaterial({ color: 0x94a3b8 });
-  const tipMat = new THREE.MeshLambertMaterial({ color: 0xf8fafc });
+  const sPommel = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.16), new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.8, roughness: 0.3 })); sPommel.position.set(0, 0, 0.32);
+  const sGrip = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.11, 0.32), new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.85 })); sGrip.position.set(0, 0, 0.14);
+  const sGuard = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.13, 0.13), new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.8, roughness: 0.28 }));
+  const bladeMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, metalness: 0.88, roughness: 0.22 });
+  const fullerMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.85, roughness: 0.3 });
+  const tipMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.9, roughness: 0.2 });
   const sBladeBase = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.06, 0.78), bladeMat); sBladeBase.position.set(0, 0, -0.44);
   const sFuller = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.075, 0.62), fullerMat); sFuller.position.set(0, 0, -0.38);
   const sTip = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.28, 4), tipMat); sTip.rotation.x = -Math.PI / 2; sTip.rotation.y = Math.PI / 4; sTip.position.set(0, 0, -0.96);
@@ -871,15 +1014,16 @@
   }
 
   const pickGroup = new THREE.Group();
-  const pHandle = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.11, 1.05), new THREE.MeshLambertMaterial({ color: 0x92400e })); pHandle.position.set(0, 0, -0.25);
-  const pHead = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.13, 0.15), new THREE.MeshLambertMaterial({ color: 0xcbd5e1 })); pHead.position.set(0, 0, -0.74);
-  const pPickL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.09, 0.1), new THREE.MeshLambertMaterial({ color: 0xe2e8f0 })); pPickL.position.set(-0.38, 0, -0.68); pPickL.rotation.y = 0.35;
-  const pPickR = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.09, 0.1), new THREE.MeshLambertMaterial({ color: 0xe2e8f0 })); pPickR.position.set(0.38, 0, -0.68); pPickR.rotation.y = -0.35;
+  const pHandle = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.11, 1.05), new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.85 })); pHandle.position.set(0, 0, -0.25);
+  const pHead = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.13, 0.15), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.82, roughness: 0.3 })); pHead.position.set(0, 0, -0.74);
+  const pPickL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.09, 0.1), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.85, roughness: 0.25 })); pPickL.position.set(-0.38, 0, -0.68); pPickL.rotation.y = 0.35;
+  const pPickR = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.09, 0.1), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.85, roughness: 0.25 })); pPickR.position.set(0.38, 0, -0.68); pPickR.rotation.y = -0.35;
   pickGroup.add(pHandle, pHead, pPickL, pPickR);
   pickGroup.visible = false;
 
   toolPivot.add(swordGroup, pickGroup);
   playerMesh.add(legL, legR, torso, head, eyeL, eyeR, hatBrim, hatBand, hatTop, toolPivot);
+  enableShadowsOnGroup(playerMesh);
   scene.add(playerMesh);
 
   let activeToolMode = 'sword';
@@ -917,63 +1061,82 @@
   const caveShrinePos = { x: -9.5, z: 5.5 };
 
   let portalGlowMesh = null;
+  let forgeEmberMesh = null;
+
+  function closeAllModals(resetAutoLock = false) {
+    bagOpen = false; inventoryModal.style.display = 'none';
+    shopOpen = false; shopModal.style.display = 'none';
+    anvilOpen = false; anvilModal.style.display = 'none';
+    pendingForgedGear = null;
+    document.getElementById('forgeChoiceRow').style.display = 'none';
+    document.getElementById('anvilPrimaryBtn').style.display = 'block';
+    if (forge.phase !== 'idle') forge.phase = 'idle';
+    questOpen = false; questModal.style.display = 'none'; activeQuestNpc = null;
+    shrineOpen = false; shrineModal.style.display = 'none';
+    houseOpen = false; houseModal.style.display = 'none';
+    if (resetAutoLock) autoTriggerCooldown = 55;
+  }
 
   function makeStall(colorHex, accentHex) {
     const stall = new THREE.Group();
-    addShadow(stall, 2.5);
-    const base = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.8, 2.0), new THREE.MeshLambertMaterial({ color: 0x78350f })); base.position.y = 0.9;
-    const counter = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.22, 0.7), new THREE.MeshLambertMaterial({ color: 0xb45309 })); counter.position.set(0, 1.05, 1.05);
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.45, 2.5), new THREE.MeshLambertMaterial({ color: colorHex })); roof.position.y = 2.15;
-    const trim = new THREE.Mesh(new THREE.BoxGeometry(3.66, 0.14, 2.56), new THREE.MeshBasicMaterial({ color: accentHex })); trim.position.y = 1.94;
+    const base = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.8, 2.0), new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.85 })); base.position.y = 0.9;
+    const counter = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.22, 0.7), new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.78 })); counter.position.set(0, 1.05, 1.05);
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.45, 2.5), new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.72 })); roof.position.y = 2.15;
+    const trim = new THREE.Mesh(new THREE.BoxGeometry(3.66, 0.14, 2.56), new THREE.MeshStandardMaterial({ color: accentHex, emissive: accentHex, emissiveIntensity: 0.18, roughness: 0.5 })); trim.position.y = 1.94;
     stall.add(base, counter, roof, trim);
+    enableShadowsOnGroup(stall);
     return stall;
   }
 
   function addLantern(group, x, z) {
     const lamp = new THREE.Group();
-    const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.6, 0.18), new THREE.MeshLambertMaterial({ color: 0x334155 })); post.position.y = 1.3;
-    const bulb = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.42), new THREE.MeshBasicMaterial({ color: 0xfef08a })); bulb.position.y = 2.75;
-    lamp.add(post, bulb); lamp.position.set(x, 0, z); group.add(lamp);
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.6, 0.18), new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.65, roughness: 0.45 })); post.position.y = 1.3;
+    const bulb = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.42), new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfbbf24, emissiveIntensity: 0.85 })); bulb.position.y = 2.75;
+    lamp.add(post, bulb); lamp.position.set(x, 0, z);
+    enableShadowsOnGroup(lamp);
+    group.add(lamp);
   }
 
   function makeDepthBuilding(w, h, d, wallColor, roofColor, trimColor = 0x5c3a21) {
     const b = new THREE.Group();
-    addShadow(b, Math.max(w, d) * 0.95);
-    const wall = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color: wallColor })); wall.position.y = h / 2;
-    const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * 0.84, 1.85, 4), new THREE.MeshLambertMaterial({ color: roofColor })); roof.position.y = h + 0.92; roof.rotation.y = Math.PI / 4;
-    const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.55, 1.4, 0.55), new THREE.MeshLambertMaterial({ color: 0x57534e })); chimney.position.set(w * 0.25, h + 1.1, -d * 0.18);
-    const beam = new THREE.Mesh(new THREE.BoxGeometry(w + 0.08, 0.18, d + 0.08), new THREE.MeshLambertMaterial({ color: trimColor })); beam.position.y = h * 0.52;
-    const winL = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.75, 0.12), new THREE.MeshBasicMaterial({ color: 0xfef08a })); winL.position.set(-w * 0.24, h * 0.55, d / 2 + 0.04);
-    const winR = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.75, 0.12), new THREE.MeshBasicMaterial({ color: 0xfef08a })); winR.position.set(w * 0.24, h * 0.55, d / 2 + 0.04);
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: wallColor, roughness: 0.85 })); wall.position.y = h / 2;
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * 0.84, 1.85, 4), new THREE.MeshStandardMaterial({ color: roofColor, roughness: 0.78 })); roof.position.y = h + 0.92; roof.rotation.y = Math.PI / 4;
+    const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.55, 1.4, 0.55), new THREE.MeshStandardMaterial({ color: 0x57534e, roughness: 0.9 })); chimney.position.set(w * 0.25, h + 1.1, -d * 0.18);
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(w + 0.08, 0.18, d + 0.08), new THREE.MeshStandardMaterial({ color: trimColor, roughness: 0.85 })); beam.position.y = h * 0.52;
+    const winL = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.75, 0.12), new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfde047, emissiveIntensity: 0.45 })); winL.position.set(-w * 0.24, h * 0.55, d / 2 + 0.04);
+    const winR = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.75, 0.12), new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfde047, emissiveIntensity: 0.45 })); winR.position.set(w * 0.24, h * 0.55, d / 2 + 0.04);
     b.add(wall, roof, chimney, beam, winL, winR);
+    enableShadowsOnGroup(b);
     return b;
   }
 
   function buildCobblestoneRoad(group) {
-    const cobbleA = new THREE.MeshLambertMaterial({ color: 0x9ca3af });
-    const cobbleB = new THREE.MeshLambertMaterial({ color: 0x78716c });
-    const stoneGeo = new THREE.BoxGeometry(0.95, 0.06, 0.65);
+    const cobbleA = new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.88, metalness: 0.05 });
+    const cobbleB = new THREE.MeshStandardMaterial({ color: 0x78716c, roughness: 0.9, metalness: 0.05 });
+    const stoneGeo = new THREE.BoxGeometry(0.95, 0.07, 0.65);
     for (let x = -16.5; x <= 16.5; x += 1.05) {
       for (let z = -1.8; z <= 0.8; z += 0.72) {
         const s = new THREE.Mesh(stoneGeo, ((Math.round((x + 20) * 2) + Math.round((z + 20) * 2)) % 2 === 0) ? cobbleA : cobbleB);
-        s.position.set(x + Math.sin(z * 3) * 0.08, 0.03, z);
+        s.position.set(x + Math.sin(z * 3) * 0.08, 0.035, z);
         s.rotation.y = Math.sin(x * 2 + z) * 0.06;
+        s.receiveShadow = true;
         group.add(s);
       }
     }
     for (let z = -6.0; z <= 8.5; z += 0.75) {
       for (let x of [-2.0, 4.5, 11.0]) {
         const s = new THREE.Mesh(stoneGeo, cobbleB);
-        s.position.set(x + Math.cos(z * 1.4) * 0.12, 0.03, z);
+        s.position.set(x + Math.cos(z * 1.4) * 0.12, 0.035, z);
         s.rotation.y = Math.cos(z) * 0.08;
+        s.receiveShadow = true;
         group.add(s);
       }
     }
-    // Town plaza around fountain
     for (let x = -2.5; x <= 5.5; x += 1.05) {
       for (let z = 1.2; z <= 4.6; z += 0.75) {
         const s = new THREE.Mesh(stoneGeo, cobbleA);
-        s.position.set(x, 0.03, z);
+        s.position.set(x, 0.035, z);
+        s.receiveShadow = true;
         group.add(s);
       }
     }
@@ -984,72 +1147,104 @@
     groundMat.map = farmGroundTex; groundMat.needsUpdate = true;
     applyWeather();
 
-    const pathMat = new THREE.MeshLambertMaterial({ color: 0x9a6238 });
-    const eastPath = new THREE.Mesh(new THREE.BoxGeometry(24, 0.08, 1.8), pathMat); eastPath.position.set(5.5, 0.04, -0.8);
-    const northPath = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.08, 11), pathMat); northPath.position.set(0, 0.04, -5.5);
-    const housePath = new THREE.Mesh(new THREE.BoxGeometry(10, 0.08, 1.6), pathMat); housePath.position.set(-5.5, 0.04, -2.5);
+    const pathMat = new THREE.MeshStandardMaterial({ color: 0x9a6238, roughness: 0.92 });
+    const eastPath = new THREE.Mesh(new THREE.BoxGeometry(24, 0.08, 1.8), pathMat); eastPath.position.set(5.5, 0.04, -0.8); eastPath.receiveShadow = true;
+    const northPath = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.08, 11), pathMat); northPath.position.set(0, 0.04, -5.5); northPath.receiveShadow = true;
+    const housePath = new THREE.Mesh(new THREE.BoxGeometry(10, 0.08, 1.6), pathMat); housePath.position.set(-5.5, 0.04, -2.5); housePath.receiveShadow = true;
     farmGroup.add(eastPath, northPath, housePath);
 
-    const fenceMat = new THREE.MeshLambertMaterial({ color: 0x713f12 });
+    const fenceMat = new THREE.MeshStandardMaterial({ color: 0x713f12, roughness: 0.85 });
     const postGeo = new THREE.BoxGeometry(0.32, 1.15, 0.32);
     const railHGeo = new THREE.BoxGeometry(3.8, 0.16, 0.16);
     for (let x = -18; x <= 18; x += 4) {
       for (let z of [-14.5, 14.5]) {
-        const post = new THREE.Mesh(postGeo, fenceMat); post.position.set(x, 0.57, z); farmGroup.add(post);
+        const post = new THREE.Mesh(postGeo, fenceMat); post.position.set(x, 0.57, z); post.castShadow = true; post.receiveShadow = true; farmGroup.add(post);
         if (x < 18) {
-          const r1 = new THREE.Mesh(railHGeo, fenceMat); r1.position.set(x + 2, 0.85, z);
-          const r2 = new THREE.Mesh(railHGeo, fenceMat); r2.position.set(x + 2, 0.45, z);
+          const r1 = new THREE.Mesh(railHGeo, fenceMat); r1.position.set(x + 2, 0.85, z); r1.castShadow = true;
+          const r2 = new THREE.Mesh(railHGeo, fenceMat); r2.position.set(x + 2, 0.45, z); r2.castShadow = true;
           farmGroup.add(r1, r2);
         }
       }
     }
 
-    const trunkMat = new THREE.MeshLambertMaterial({ color: 0x5c3a21 });
-    const leafDark = new THREE.MeshLambertMaterial({ color: 0x166534 });
-    const leafMid = new THREE.MeshLambertMaterial({ color: 0x16a34a });
-    const leafTop = new THREE.MeshLambertMaterial({ color: 0x4ade80 });
+    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 });
+    const leafDark = new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.8 });
+    const leafMid = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.75 });
+    const leafTop = new THREE.MeshStandardMaterial({ color: 0x4ade80, roughness: 0.72 });
     const treeCoords = [[-15.5, -11.5], [-9.5, -12], [9.5, -12], [15.5, -11], [-15.5, 6], [15.5, 8], [-9.5, 12], [9.5, 12]];
     for (let [tx, tz] of treeCoords) {
-      const tr = new THREE.Group(); addShadow(tr, 2.0);
+      const tr = new THREE.Group();
       const trunk = new THREE.Mesh(new THREE.BoxGeometry(0.75, 2.0, 0.75), trunkMat); trunk.position.y = 1.0;
       const c1 = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.3, 2.8), leafDark); c1.position.y = 2.3;
       const c2 = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.1, 2.1), leafMid); c2.position.y = 3.25;
       const c3 = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.8, 1.2), leafTop); c3.position.y = 4.0;
-      tr.add(trunk, c1, c2, c3); tr.position.set(tx, 0, tz); farmGroup.add(tr);
+      tr.add(trunk, c1, c2, c3); tr.position.set(tx, 0, tz);
+      enableShadowsOnGroup(tr);
+      farmGroup.add(tr);
     }
 
-    const fh = new THREE.Group(); addShadow(fh, 3.8);
-    const fWalls = new THREE.Mesh(new THREE.BoxGeometry(4.8, 2.8, 3.8), new THREE.MeshLambertMaterial({ color: 0xfef3c7 })); fWalls.position.y = 1.4;
-    const fRoof = new THREE.Mesh(new THREE.ConeGeometry(4.0, 2.1, 4), new THREE.MeshLambertMaterial({ color: 0x9a3412 })); fRoof.position.y = 3.85; fRoof.rotation.y = Math.PI / 4;
-    const fChimney = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.4, 0.6), new THREE.MeshLambertMaterial({ color: 0x57534e })); fChimney.position.set(1.2, 4.1, -0.7);
-    const fDoor = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.75, 0.16), new THREE.MeshLambertMaterial({ color: 0x78350f })); fDoor.position.set(0, 0.88, 1.92);
-    const fWinL = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.85, 0.14), new THREE.MeshBasicMaterial({ color: 0xfef08a })); fWinL.position.set(-1.35, 1.45, 1.92);
-    const fWinR = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.85, 0.14), new THREE.MeshBasicMaterial({ color: 0xfef08a })); fWinR.position.set(1.35, 1.45, 1.92);
-    const fMat = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.1, 1.0), new THREE.MeshBasicMaterial({ color: 0xf59e0b })); fMat.position.set(0, 0.05, 2.45);
-    fh.add(fWalls, fRoof, fChimney, fDoor, fWinL, fWinR, fMat); fh.position.set(farmhousePos.x, 0, farmhousePos.z); farmGroup.add(fh);
+    const fh = new THREE.Group();
+    const lvScale = 1 + (houseLv - 1) * 0.08;
+    const roofColors = [0x9a3412, 0x9a3412, 0x1d4ed8, 0x7e22ce, 0xb45309, 0x0f766e];
+    const fWalls = new THREE.Mesh(new THREE.BoxGeometry(4.8 * lvScale, 2.8, 3.8 * lvScale), new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.85 })); fWalls.position.y = 1.4;
+    const fRoof = new THREE.Mesh(new THREE.ConeGeometry(4.0 * lvScale, 2.15, 4), new THREE.MeshStandardMaterial({ color: roofColors[Math.min(houseLv, 5)], roughness: 0.74 })); fRoof.position.y = 3.88; fRoof.rotation.y = Math.PI / 4;
+    const fChimney = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.45, 0.6), new THREE.MeshStandardMaterial({ color: 0x57534e, roughness: 0.9 })); fChimney.position.set(1.2 * lvScale, 4.12, -0.7);
+    const fDoor = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.75, 0.16), new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.85 })); fDoor.position.set(0, 0.88, 1.92 * lvScale);
+    const fWinL = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.85, 0.14), new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfde047, emissiveIntensity: 0.5 })); fWinL.position.set(-1.35 * lvScale, 1.45, 1.92 * lvScale);
+    const fWinR = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.85, 0.14), new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfde047, emissiveIntensity: 0.5 })); fWinR.position.set(1.35 * lvScale, 1.45, 1.92 * lvScale);
+    const fMat = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.1, 1.05), new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.85 })); fMat.position.set(0, 0.05, 2.48 * lvScale);
+    fh.add(fWalls, fRoof, fChimney, fDoor, fWinL, fWinR, fMat);
+    if (houseLv >= 2) {
+      const porchWing = new THREE.Mesh(new THREE.BoxGeometry(1.6, 2.1, 2.4), new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.82 }));
+      porchWing.position.set(3.0 * lvScale, 1.05, -0.3);
+      fh.add(porchWing);
+    }
+    if (houseLv >= 3) {
+      const banner = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1.25, 0.1), new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x16a34a, emissiveIntensity: 0.25 }));
+      banner.position.set(0, 2.25, 1.96 * lvScale);
+      fh.add(banner);
+    }
+    if (houseLv >= 4) {
+      const spireGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.45, 0), new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xeab308, emissiveIntensity: 0.65, metalness: 0.8, roughness: 0.2 }));
+      spireGem.position.set(0, 5.15, 0);
+      fh.add(spireGem);
+    }
+    if (houseLv >= 5) {
+      addLantern(fh, -2.9 * lvScale, 1.8 * lvScale);
+      addLantern(fh, 2.9 * lvScale, 1.8 * lvScale);
+    }
+    fh.position.set(farmhousePos.x, 0, farmhousePos.z);
+    enableShadowsOnGroup(fh);
+    farmGroup.add(fh);
 
-    const anvil = new THREE.Group(); addShadow(anvil, 1.3);
-    const aFoot = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.35, 0.95), new THREE.MeshLambertMaterial({ color: 0x334155 })); aFoot.position.y = 0.175;
-    const aNeck = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.5, 0.6), new THREE.MeshLambertMaterial({ color: 0x475569 })); aNeck.position.y = 0.6;
-    const aTop = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.42, 1.0), new THREE.MeshLambertMaterial({ color: 0xcbd5e1 })); aTop.position.y = 1.02;
-    const ember = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.18, 0.6), new THREE.MeshBasicMaterial({ color: 0xf97316 })); ember.position.set(0.35, 1.28, 0);
-    anvil.add(aFoot, aNeck, aTop, ember); anvil.position.set(anvilPos.x, 0, anvilPos.z); farmGroup.add(anvil);
+    const anvil = new THREE.Group();
+    const aFoot = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.35, 0.95), new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.78, roughness: 0.35 })); aFoot.position.y = 0.175;
+    const aNeck = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.5, 0.6), new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.82, roughness: 0.32 })); aNeck.position.y = 0.6;
+    const aTop = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.42, 1.0), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.9, roughness: 0.22 })); aTop.position.y = 1.02;
+    forgeEmberMesh = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.2, 0.65), new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xea580c, emissiveIntensity: 0.95, roughness: 0.5 })); forgeEmberMesh.position.set(0.35, 1.28, 0);
+    anvil.add(aFoot, aNeck, aTop, forgeEmberMesh); anvil.position.set(anvilPos.x, 0, anvilPos.z);
+    enableShadowsOnGroup(anvil);
+    farmGroup.add(anvil);
 
     const tg = new THREE.Group();
-    const gpL = new THREE.Mesh(new THREE.BoxGeometry(0.8, 3.0, 0.8), new THREE.MeshLambertMaterial({ color: 0x78350f })); gpL.position.set(0, 1.5, -1.7);
-    const gpR = new THREE.Mesh(new THREE.BoxGeometry(0.8, 3.0, 0.8), new THREE.MeshLambertMaterial({ color: 0x78350f })); gpR.position.set(0, 1.5, 1.7);
-    const gTop = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.7, 4.4), new THREE.MeshLambertMaterial({ color: 0x92400e })); gTop.position.set(0, 3.0, 0);
-    const gPad = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.14, 3.0), new THREE.MeshBasicMaterial({ color: 0xfacc15 })); gPad.position.set(-0.5, 0.07, 0);
-    tg.add(gpL, gpR, gTop, gPad); tg.position.set(townGatePos.x, 0, townGatePos.z); farmGroup.add(tg);
+    const gpL = new THREE.Mesh(new THREE.BoxGeometry(0.8, 3.0, 0.8), new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.85 })); gpL.position.set(0, 1.5, -1.7);
+    const gpR = new THREE.Mesh(new THREE.BoxGeometry(0.8, 3.0, 0.8), new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.85 })); gpR.position.set(0, 1.5, 1.7);
+    const gTop = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.7, 4.4), new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.8 })); gTop.position.set(0, 3.0, 0);
+    const gPad = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.14, 3.0), new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xeab308, emissiveIntensity: 0.35 })); gPad.position.set(-0.5, 0.07, 0);
+    tg.add(gpL, gpR, gTop, gPad); tg.position.set(townGatePos.x, 0, townGatePos.z);
+    enableShadowsOnGroup(tg);
+    farmGroup.add(tg);
 
     const arch = new THREE.Group();
-    const rockMat = new THREE.MeshLambertMaterial({ color: 0x475569 }), rockDark = new THREE.MeshLambertMaterial({ color: 0x334155 });
+    const rockMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.88 }), rockDark = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.9 });
     const leftP = new THREE.Mesh(new THREE.BoxGeometry(1.2, 3.2, 1.6), rockMat); leftP.position.set(-1.9, 1.6, 0);
     const rightP = new THREE.Mesh(new THREE.BoxGeometry(1.2, 3.2, 1.6), rockMat); rightP.position.set(1.9, 1.6, 0);
     const lintel = new THREE.Mesh(new THREE.BoxGeometry(5.2, 1.0, 1.9), rockDark); lintel.position.set(0, 3.4, 0);
-    portalGlowMesh = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.7, 0.4), new THREE.MeshBasicMaterial({ color: 0x6366f1, transparent: true, opacity: 0.78 })); portalGlowMesh.position.set(0, 1.35, 0);
-    const pad = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.14, 2.2), new THREE.MeshBasicMaterial({ color: 0x818cf8 })); pad.position.set(0, 0.07, 1.1);
-    arch.add(leftP, rightP, lintel, portalGlowMesh, pad); arch.position.set(cavePortalPos.x, 0, cavePortalPos.z); farmGroup.add(arch);
+    portalGlowMesh = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.7, 0.4), new THREE.MeshStandardMaterial({ color: 0x6366f1, emissive: 0x4f46e5, emissiveIntensity: 0.65, transparent: true, opacity: 0.78 })); portalGlowMesh.position.set(0, 1.35, 0);
+    const pad = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.14, 2.2), new THREE.MeshStandardMaterial({ color: 0x818cf8, emissive: 0x6366f1, emissiveIntensity: 0.35 })); pad.position.set(0, 0.07, 1.1);
+    arch.add(leftP, rightP, lintel, portalGlowMesh, pad); arch.position.set(cavePortalPos.x, 0, cavePortalPos.z);
+    enableShadowsOnGroup(arch);
+    farmGroup.add(arch);
   }
 
   let villagerMeshes = [];
@@ -1066,12 +1261,13 @@
     const bakeryStall = makeStall(0xdc2626, 0xfde68a); bakeryStall.position.set(townBakeryPos.x, 0, townBakeryPos.z);
     townGroup.add(marketStall, oreStall, bakeryStall);
 
-    // Village stone fountain
-    const fount = new THREE.Group(); addShadow(fount, 2.2);
-    const basin = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.75, 2.8), new THREE.MeshLambertMaterial({ color: 0x64748b })); basin.position.y = 0.38;
-    fountainWater = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.18, 2.2), new THREE.MeshBasicMaterial({ color: 0x38bdf8 })); fountainWater.position.y = 0.72;
-    const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.65, 1.6, 0.65), new THREE.MeshLambertMaterial({ color: 0x94a3b8 })); pillar.position.y = 1.15;
-    fount.add(basin, fountainWater, pillar); fount.position.set(townFountainPos.x, 0, townFountainPos.z); townGroup.add(fount);
+    const fount = new THREE.Group();
+    const basin = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.75, 2.8), new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.75 })); basin.position.y = 0.38;
+    fountainWater = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.18, 2.2), new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.15, metalness: 0.2, transparent: true, opacity: 0.88 })); fountainWater.position.y = 0.72;
+    const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.65, 1.6, 0.65), new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.72 })); pillar.position.y = 1.15;
+    fount.add(basin, fountainWater, pillar); fount.position.set(townFountainPos.x, 0, townFountainPos.z);
+    enableShadowsOnGroup(fount);
+    townGroup.add(fount);
 
     addLantern(townGroup, -6.0, -2.5);
     addLantern(townGroup, 1.5, -2.5);
@@ -1095,17 +1291,18 @@
       townGroup.add(b);
     }
 
-    const backPad = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.18, 3.4), new THREE.MeshBasicMaterial({ color: 0x4ade80 }));
+    const backPad = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.18, 3.4), new THREE.MeshStandardMaterial({ color: 0x4ade80, emissive: 0x22c55e, emissiveIntensity: 0.35 }));
     backPad.position.set(townExitPos.x, 0.09, townExitPos.z); townGroup.add(backPad);
 
     villagerMeshes = [];
     for (let v of villagers) {
-      const g = new THREE.Group(); addShadow(g, 0.85);
-      const body = new THREE.Mesh(new THREE.BoxGeometry(0.76, 1.15, 0.56), new THREE.MeshLambertMaterial({ color: v.color })); body.position.y = 0.72;
-      const vHead = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.66, 0.66), new THREE.MeshLambertMaterial({ color: 0xfde68a })); vHead.position.y = 1.62;
-      const vHat = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.22, 0.95), new THREE.MeshLambertMaterial({ color: v.hatColor })); vHat.position.y = 2.02;
+      const g = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.76, 1.15, 0.56), new THREE.MeshStandardMaterial({ color: v.color, roughness: 0.7 })); body.position.y = 0.72;
+      const vHead = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.66, 0.66), new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.62 })); vHead.position.y = 1.62;
+      const vHat = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.22, 0.95), new THREE.MeshStandardMaterial({ color: v.hatColor, roughness: 0.75 })); vHat.position.y = 2.02;
       g.add(body, vHead, vHat);
       g.position.set(v.x, 0, v.z);
+      enableShadowsOnGroup(g);
       townGroup.add(g);
       villagerMeshes.push({ npc: v, mesh: g });
     }
@@ -1115,52 +1312,58 @@
     while (houseGroup.children.length) houseGroup.remove(houseGroup.children[0]);
     groundMat.map = woodFloorTex; groundMat.needsUpdate = true;
     scene.background.setHex(0x1c1917); scene.fog.color.setHex(0x1c1917);
-    hemiLight.intensity = 0.75; dirLight.intensity = 0.75;
+    hemiLight.intensity = 0.75; dirLight.intensity = 0.85;
 
-    const wallMat = new THREE.MeshLambertMaterial({ color: 0xfef3c7 });
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.85 });
     const wN = new THREE.Mesh(new THREE.BoxGeometry(16, 4.5, 0.8), wallMat); wN.position.set(0, 2.25, -7);
     const wW = new THREE.Mesh(new THREE.BoxGeometry(0.8, 4.5, 14), wallMat); wW.position.set(-8, 2.25, 0);
     const wE = new THREE.Mesh(new THREE.BoxGeometry(0.8, 4.5, 14), wallMat); wE.position.set(8, 2.25, 0);
     houseGroup.add(wN, wW, wE);
 
-    const rug = new THREE.Mesh(new THREE.BoxGeometry(6, 0.06, 4.5), new THREE.MeshLambertMaterial({ color: 0x991b1b })); rug.position.set(0, 0.03, 0.5);
-    const bedFrame = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.7, 3.2), new THREE.MeshLambertMaterial({ color: 0x78350f })); bedFrame.position.set(-4.8, 0.35, -3.5);
-    const blanket = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.45, 2.2), new THREE.MeshLambertMaterial({ color: 0x2563eb })); blanket.position.set(-4.8, 0.75, -3.0);
-    const pillow = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.3, 0.7), new THREE.MeshLambertMaterial({ color: 0xffffff })); pillow.position.set(-4.8, 0.82, -4.6);
+    const rug = new THREE.Mesh(new THREE.BoxGeometry(6, 0.06, 4.5), new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.92 })); rug.position.set(0, 0.03, 0.5);
+    const bedFrame = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.7, 3.2), new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.85 })); bedFrame.position.set(-4.8, 0.35, -3.5);
+    const blanket = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.45, 2.2), new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.88 })); blanket.position.set(-4.8, 0.75, -3.0);
+    const pillow = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.3, 0.7), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 })); pillow.position.set(-4.8, 0.82, -4.6);
     houseGroup.add(rug, bedFrame, blanket, pillow);
 
     if (houseLv >= 2) {
-      const shelf = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.8, 0.7), new THREE.MeshLambertMaterial({ color: 0x78350f })); shelf.position.set(5.2, 0.9, -5.5);
+      const shelf = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.8, 0.7), new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.85 })); shelf.position.set(5.2, 0.9, -5.5);
       houseGroup.add(shelf);
     }
     if (houseLv >= 3) {
-      const sideRug = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.06, 2.6), new THREE.MeshLambertMaterial({ color: 0x15803d })); sideRug.position.set(-4.8, 0.03, 1.2);
+      const sideRug = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.06, 2.6), new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.92 })); sideRug.position.set(-4.8, 0.03, 1.2);
       houseGroup.add(sideRug);
     }
     if (houseLv >= 4) {
-      const trophy = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.2, 0.4), new THREE.MeshBasicMaterial({ color: 0xfacc15 })); trophy.position.set(2.8, 1.8, -6.5);
+      const trophy = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.2, 0.4), new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.85, roughness: 0.25 })); trophy.position.set(2.8, 1.8, -6.5);
       houseGroup.add(trophy);
     }
+    if (houseLv >= 5) {
+      const hearth = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.5, 0.9), new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xea580c, emissiveIntensity: 0.45, roughness: 0.6 })); hearth.position.set(5.2, 0.75, 1.5);
+      houseGroup.add(hearth);
+    }
 
-    const desk = new THREE.Mesh(new THREE.BoxGeometry(3.0, 1.1, 1.4), new THREE.MeshLambertMaterial({ color: 0x92400e })); desk.position.set(houseLedgerPos.x, 0.55, houseLedgerPos.z);
-    const ledger = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.2, 0.6), new THREE.MeshBasicMaterial({ color: 0xfacc15 })); ledger.position.set(houseLedgerPos.x, 1.2, houseLedgerPos.z);
+    const desk = new THREE.Mesh(new THREE.BoxGeometry(3.0, 1.1, 1.4), new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.82 })); desk.position.set(houseLedgerPos.x, 0.55, houseLedgerPos.z);
+    const ledger = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.2, 0.6), new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xeab308, emissiveIntensity: 0.25 })); ledger.position.set(houseLedgerPos.x, 1.2, houseLedgerPos.z);
     houseGroup.add(desk, ledger);
 
-    const exitMat = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.14, 1.8), new THREE.MeshBasicMaterial({ color: 0x4ade80 })); exitMat.position.set(houseExitPos.x, 0.07, houseExitPos.z); houseGroup.add(exitMat);
+    const exitMat = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.14, 1.8), new THREE.MeshStandardMaterial({ color: 0x4ade80, emissive: 0x22c55e, emissiveIntensity: 0.35 })); exitMat.position.set(houseExitPos.x, 0.07, houseExitPos.z); houseGroup.add(exitMat);
+    enableShadowsOnGroup(houseGroup);
   }
 
   function makeCropMesh(x, z) {
     const g = new THREE.Group();
-    const base = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.65, 0.75), new THREE.MeshLambertMaterial({ color: 0xe879f9 }));
+    const base = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.65, 0.75), new THREE.MeshStandardMaterial({ color: 0xe879f9, roughness: 0.65 }));
     base.position.y = 0.35;
-    const crown = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.35, 0.45), new THREE.MeshLambertMaterial({ color: 0x22c55e }));
+    const crown = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.35, 0.45), new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.72 }));
     crown.position.y = 0.8;
-    const spire = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.65, 4), new THREE.MeshLambertMaterial({ color: 0xfacc15 }));
+    const spire = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.65, 4), new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.45, metalness: 0.25 }));
     spire.position.y = 0.65;
     spire.visible = false;
     g.add(base, crown, spire);
     g.position.set(x, 0.2, z);
     g.visible = false;
+    enableShadowsOnGroup(g);
     scene.add(g);
     return { group: g, base, crown, spire };
   }
@@ -1169,7 +1372,11 @@
   for (let r = 0; r < 2; r++) {
     for (let c = 0; c < 6; c++) {
       const x = -5.5 + c * 2.1, z = 1.6 + r * 2.2;
-      const soilMesh = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.22, 1.65), new THREE.MeshLambertMaterial({ color: 0x7c4a21 })); soilMesh.position.set(x, 0.11, z); scene.add(soilMesh);
+      const soilMesh = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.22, 1.65), new THREE.MeshStandardMaterial({ color: 0x7c4a21, roughness: 0.94 }));
+      soilMesh.position.set(x, 0.11, z);
+      soilMesh.receiveShadow = true;
+      soilMesh.castShadow = true;
+      scene.add(soilMesh);
       const cVisual = makeCropMesh(x, z);
       plots.push({ x, z, cropType: 'turnip', stage: 0, growth: 0, unlockLv: c < 4 ? 1 : (c === 4 ? 2 : 3), soilMesh, cropMesh: cVisual.group, cVisual });
     }
@@ -1195,12 +1402,18 @@
     { x: 12.8, z: 2.2, type: 'chest', opened: false, mesh: null }
   ];
   for (let wn of wildNodes) {
-    const g = new THREE.Group(); addShadow(g, 0.9);
+    const g = new THREE.Group();
     const color = wn.type === 'chest' ? 0xf59e0b : 0x22c55e;
-    const body = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.85, 1.05), new THREE.MeshLambertMaterial({ color })); body.position.y = 0.42;
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.85, 1.05), new THREE.MeshStandardMaterial({ color, roughness: wn.type === 'chest' ? 0.55 : 0.78, metalness: wn.type === 'chest' ? 0.35 : 0.05 })); body.position.y = 0.42;
     g.add(body);
-    if (wn.type === 'chest') { const clasp = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.25, 0.12), new THREE.MeshBasicMaterial({ color: 0xfef08a })); clasp.position.set(0, 0.55, 0.54); g.add(clasp); }
-    g.position.set(wn.x, 0, wn.z); scene.add(g);
+    if (wn.type === 'chest') {
+      const clasp = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.25, 0.12), new THREE.MeshStandardMaterial({ color: 0xfef08a, metalness: 0.85, roughness: 0.25 }));
+      clasp.position.set(0, 0.55, 0.54);
+      g.add(clasp);
+    }
+    g.position.set(wn.x, 0, wn.z);
+    enableShadowsOnGroup(g);
+    scene.add(g);
     wn.mesh = g; wn.body = body;
   }
 
@@ -1247,7 +1460,7 @@
     }
     beep(520, 0.06, 'sine');
   }
-  document.getElementById('closeQuestBtn').onclick = () => { questOpen = false; questModal.style.display = 'none'; activeQuestNpc = null; };
+  document.getElementById('closeQuestBtn').onclick = () => closeAllModals(true);
   document.getElementById('questActionBtn').onclick = () => {
     if (!activeQuestNpc) return;
     const q = activeQuestNpc.chain[activeQuestNpc.step];
@@ -1283,11 +1496,11 @@
     document.getElementById('shrineGoldBtn').disabled = gold < 30;
     beep(460, 0.08, 'sine');
   }
-  document.getElementById('closeShrineBtn').onclick = () => { shrineOpen = false; shrineModal.style.display = 'none'; };
+  document.getElementById('closeShrineBtn').onclick = () => closeAllModals(true);
   document.getElementById('shrineBloodBtn').onclick = () => {
     if (player.hp <= 22) { spawnText(window.innerWidth / 2, window.innerHeight * 0.36, 'Not Enough HP!', '#f87171'); return; }
     player.hp -= 20; shrineRageTimer = 900; shrineUsedFloor = caveFloor;
-    shrineOpen = false; shrineModal.style.display = 'none';
+    closeAllModals(true);
     beep(740, 0.14, 'square'); spawnBurst3D(player.x, player.z, 0xf87171, 12);
     spawnText(window.innerWidth / 2, window.innerHeight * 0.36, 'SHAKTI RAGE! +50% ATK', '#f87171');
     updateHUD();
@@ -1295,7 +1508,7 @@
   document.getElementById('shrineGoldBtn').onclick = () => {
     if (gold < 30) return;
     gold -= 30; shrineUsedFloor = caveFloor;
-    shrineOpen = false; shrineModal.style.display = 'none';
+    closeAllModals(true);
     if (Math.random() < 0.72) {
       inv.ruby += 1; addGold(45); caveLootCollected += 2;
       beep(880, 0.16, 'triangle'); spawnBurst3D(player.x, player.z, 0xfacc15, 14);
@@ -1308,28 +1521,40 @@
     saveGame(); updateHUD();
   };
 
-  const forge = { phase: 'idle', gear: 'sword', mat: 'iron', quality: 0, heat: 0.25, heatTimer: 0, strikesLeft: 3, cursorPos: 0.5, cursorDir: 1, quenchX: 390, quenchY: 72, quenchVx: 0, quenchVy: 0, quenchFlying: false };
+  const forge = {
+    phase: 'idle', gear: 'sword', mat: 'iron', quality: 0,
+    heat: 0.25, heatTimer: 0, strikesLeft: 3, cursorPos: 0.5, cursorDir: 1,
+    quenchX: 390, quenchY: 72, quenchVx: 0, quenchVy: 0, quenchFlying: false
+  };
   let rocks = [], enemies = [], chests = [], fxMeshes = [], floatingTexts = [], spawnTimer = 0;
 
   function spawnAnimal(type) {
-    const g = new THREE.Group(); addShadow(g, type === 'cow' ? 1.1 : 0.6);
-    const body = new THREE.Mesh(new THREE.BoxGeometry(type === 'cow' ? 1.45 : 0.8, type === 'cow' ? 1.05 : 0.7, type === 'cow' ? 0.95 : 0.7), new THREE.MeshLambertMaterial({ color: type === 'cow' ? 0xf8fafc : 0xffffff }));
-    body.position.y = type === 'cow' ? 0.55 : 0.35; g.add(body); scene.add(g);
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(
+      new THREE.BoxGeometry(type === 'cow' ? 1.45 : 0.8, type === 'cow' ? 1.05 : 0.7, type === 'cow' ? 0.95 : 0.7),
+      new THREE.MeshStandardMaterial({ color: type === 'cow' ? 0xf8fafc : 0xffffff, roughness: 0.82 })
+    );
+    body.position.y = type === 'cow' ? 0.55 : 0.35;
+    g.add(body);
+    enableShadowsOnGroup(g);
+    scene.add(g);
     animals.push({ type, x: -4 + Math.random() * 8, z: -6 + Math.random() * 3.5, vx: (Math.random() - 0.5) * 0.02, vz: (Math.random() - 0.5) * 0.02, timer: type === 'chicken' ? 540 : 680, mesh: g });
   }
   function spawnWorker() {
-    const g = new THREE.Group(); addShadow(g, 0.8);
-    const body = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.3, 0.7), new THREE.MeshLambertMaterial({ color: 0x10b981 })); body.position.y = 0.65;
-    const hat = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.18, 1.1), new THREE.MeshLambertMaterial({ color: 0xfef08a })); hat.position.y = 1.4;
-    const crate = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.45, 0.55), new THREE.MeshLambertMaterial({ color: 0xfacc15 })); crate.position.set(0, 0.95, -0.52); crate.visible = false;
-    g.add(body, hat, crate); scene.add(g);
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.3, 0.7), new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.72 })); body.position.y = 0.65;
+    const hat = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.18, 1.1), new THREE.MeshStandardMaterial({ color: 0xfef08a, roughness: 0.78 })); hat.position.y = 1.4;
+    const crate = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.45, 0.55), new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.75 })); crate.position.set(0, 0.95, -0.52); crate.visible = false;
+    g.add(body, hat, crate);
+    enableShadowsOnGroup(g);
+    scene.add(g);
     workers.push({ x: -3 + Math.random() * 6, z: 2 + Math.random() * 2, cooldown: 0, carrying: false, crate, mesh: g });
   }
 
   function saveGame() {
     try {
       localStorage.setItem('cropClash3DUplevel', JSON.stringify({
-        gold, reputation, stats, inv, cropBonusBank, farmLv, houseLv, workerLv,
+        gold, reputation, stats, inv, gearBag, cropBonusBank, farmLv, houseLv, workerLv,
         chickens: animals.filter(a => a.type === 'chicken').length,
         cows: animals.filter(a => a.type === 'cow').length,
         workerCount: workers.length,
@@ -1350,6 +1575,7 @@
       if (typeof d.reputation === 'number') reputation = d.reputation;
       if (d.stats) stats = { ...stats, ...d.stats };
       if (d.inv) inv = { ...inv, ...d.inv };
+      if (Array.isArray(d.gearBag)) gearBag = d.gearBag;
       if (d.cropBonusBank) cropBonusBank = { ...cropBonusBank, ...d.cropBonusBank };
       farmLv = d.farmLv || 1; houseLv = d.houseLv || 1; workerLv = d.workerLv || 1;
       player.swordLv = d.swordLv || 1; player.swordBonusPwr = d.swordBonusPwr || 0;
@@ -1378,10 +1604,10 @@
   function spawnText(x, y, text, color) { floatingTexts.push({ x, y, text, color, life: 1 }); }
 
   function getForgeRankInfo(q) {
-    if (q >= 55) return { rank: 'MASTERWORK', lvGain: 3, extraPwr: 2, hpBonus: 25, color: '#facc15' };
-    if (q >= 38) return { rank: 'SUPERIOR', lvGain: 2, extraPwr: 1, hpBonus: 18, color: '#38bdf8' };
-    if (q >= 22) return { rank: 'FINE', lvGain: 1, extraPwr: 1, hpBonus: 12, color: '#4ade80' };
-    return { rank: 'ROUGH', lvGain: 1, extraPwr: 0, hpBonus: 8, color: '#cbd5e1' };
+    if (q >= 62) return { rank: 'MASTERWORK', lvGain: 3, extraPwr: 2, color: '#facc15' };
+    if (q >= 44) return { rank: 'SUPERIOR', lvGain: 2, extraPwr: 1, color: '#38bdf8' };
+    if (q >= 26) return { rank: 'FINE', lvGain: 1, extraPwr: 1, color: '#4ade80' };
+    return { rank: 'ROUGH', lvGain: 1, extraPwr: 0, color: '#cbd5e1' };
   }
 
   function syncAnvilSelectors() {
@@ -1393,8 +1619,76 @@
     matSel.value = ['iron', 'goldOre', 'ruby', 'star'].includes(prevMat) ? prevMat : 'iron';
   }
 
+  function renderBagAndShopGear() {
+    document.getElementById('bagCountHud').textContent = gearBag.length;
+    document.getElementById('bagGearCount').textContent = gearBag.length;
+    document.getElementById('shopGearCount').textContent = gearBag.length;
+    document.getElementById('bagEqSwordLv').textContent = player.swordLv;
+    document.getElementById('bagEqSwordPwr').textContent = getSwordPower();
+    document.getElementById('bagEqPickLv').textContent = player.pickLv;
+    document.getElementById('bagEqPickPwr').textContent = getPickPower();
+    document.getElementById('bagEqArmorLv').textContent = player.armorLv;
+    document.getElementById('bagEqArmorPwr').textContent = getArmorPower();
+    document.getElementById('bagEqHp').textContent = player.maxHp;
+    document.getElementById('bagResourcesSummary').textContent =
+      `Seeds: Turnip ${inv.turnipSeed}, Berry ${inv.berrySeed}, Star ${inv.starSeed} • ` +
+      `Crops: Turnip ${inv.turnip}, Berry ${inv.berry}, Star ${inv.star} • ` +
+      `Dairy: Eggs ${inv.eggs}, Milk ${inv.milk}, Steak ${inv.steak} • ` +
+      `Ores: Coal ${inv.coal}, Iron ${inv.iron}, Gold ${inv.goldOre}, Ruby ${inv.ruby}`;
+
+    const bagListEl = document.getElementById('bagGearList');
+    const shopListEl = document.getElementById('shopGearSellList');
+    bagListEl.innerHTML = '';
+    shopListEl.innerHTML = '';
+
+    if (gearBag.length === 0) {
+      bagListEl.innerHTML = `<div style="color:#94a3b8; font-size:11px; margin-top:6px;">No extra gear in your bag yet. Forge gear and choose "Add to Inventory" to store items here.</div>`;
+      shopListEl.innerHTML = `<div style="color:#94a3b8; font-size:11px; margin-top:6px;">No stored gear available to sell.</div>`;
+      return;
+    }
+
+    gearBag.forEach((item, idx) => {
+      const icon = item.gear === 'sword' ? '⚔️' : (item.gear === 'pickaxe' ? '⛏️' : '🛡️');
+      const pwr = item.lv + item.extraPwr;
+      const sellVal = getGearSellValue(item);
+
+      const bagRow = document.createElement('div');
+      bagRow.className = 'gear-row';
+      bagRow.innerHTML = `<div><b>${icon} ${item.rank} ${item.gear.toUpperCase()}</b> (Lv.${item.lv}, Pwr ${pwr}, Q+${item.quality})</div>`;
+      const eqBtn = document.createElement('button');
+      eqBtn.textContent = 'Equip';
+      eqBtn.onclick = () => {
+        applyGearPieceToPlayer(item);
+        gearBag.splice(idx, 1);
+        beep(760, 0.1, 'triangle');
+        saveGame();
+        updateHUD();
+      };
+      bagRow.appendChild(eqBtn);
+      bagListEl.appendChild(bagRow);
+
+      const shopRow = document.createElement('div');
+      shopRow.className = 'gear-row';
+      shopRow.innerHTML = `<div><b>${icon} ${item.rank} ${item.gear.toUpperCase()}</b> (Pwr ${pwr}) • <b style="color:#facc15;">+${sellVal}g</b></div>`;
+      const sellBtn = document.createElement('button');
+      sellBtn.className = 'sell-btn';
+      sellBtn.textContent = `Sell (${sellVal}g)`;
+      sellBtn.onclick = () => {
+        addGold(sellVal);
+        gearBag.splice(idx, 1);
+        beep(680, 0.12, 'triangle');
+        spawnText(window.innerWidth / 2, window.innerHeight * 0.36, `Sold ${item.gear.toUpperCase()} +${sellVal}g!`, '#facc15');
+        saveGame();
+        updateHUD();
+      };
+      shopRow.appendChild(sellBtn);
+      shopListEl.appendChild(shopRow);
+    });
+  }
+
   function updateHUD() {
     const mult = getHouseMult();
+    const luck = getHouseAnvilLuck();
     const multStr = mult.toFixed(2).replace(/\.00$/, '.0');
     const reachStr = getSwordReach().toFixed(1);
     const pct = Math.max(0, Math.min(100, (player.hp / player.maxHp) * 100));
@@ -1404,6 +1698,7 @@
     document.getElementById('zoneLabel').textContent = zone === 'farm' ? 'Farm' : (zone === 'town' ? 'Village' : (zone === 'house' ? 'House' : (caveFloor % 5 === 0 ? `BOSS F${caveFloor}` : `Cave F${caveFloor}`)));
     document.getElementById('repHud').textContent = reputation;
     document.getElementById('multHud').textContent = multStr;
+    document.getElementById('luckHud').textContent = luck;
     document.getElementById('swordPowerHud').textContent = getSwordPower();
     document.getElementById('swordReachHud').textContent = reachStr;
     document.getElementById('pickPowerHud').textContent = getPickPower();
@@ -1451,6 +1746,7 @@
     document.getElementById('valBerry').textContent = `${Math.round((inv.berry * 52 + cropBonusBank.berry) * mult)}g`;
     document.getElementById('valStar').textContent = `${Math.round((inv.star * 95 + cropBonusBank.star) * mult)}g`;
     document.getElementById('sellMultLabel').textContent = multStr;
+    document.getElementById('gearMultLabel').textContent = multStr;
     document.getElementById('oreMult1').textContent = multStr;
     document.getElementById('oreMult2').textContent = multStr;
     document.getElementById('oreMultAll').textContent = multStr;
@@ -1471,6 +1767,7 @@
     document.getElementById('bPickPwr').textContent = getPickPower();
     document.getElementById('bArmorPwr').textContent = getArmorPower();
     document.getElementById('bHouseMult').textContent = multStr;
+    document.getElementById('bHouseLuck').textContent = luck;
 
     const chickens = animals.filter(a => a.type === 'chicken').length;
     const cows = animals.filter(a => a.type === 'cow').length;
@@ -1501,6 +1798,7 @@
     document.getElementById('hLv').textContent = houseLv;
     document.getElementById('hRep').textContent = reputation;
     document.getElementById('hMult').textContent = multStr;
+    document.getElementById('hLuck').textContent = luck;
     const upBtn = document.getElementById('upgradeHouseBtn');
     upBtn.textContent = houseLv >= 5 ? 'MAX LEVEL' : `Upgrade House (${hCost}g)`;
     upBtn.disabled = houseLv >= 5 || gold < hCost;
@@ -1509,31 +1807,43 @@
     document.getElementById('recGold').textContent = `${stats.totalGold}g`;
     document.getElementById('recQuests').textContent = stats.questsDone;
 
+    renderBagAndShopGear();
     syncAnvilSelectors();
     const chosenMat = document.getElementById('forgeMatSelect').value;
     const pBtn = document.getElementById('anvilPrimaryBtn');
     const rankInfo = getForgeRankInfo(forge.quality);
+    document.getElementById('anvilLuckBadge').textContent = `LUCK: +${luck}`;
     document.getElementById('anvilQuality').textContent = `QUALITY: +${forge.quality}`;
     const rankEl = document.getElementById('anvilRankPreview');
     rankEl.textContent = forge.phase === 'idle' ? 'RANK: --' : `RANK: ${rankInfo.rank}`;
     rankEl.style.color = forge.phase === 'idle' ? '#cbd5e1' : rankInfo.color;
 
-    if (forge.phase === 'idle' || forge.phase === 'done') {
-      document.getElementById('anvilStepBadge').textContent = 'ANVIL READY';
+    if (forge.phase === 'idle') {
+      document.getElementById('anvilStepBadge').textContent = 'STEP 1: HEAT';
       pBtn.textContent = 'START FORGE (25g + 1 Mat)'; pBtn.disabled = gold < 25 || (inv[chosenMat] || 0) < 1;
     } else if (forge.phase === 'heat') {
       document.getElementById('anvilStepBadge').textContent = `STEP 1/3 • HEAT (${forge.heatTimer.toFixed(1)}s)`;
-      pBtn.textContent = 'PUMP BELLOWS!'; pBtn.disabled = false;
+      pBtn.textContent = 'PUMP BELLOWS (Target Green/Gold!)'; pBtn.disabled = false;
     } else if (forge.phase === 'hammer') {
       document.getElementById('anvilStepBadge').textContent = `STEP 2/3 • STRIKE (${forge.strikesLeft} left)`;
-      pBtn.textContent = 'HAMMER STRIKE!'; pBtn.disabled = false;
+      pBtn.textContent = 'HAMMER STRIKE (Hit Center!)'; pBtn.disabled = false;
     } else if (forge.phase === 'quench') {
       document.getElementById('anvilStepBadge').textContent = 'STEP 3/3 • QUENCH';
-      pBtn.textContent = 'LAUNCH QUENCH!'; pBtn.disabled = forge.quenchFlying;
+      pBtn.textContent = 'LAUNCH BLADE INTO TUB!'; pBtn.disabled = forge.quenchFlying;
     }
   }
 
   document.getElementById('forgeMatSelect').onchange = updateHUD;
+
+  function openBag() {
+    closeAllModals(false);
+    bagOpen = true;
+    inventoryModal.style.display = 'flex';
+    updateHUD();
+    beep(540, 0.06, 'sine');
+  }
+  document.getElementById('openBagBtn').onclick = openBag;
+  document.getElementById('closeBagBtn').onclick = () => closeAllModals(true);
 
   function setShopTab(tab) {
     ['Seeds', 'Ores', 'Bakery', 'Farm'].forEach(t => {
@@ -1547,99 +1857,193 @@
   document.getElementById('tabFarm').onclick = () => setShopTab('Farm');
 
   function openShop(defaultTab = 'Seeds', title = '🏪 Village Market') {
+    if (shopOpen && document.getElementById('shopTitle').textContent === title) return;
     document.getElementById('shopTitle').textContent = title;
     setShopTab(defaultTab);
     shopOpen = true; shopModal.style.display = 'flex'; updateHUD(); beep(440, 0.06, 'sine');
   }
-  function closeShop() { shopOpen = false; shopModal.style.display = 'none'; }
+  function closeShop() { closeAllModals(true); }
   document.getElementById('closeShopBtn').onclick = closeShop;
 
   function openHouse() { houseOpen = true; houseModal.style.display = 'flex'; updateHUD(); beep(500, 0.06, 'sine'); }
-  function closeHouse() { houseOpen = false; houseModal.style.display = 'none'; }
+  function closeHouse() { closeAllModals(true); }
   document.getElementById('closeHouseBtn').onclick = closeHouse;
   document.getElementById('upgradeHouseBtn').onclick = () => {
     const cost = houseCostTable[houseLv] || 0;
     if (houseLv < 5 && gold >= cost) {
       gold -= cost; houseLv += 1;
       if (zone === 'house') buildHouseInterior();
+      else if (zone === 'farm') buildFarmScene();
       beep(880, 0.16, 'triangle');
-      spawnText(window.innerWidth / 2, window.innerHeight * 0.36, `House Lv.${houseLv}! x${getHouseMult().toFixed(2)} Value`, '#facc15');
+      spawnText(window.innerWidth / 2, window.innerHeight * 0.36, `House Lv.${houseLv}! x${getHouseMult().toFixed(2)} & +${getHouseAnvilLuck()} Luck`, '#facc15');
       saveGame(); updateHUD();
     }
   };
 
-  function openAnvil() { anvilOpen = true; anvilModal.style.display = 'flex'; if (forge.phase === 'done') forge.phase = 'idle'; updateHUD(); beep(390, 0.07, 'triangle'); }
-  function closeAnvil() { anvilOpen = false; anvilModal.style.display = 'none'; if (forge.phase !== 'idle' && forge.phase !== 'done') forge.phase = 'idle'; }
+  function openAnvil() {
+    if (anvilOpen) return;
+    anvilOpen = true; anvilModal.style.display = 'flex';
+    pendingForgedGear = null;
+    document.getElementById('forgeChoiceRow').style.display = 'none';
+    document.getElementById('anvilPrimaryBtn').style.display = 'block';
+    forge.phase = 'idle';
+    updateHUD(); beep(390, 0.07, 'triangle');
+  }
+  function closeAnvil() { closeAllModals(true); }
   document.getElementById('closeAnvilBtn').onclick = closeAnvil;
 
   const matBonusMap = { iron: 8, star: 14, goldOre: 20, ruby: 28 };
   document.getElementById('anvilPrimaryBtn').onclick = () => {
-    if (forge.phase === 'idle' || forge.phase === 'done') {
-      forge.gear = document.getElementById('forgeGearSelect').value; forge.mat = document.getElementById('forgeMatSelect').value;
+    if (forge.phase === 'idle') {
+      forge.gear = document.getElementById('forgeGearSelect').value;
+      forge.mat = document.getElementById('forgeMatSelect').value;
       if (gold < 25 || (inv[forge.mat] || 0) < 1) return;
-      gold -= 25; inv[forge.mat] -= 1; forge.phase = 'heat'; forge.quality = matBonusMap[forge.mat] || 8; forge.heat = 0.22; forge.heatTimer = 4.2;
-      document.getElementById('anvilResultMsg').textContent = `Forging ${forge.gear.toUpperCase()} — pump bellows toward center!`;
+      gold -= 25; inv[forge.mat] -= 1;
+      forge.phase = 'heat';
+      forge.quality = (matBonusMap[forge.mat] || 8) + getHouseAnvilLuck();
+      forge.heat = 0.18;
+      forge.heatTimer = 3.8;
+      document.getElementById('anvilResultMsg').textContent = 'Step 1/3: Pump bellows to reach the green/gold heat zone (0.58-0.76)!';
       beep(500, 0.08, 'triangle'); updateHUD();
     } else if (forge.phase === 'heat') {
-      forge.heat = Math.min(1.05, forge.heat + 0.14); beep(320 + forge.heat * 300, 0.04, 'sine', 0.03);
-      if (forge.heat >= 1.0) { forge.phase = 'hammer'; forge.strikesLeft = 3; forge.cursorPos = 0.1; forge.cursorDir = 1; }
+      forge.heat = Math.min(1.05, forge.heat + 0.125);
+      beep(340 + forge.heat * 280, 0.04, 'sine', 0.03);
+      if (forge.heat >= 0.96) {
+        forge.phase = 'hammer'; forge.strikesLeft = 3; forge.cursorPos = 0.08; forge.cursorDir = 1;
+        document.getElementById('anvilResultMsg').textContent = 'Step 2/3: Tap HAMMER STRIKE when the white marker hits the center!';
+        updateHUD();
+      }
     } else if (forge.phase === 'hammer') {
       const distFromCenter = Math.abs(forge.cursorPos - 0.5);
       let pts = 2;
-      if (distFromCenter < 0.055) { pts = 16; beep(880, 0.09, 'square'); }
-      else if (distFromCenter < 0.15) { pts = 11; beep(660, 0.08, 'square'); }
-      else if (distFromCenter < 0.27) { pts = 6; beep(520, 0.07, 'triangle'); }
+      if (distFromCenter < 0.042) { pts = 18; beep(880, 0.09, 'square'); }
+      else if (distFromCenter < 0.11) { pts = 12; beep(660, 0.08, 'square'); }
+      else if (distFromCenter < 0.21) { pts = 6; beep(520, 0.07, 'triangle'); }
       else beep(220, 0.07, 'sawtooth');
       forge.quality += pts; forge.strikesLeft -= 1;
-      if (forge.strikesLeft <= 0) { forge.phase = 'quench'; forge.quenchX = 390; forge.quenchY = 72; forge.quenchVx = 0; forge.quenchVy = 0; forge.quenchFlying = false; }
+      if (forge.strikesLeft <= 0) {
+        forge.phase = 'quench';
+        forge.quenchX = 392; forge.quenchY = 74; forge.quenchVx = 0; forge.quenchVy = 0; forge.quenchFlying = false;
+        document.getElementById('anvilResultMsg').textContent = 'Step 3/3: Tap LAUNCH BLADE INTO TUB to arc cleanly into the blue water!';
+      }
       updateHUD();
     } else if (forge.phase === 'quench' && !forge.quenchFlying) {
-      forge.quenchFlying = true; forge.quenchVx = -5.0; forge.quenchVy = -4.0; beep(420, 0.08, 'triangle'); updateHUD();
+      forge.quenchFlying = true;
+      forge.quenchVx = -5.65;
+      forge.quenchVy = -4.35;
+      beep(440, 0.08, 'triangle');
+      updateHUD();
     }
   };
 
   function finishForge() {
-    forge.phase = 'done'; forge.quenchFlying = false;
+    forge.phase = 'idle';
+    forge.quenchFlying = false;
     const info = getForgeRankInfo(forge.quality);
-    if (forge.gear === 'sword') { player.swordLv += info.lvGain; player.swordBonusPwr += info.extraPwr; updateSwordTierVisuals(); }
-    else if (forge.gear === 'pickaxe') { player.pickLv += info.lvGain; player.pickBonusPwr += info.extraPwr; }
-    else if (forge.gear === 'armor') { player.armorLv += info.lvGain; player.armorBonusPwr += info.extraPwr; player.maxHp += info.hpBonus; player.hp = player.maxHp; }
-    const totalPwr = forge.gear === 'sword' ? getSwordPower() : (forge.gear === 'pickaxe' ? getPickPower() : getArmorPower());
-    document.getElementById('anvilResultMsg').textContent = `${info.rank} (Quality +${forge.quality})! ${forge.gear.toUpperCase()} is now Power ${totalPwr}!`;
-    beep(880, 0.16, 'square'); saveGame(); updateHUD();
+    pendingForgedGear = {
+      gear: forge.gear,
+      lv: (forge.gear === 'sword' ? player.swordLv : (forge.gear === 'pickaxe' ? player.pickLv : player.armorLv)) + info.lvGain,
+      extraPwr: (forge.gear === 'sword' ? player.swordBonusPwr : (forge.gear === 'pickaxe' ? player.pickBonusPwr : player.armorBonusPwr)) + info.extraPwr,
+      quality: forge.quality,
+      rank: info.rank
+    };
+    document.getElementById('anvilPrimaryBtn').style.display = 'none';
+    document.getElementById('forgeChoiceRow').style.display = 'flex';
+    document.getElementById('anvilResultMsg').textContent =
+      `${info.rank} (Quality +${forge.quality})! Forged ${forge.gear.toUpperCase()} Lv.${pendingForgedGear.lv} (Pwr ${pendingForgedGear.lv + pendingForgedGear.extraPwr}). Equip now or add to Inventory?`;
+    beep(880, 0.16, 'square');
+    updateHUD();
   }
+
+  document.getElementById('equipForgedBtn').onclick = () => {
+    if (!pendingForgedGear) return;
+    applyGearPieceToPlayer(pendingForgedGear);
+    const label = `${pendingForgedGear.rank} ${pendingForgedGear.gear.toUpperCase()}`;
+    pendingForgedGear = null;
+    document.getElementById('forgeChoiceRow').style.display = 'none';
+    document.getElementById('anvilPrimaryBtn').style.display = 'block';
+    document.getElementById('anvilResultMsg').textContent = `Equipped ${label}! Ready for another forge.`;
+    spawnText(window.innerWidth / 2, window.innerHeight * 0.36, `Equipped ${label}!`, '#4ade80');
+    saveGame(); updateHUD();
+  };
+
+  document.getElementById('storeForgedBtn').onclick = () => {
+    if (!pendingForgedGear) return;
+    gearBag.push(pendingForgedGear);
+    const label = `${pendingForgedGear.rank} ${pendingForgedGear.gear.toUpperCase()}`;
+    pendingForgedGear = null;
+    document.getElementById('forgeChoiceRow').style.display = 'none';
+    document.getElementById('anvilPrimaryBtn').style.display = 'block';
+    document.getElementById('anvilResultMsg').textContent = `Added ${label} to Inventory! Ready for another forge.`;
+    spawnText(window.innerWidth / 2, window.innerHeight * 0.36, `Stored ${label} in Bag!`, '#60a5fa');
+    saveGame(); updateHUD();
+  };
 
   function updateAnvilMiniGame(dt) {
     if (!anvilOpen) return;
     if (forge.phase === 'heat') {
-      forge.heatTimer -= dt; forge.heat = Math.max(0, forge.heat - dt * 0.15);
+      forge.heatTimer -= dt; forge.heat = Math.max(0, forge.heat - dt * 0.2);
       if (forge.heatTimer <= 0) {
-        const diff = Math.abs(forge.heat - 0.52), bonus = diff < 0.1 ? 20 : (diff < 0.22 ? 13 : 5);
-        forge.quality += bonus; forge.phase = 'hammer'; forge.strikesLeft = 3; forge.cursorPos = 0.1; forge.cursorDir = 1; updateHUD();
+        const diff = Math.abs(forge.heat - 0.66);
+        const bonus = diff < 0.08 ? 20 : (diff < 0.18 ? 12 : 4);
+        forge.quality += bonus; forge.phase = 'hammer'; forge.strikesLeft = 3; forge.cursorPos = 0.08; forge.cursorDir = 1;
+        document.getElementById('anvilResultMsg').textContent = `Heat locked (+${bonus})! Step 2/3: Strike near center!`;
+        updateHUD();
       }
     } else if (forge.phase === 'hammer') {
-      forge.cursorPos += forge.cursorDir * dt * 0.92;
+      forge.cursorPos += forge.cursorDir * dt * 1.24;
       if (forge.cursorPos >= 0.95) { forge.cursorPos = 0.95; forge.cursorDir = -1; }
       if (forge.cursorPos <= 0.05) { forge.cursorPos = 0.05; forge.cursorDir = 1; }
     } else if (forge.phase === 'quench' && forge.quenchFlying) {
-      forge.quenchX += forge.quenchVx; forge.quenchY += forge.quenchVy; forge.quenchVy += 0.2;
-      if (forge.quenchX >= 55 && forge.quenchX <= 150 && forge.quenchY >= 80 && forge.quenchY <= 126) { forge.quality += 16; finishForge(); }
-      else if (forge.quenchY > 130 || forge.quenchX < 10) { forge.quality += 3; finishForge(); }
+      forge.quenchX += forge.quenchVx;
+      forge.quenchY += forge.quenchVy;
+      forge.quenchVy += 0.185;
+      if (forge.quenchX >= 58 && forge.quenchX <= 156 && forge.quenchY >= 80 && forge.quenchY <= 128) {
+        forge.quality += 18;
+        spawnBurst3D(anvilPos.x, anvilPos.z, 0x38bdf8, 8);
+        finishForge();
+      } else if (forge.quenchY > 134 || forge.quenchX < 12) {
+        forge.quality += 5;
+        finishForge();
+      }
     }
     actx.clearRect(0, 0, anvilCanvas.width, anvilCanvas.height);
-    actx.fillStyle = '#18151f'; actx.fillRect(0, 0, 540, 136);
-    actx.fillStyle = '#5c3a21'; actx.fillRect(0, 114, 540, 22);
+    actx.fillStyle = '#18151f'; actx.fillRect(0, 0, 540, 142);
+    actx.fillStyle = '#5c3a21'; actx.fillRect(0, 120, 540, 22);
     if (forge.phase === 'quench') {
-      actx.fillStyle = '#1d4ed8'; actx.fillRect(66, 80, 74, 34); actx.fillStyle = '#3b82f6'; actx.fillRect(66, 80, 74, 10);
-      actx.fillStyle = '#475569'; actx.fillRect(365, 82, 54, 14); actx.fillRect(378, 96, 28, 18);
-      actx.fillStyle = '#fb923c'; actx.fillRect(Math.round(forge.quenchX - 12), Math.round(forge.quenchY - 4), 24, 8);
+      // Cooling quench tub on left
+      actx.fillStyle = '#1e3a8a'; actx.fillRect(62, 84, 96, 36);
+      actx.fillStyle = '#38bdf8'; actx.fillRect(66, 86, 88, 12);
+      actx.fillStyle = '#e0f2fe'; actx.font = 'bold 11px sans-serif'; actx.textAlign = 'center';
+      actx.fillText('QUENCH TUB', 110, 76);
+
+      // Dotted arc guide from anvil to tub
+      actx.strokeStyle = 'rgba(250, 204, 21, 0.45)';
+      actx.setLineDash([5, 5]);
+      actx.beginPath();
+      for (let t = 0; t <= 1; t += 0.08) {
+        const px = 392 + (-5.65) * (t * 48);
+        const py = 74 + (-4.35) * (t * 48) + 0.5 * 0.185 * (t * 48) * (t * 48);
+        if (t === 0) actx.moveTo(px, py); else actx.lineTo(px, py);
+      }
+      actx.stroke();
+      actx.setLineDash([]);
+
+      // Anvil & glowing blade
+      actx.fillStyle = '#475569'; actx.fillRect(365, 88, 54, 14); actx.fillRect(378, 102, 28, 18);
+      actx.fillStyle = '#fb923c'; actx.fillRect(Math.round(forge.quenchX - 13), Math.round(forge.quenchY - 4), 26, 8);
     } else {
-      actx.fillStyle = '#334155'; actx.fillRect(225, 72, 90, 14); actx.fillRect(246, 86, 48, 28);
-      actx.fillStyle = '#94a3b8'; actx.fillRect(225, 68, 90, 5); actx.fillStyle = '#fb923c'; actx.fillRect(242, 62, 56, 6);
+      actx.fillStyle = '#334155'; actx.fillRect(225, 76, 90, 14); actx.fillRect(246, 90, 48, 30);
+      actx.fillStyle = '#94a3b8'; actx.fillRect(225, 72, 90, 5); actx.fillStyle = '#fb923c'; actx.fillRect(242, 66, 56, 6);
       const bx = 80, by = 16, bw = 380, bh = 20;
       actx.fillStyle = '#334155'; actx.fillRect(bx, by, bw, bh);
-      actx.fillStyle = '#22c55e'; actx.fillRect(bx + bw * 0.36, by, bw * 0.28, bh);
-      actx.fillStyle = '#facc15'; actx.fillRect(bx + bw * 0.45, by, bw * 0.1, bh);
+      if (forge.phase === 'heat') {
+        actx.fillStyle = '#22c55e'; actx.fillRect(bx + bw * 0.56, by, bw * 0.22, bh);
+        actx.fillStyle = '#facc15'; actx.fillRect(bx + bw * 0.62, by, bw * 0.08, bh);
+      } else {
+        actx.fillStyle = '#22c55e'; actx.fillRect(bx + bw * 0.41, by, bw * 0.18, bh);
+        actx.fillStyle = '#facc15'; actx.fillRect(bx + bw * 0.465, by, bw * 0.07, bh);
+      }
       const mv = forge.phase === 'heat' ? forge.heat : forge.cursorPos;
       actx.fillStyle = '#ffffff'; actx.fillRect(Math.round(Math.max(bx, Math.min(bx + bw - 6, bx + mv * bw))), by - 3, 6, bh + 6);
     }
@@ -1711,7 +2115,7 @@
 
   function goToFarm(x = 0, z = 2.5) {
     if (zone === 'cave') claimLootExtractionBonus();
-    zone = 'farm'; portalCooldown = 55; setActiveTool('sword');
+    zone = 'farm'; portalCooldown = 55; lastAutoStationKey = ''; setActiveTool('sword');
     player.x = x; player.z = z; player.vx = 0; player.vz = 0;
     clearEntities(); hideAllZoneGroups(); buildFarmScene();
     farmGroup.visible = true;
@@ -1724,7 +2128,7 @@
 
   function enterTown() {
     if (zone === 'cave') claimLootExtractionBonus();
-    zone = 'town'; portalCooldown = 55; setActiveTool('sword');
+    zone = 'town'; portalCooldown = 55; lastAutoStationKey = ''; setActiveTool('sword');
     player.x = -12.5; player.z = 0; player.vx = 0; player.vz = 0;
     clearEntities(); hideAllZoneGroups(); buildTownScene();
     townGroup.visible = true;
@@ -1732,7 +2136,7 @@
   }
 
   function enterHouse() {
-    zone = 'house'; portalCooldown = 55; setActiveTool('sword');
+    zone = 'house'; portalCooldown = 55; lastAutoStationKey = ''; setActiveTool('sword');
     player.x = 0; player.z = 3.5; player.vx = 0; player.vz = 0;
     clearEntities(); hideAllZoneGroups(); buildHouseInterior();
     houseGroup.visible = true;
@@ -1743,14 +2147,16 @@
     const isSkitter = !isBoss && Math.random() < 0.44;
     const color = isBoss ? (bossStyle === 'dasher' ? 0xf97316 : (bossStyle === 'swarm' ? 0x22c55e : 0xa855f7)) : (isSkitter ? 0x38bdf8 : (caveFloor >= 3 ? 0xec4899 : 0xf43f5e));
     const r = isBoss ? 1.5 : (isSkitter ? 0.56 : 0.78);
-    const g = new THREE.Group(); addShadow(g, r * 1.15);
-    const body = new THREE.Mesh(new THREE.BoxGeometry(r * 1.6, r * 1.25, r * 1.6), new THREE.MeshLambertMaterial({ color })); body.position.y = r * 0.62;
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.BoxGeometry(r * 1.6, r * 1.25, r * 1.6), new THREE.MeshStandardMaterial({ color, roughness: 0.52, metalness: 0.15 })); body.position.y = r * 0.62;
     const eL = new THREE.Mesh(new THREE.BoxGeometry(r * 0.25, r * 0.25, r * 0.14), new THREE.MeshBasicMaterial({ color: 0xffffff })); eL.position.set(-r * 0.35, r * 0.75, r * 0.8);
     const eR = new THREE.Mesh(new THREE.BoxGeometry(r * 0.25, r * 0.25, r * 0.14), new THREE.MeshBasicMaterial({ color: 0xffffff })); eR.position.set(r * 0.35, r * 0.75, r * 0.8);
     g.add(body, eL, eR);
-    if (isBoss) { const crown = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.4, 1.4), new THREE.MeshBasicMaterial({ color: 0xfacc15 })); crown.position.y = r * 1.45; g.add(crown); }
+    if (isBoss) { const crown = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.4, 1.4), new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.85, roughness: 0.25 })); crown.position.y = r * 1.45; g.add(crown); }
     const x = isBoss ? 0 : (-12 + Math.random() * 24), z = isBoss ? -3 : (-9 + Math.random() * 14);
-    g.position.set(x, 0, z); entityGroup.add(g);
+    g.position.set(x, 0, z);
+    enableShadowsOnGroup(g);
+    entityGroup.add(g);
     const baseHp = isBoss ? (44 + caveFloor * 19) : (isSkitter ? (4 + caveFloor * 2) : (7 + caveFloor * 3));
     const baseDmg = isBoss ? (22 + caveFloor * 3) : (isSkitter ? (9 + caveFloor * 2) : (12 + caveFloor * 3));
     enemies.push({
@@ -1764,15 +2170,17 @@
   }
 
   function spawnCaveChest(x, z) {
-    const g = new THREE.Group(); addShadow(g, 0.85);
-    const box = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.75, 0.9), new THREE.MeshLambertMaterial({ color: 0xd97706 })); box.position.y = 0.38;
-    const lid = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.22, 0.95), new THREE.MeshBasicMaterial({ color: 0xfacc15 })); lid.position.y = 0.82;
-    g.add(box, lid); g.position.set(x, 0, z); entityGroup.add(g);
+    const g = new THREE.Group();
+    const box = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.75, 0.9), new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.65, metalness: 0.25 })); box.position.y = 0.38;
+    const lid = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.22, 0.95), new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.85, roughness: 0.25 })); lid.position.y = 0.82;
+    g.add(box, lid); g.position.set(x, 0, z);
+    enableShadowsOnGroup(g);
+    entityGroup.add(g);
     chests.push({ x, z, opened: false, mesh: g, lid });
   }
 
   function enterCave(floor) {
-    zone = 'cave'; caveFloor = floor; portalCooldown = 60; setActiveTool('sword');
+    zone = 'cave'; caveFloor = floor; portalCooldown = 60; lastAutoStationKey = ''; setActiveTool('sword');
     rainGroup.visible = false; caveLootCollected = 0;
     if (floor > stats.bestFloor) stats.bestFloor = floor;
     player.x = 0; player.z = 8.2; player.vx = 0; player.vz = 0;
@@ -1781,24 +2189,25 @@
     caveGroup.visible = true;
     groundMat.map = caveGroundTex; groundMat.needsUpdate = true;
     scene.background.setHex(0x090d16); scene.fog.color.setHex(0x090d16);
-    hemiLight.intensity = 0.65; dirLight.intensity = 0.7;
+    hemiLight.intensity = 0.65; dirLight.intensity = 0.78;
 
-    const wallMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.9 });
     const wN = new THREE.Mesh(new THREE.BoxGeometry(HALF_W * 2, 3, 1.5), wallMat); wN.position.set(0, 1.5, -HALF_D);
     const wS = new THREE.Mesh(new THREE.BoxGeometry(HALF_W * 2, 3, 1.5), wallMat); wS.position.set(0, 1.5, HALF_D);
     const wW = new THREE.Mesh(new THREE.BoxGeometry(1.5, 3, HALF_D * 2), wallMat); wW.position.set(-HALF_W, 1.5, 0);
     const wE = new THREE.Mesh(new THREE.BoxGeometry(1.5, 3, HALF_D * 2), wallMat); wE.position.set(HALF_W, 1.5, 0);
     caveGroup.add(wN, wS, wW, wE);
 
-    const exitPad = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.25, 2.0), new THREE.MeshBasicMaterial({ color: 0x4ade80 })); exitPad.position.set(caveExitPos.x, 0.12, caveExitPos.z); caveGroup.add(exitPad);
+    const exitPad = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.25, 2.0), new THREE.MeshStandardMaterial({ color: 0x4ade80, emissive: 0x22c55e, emissiveIntensity: 0.35 })); exitPad.position.set(caveExitPos.x, 0.12, caveExitPos.z); caveGroup.add(exitPad);
     const isBoss = floor % 5 === 0;
-    const downPad = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.25, 2.0), new THREE.MeshBasicMaterial({ color: isBoss ? 0x64748b : 0xfacc15 })); downPad.position.set(caveDownPos.x, 0.12, caveDownPos.z); caveGroup.add(downPad);
+    const downPad = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.25, 2.0), new THREE.MeshStandardMaterial({ color: isBoss ? 0x64748b : 0xfacc15, emissive: isBoss ? 0x334155 : 0xeab308, emissiveIntensity: 0.35 })); downPad.position.set(caveDownPos.x, 0.12, caveDownPos.z); caveGroup.add(downPad);
 
-    // Ancient Cave Shrine
-    const shrine = new THREE.Group(); addShadow(shrine, 1.2);
-    const sBase = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.4, 1.2), new THREE.MeshLambertMaterial({ color: 0x475569 })); sBase.position.y = 0.7;
-    const sCore = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.55, 0.55), new THREE.MeshBasicMaterial({ color: 0x38bdf8 })); sCore.position.y = 1.65;
-    shrine.add(sBase, sCore); shrine.position.set(caveShrinePos.x, 0, caveShrinePos.z); caveGroup.add(shrine);
+    const shrine = new THREE.Group();
+    const sBase = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.4, 1.2), new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.75 })); sBase.position.y = 0.7;
+    const sCore = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.55, 0.55), new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.85 })); sCore.position.y = 1.65;
+    shrine.add(sBase, sCore); shrine.position.set(caveShrinePos.x, 0, caveShrinePos.z);
+    enableShadowsOnGroup(shrine);
+    caveGroup.add(shrine);
 
     beep(180, 0.14, 'sawtooth', 0.05);
     const oreColorMap = { coal: 0x334155, iron: 0xe2e8f0, goldOre: 0xfacc15, ruby: 0xf43f5e };
@@ -1808,10 +2217,12 @@
       const x = -13 + Math.random() * 26, z = -8.5 + Math.random() * 15;
       let type = 'coal'; const roll = Math.random() + floor * 0.15;
       if (roll > 1.35) type = 'ruby'; else if (roll > 1.0) type = 'goldOre'; else if (roll > 0.65) type = 'iron';
-      const g = new THREE.Group(); addShadow(g, 0.9);
-      const base = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.95, 1.15), new THREE.MeshLambertMaterial({ color: 0x64748b })); base.position.y = 0.48;
-      const gem = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.55, 0.55), new THREE.MeshBasicMaterial({ color: oreColorMap[type] })); gem.position.set(0.15, 0.95, 0.1);
-      g.add(base, gem); g.position.set(x, 0, z); entityGroup.add(g);
+      const g = new THREE.Group();
+      const base = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.95, 1.15), new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.88 })); base.position.y = 0.48;
+      const gem = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.55, 0.55), new THREE.MeshStandardMaterial({ color: oreColorMap[type], metalness: 0.5, roughness: 0.3, emissive: oreColorMap[type], emissiveIntensity: 0.2 })); gem.position.set(0.15, 0.95, 0.1);
+      g.add(base, gem); g.position.set(x, 0, z);
+      enableShadowsOnGroup(g);
+      entityGroup.add(g);
       rocks.push({ x, z, r: 0.9, type, hp: hpMap[type], maxHp: hpMap[type], mesh: g });
     }
 
@@ -1827,6 +2238,7 @@
     } else {
       for (let i = 0; i < Math.min(3 + floor, 7); i++) spawnEnemy3D(false);
     }
+    enableShadowsOnGroup(caveGroup);
     saveGame();
     updateHUD();
   }
@@ -1841,15 +2253,62 @@
   }
 
   function triggerDash() {
-    if (player.dashCooldown <= 0 && !gameOver && !shopOpen && !anvilOpen && !houseOpen && !questOpen && !shrineOpen && !harvestActive) {
+    if (player.dashCooldown <= 0 && !gameOver && !bagOpen && !shopOpen && !anvilOpen && !houseOpen && !questOpen && !shrineOpen && !harvestActive) {
       player.dashTimer = 9; player.dashCooldown = 56; player.invincible = Math.max(player.invincible, 13);
       player.vx = player.dirX * 0.33; player.vz = player.dirZ * 0.33;
       beep(290, 0.09, 'triangle', 0.04); spawnBurst3D(player.x, player.z, 0x38bdf8, 6);
     }
   }
 
+  function checkAutoOpenStations() {
+    if (gameOver || harvestActive || portalCooldown > 0) return;
+    if (autoTriggerCooldown > 0) {
+      autoTriggerCooldown--;
+      return;
+    }
+
+    let currentStationKey = '';
+    if (zone === 'farm') {
+      if (Math.hypot(player.x - anvilPos.x, player.z - anvilPos.z) < 2.55) {
+        currentStationKey = 'farm:anvil';
+        if (!anvilOpen && lastAutoStationKey !== currentStationKey) {
+          lastAutoStationKey = currentStationKey;
+          openAnvil();
+          return;
+        }
+      }
+    } else if (zone === 'town') {
+      if (Math.hypot(player.x - townMarketPos.x, player.z - (townMarketPos.z + 1.0)) < 2.65) {
+        currentStationKey = 'town:market';
+        if (!shopOpen && lastAutoStationKey !== currentStationKey) {
+          lastAutoStationKey = currentStationKey;
+          openShop('Seeds', '🌾 Produce & Seed Market');
+          return;
+        }
+      } else if (Math.hypot(player.x - townOreShopPos.x, player.z - (townOreShopPos.z + 1.0)) < 2.65) {
+        currentStationKey = 'town:ores';
+        if (!shopOpen && lastAutoStationKey !== currentStationKey) {
+          lastAutoStationKey = currentStationKey;
+          openShop('Ores', '⛏️ Ore & Gem Trader');
+          return;
+        }
+      } else if (Math.hypot(player.x - townBakeryPos.x, player.z - (townBakeryPos.z + 1.0)) < 2.65) {
+        currentStationKey = 'town:bakery';
+        if (!shopOpen && lastAutoStationKey !== currentStationKey) {
+          lastAutoStationKey = currentStationKey;
+          openShop('Bakery', '🥖 Bakery & Gear Stall');
+          return;
+        }
+      }
+    }
+
+    if (!currentStationKey && !shopOpen && !anvilOpen) {
+      lastAutoStationKey = '';
+    }
+  }
+
   function handleInteract() {
-    if (gameOver || shopOpen || anvilOpen || houseOpen || questOpen || shrineOpen || harvestActive) return;
+    if (gameOver || bagOpen || shopOpen || anvilOpen || houseOpen || questOpen || shrineOpen || harvestActive) return;
     if (zone === 'farm') {
       if (Math.hypot(player.x - cavePortalPos.x, player.z - cavePortalPos.z) < 4.0) { enterCave(1); return; }
       if (Math.hypot(player.x - townGatePos.x, player.z - townGatePos.z) < 3.8) { enterTown(); return; }
@@ -1922,7 +2381,7 @@
   }
 
   function triggerAttack() {
-    if (player.attackCooldown <= 0 && !gameOver && !shopOpen && !anvilOpen && !houseOpen && !questOpen && !shrineOpen && !harvestActive) {
+    if (player.attackCooldown <= 0 && !gameOver && !bagOpen && !shopOpen && !anvilOpen && !houseOpen && !questOpen && !shrineOpen && !harvestActive) {
       const swordPwr = getSwordPower();
       const pickPwr = getPickPower();
       const swordReach = getSwordReach();
@@ -2006,6 +2465,8 @@
 
   window.addEventListener('keydown', e => {
     keys[e.code] = true;
+    if (e.code === 'Escape') closeAllModals(true);
+    if (e.code === 'KeyI') { if (bagOpen) closeAllModals(true); else openBag(); }
     if (e.code === 'Space') { e.preventDefault(); triggerAttack(); }
     if (e.code === 'KeyE') handleInteract();
     if (e.code === 'KeyF') eatFood();
@@ -2075,6 +2536,10 @@
     clockTime += dt;
     updateAnvilMiniGame(dt);
 
+    if (zone === 'farm' && forgeEmberMesh) {
+      forgeEmberMesh.material.emissiveIntensity = 0.75 + Math.sin(clockTime * 7.5) * 0.35;
+    }
+
     if (shrineRageTimer > 0) {
       shrineRageTimer--;
       if (shrineRageTimer === 0) updateHUD();
@@ -2113,7 +2578,7 @@
       hNeedle.style.left = `${harvestGame.pos * 100}%`;
       return;
     }
-    if (gameOver || shopOpen || anvilOpen || houseOpen || questOpen || shrineOpen) return;
+    if (gameOver || bagOpen || shopOpen || anvilOpen || houseOpen || questOpen || shrineOpen) return;
     if (shakeTime > 0) shakeTime--;
     if (portalCooldown > 0) portalCooldown--;
     updateFarmAutomation();
@@ -2154,6 +2619,9 @@
     if (player.x > limX) { player.x = limX; player.vx *= -0.3; }
     if (player.z < -limZ) { player.z = -limZ; player.vz *= -0.3; }
     if (player.z > limZ) { player.z = limZ; player.vz *= -0.3; }
+
+    checkAutoOpenStations();
+    if (shopOpen || anvilOpen) return;
 
     if (portalCooldown === 0) {
       if (zone === 'farm') {
@@ -2280,12 +2748,12 @@
     if (zone === 'farm') {
       drawWorldLabel(cavePortalPos.x, 4.4, cavePortalPos.z, 'CAVE', '#a5b4fc');
       drawWorldLabel(townGatePos.x, 3.8, townGatePos.z, 'VILLAGE', '#facc15');
-      drawWorldLabel(farmhousePos.x, 4.9, farmhousePos.z, 'HOUSE (USE)', '#fde68a');
-      drawWorldLabel(anvilPos.x, 2.2, anvilPos.z, 'ANVIL', '#fb923c');
+      drawWorldLabel(farmhousePos.x, 4.9, farmhousePos.z, `HOUSE Lv.${houseLv} (USE)`, '#fde68a');
+      drawWorldLabel(anvilPos.x, 2.2, anvilPos.z, 'ANVIL (AUTO)', '#fb923c');
     } else if (zone === 'town') {
-      drawWorldLabel(townMarketPos.x, 3.2, townMarketPos.z, 'PRODUCE (USE)', '#4ade80');
-      drawWorldLabel(townOreShopPos.x, 3.2, townOreShopPos.z, 'ORES (USE)', '#38bdf8');
-      drawWorldLabel(townBakeryPos.x, 3.2, townBakeryPos.z, 'BAKERY (USE)', '#fda4af');
+      drawWorldLabel(townMarketPos.x, 3.2, townMarketPos.z, 'PRODUCE (AUTO)', '#4ade80');
+      drawWorldLabel(townOreShopPos.x, 3.2, townOreShopPos.z, 'ORES (AUTO)', '#38bdf8');
+      drawWorldLabel(townBakeryPos.x, 3.2, townBakeryPos.z, 'BAKERY (AUTO)', '#fda4af');
       drawWorldLabel(townExitPos.x, 1.8, townExitPos.z, 'FARM', '#4ade80');
       for (let v of villagers) {
         const qTag = v.status === 'available' ? `! ${v.name}` : (v.status === 'active' ? `? ${v.name}` : v.name);
