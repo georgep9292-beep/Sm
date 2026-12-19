@@ -1,244 +1,596 @@
-// systems.js — Economy, Upgrades, Forging & Quests for Crop & Clash
+// systems.js — Part 1: Crops, Upgrades, Workers/Animals, Rations & Save/Load
+
+export const CROP_CATALOG = {
+  turnip: {
+    id: 'turnip',
+    name: 'Sun Turnip',
+    seedCost: 6,
+    sellValue: 18,
+    growRate: 1.0,
+    color: 0xa855f7,
+    matureColor: 0xd8b4fe
+  },
+  wheat: {
+    id: 'wheat',
+    name: 'Golden Wheat',
+    seedCost: 12,
+    sellValue: 32,
+    growRate: 0.78,
+    color: 0xeab308,
+    matureColor: 0xfef08a
+  },
+  pumpkin: {
+    id: 'pumpkin',
+    name: 'Barn Pumpkin',
+    seedCost: 22,
+    sellValue: 58,
+    growRate: 0.56,
+    color: 0xea580c,
+    matureColor: 0xfb923c
+  }
+};
+
+export const WORKER_ROLES = [
+  { role: 'Field Hand', pay: 15, bonusText: 'Tends crops & brings farm produce' },
+  { role: 'Barn Keeper', pay: 20, bonusText: 'Keeps barn & livestock tidy' },
+  { role: 'Scout', pay: 25, bonusText: 'Brings back trail supplies' }
+];
+
+export const ANIMAL_TYPES = [
+  { species: 'Clover Sheep', cost: 35, rationBonus: 1, tag: 'wool' },
+  { species: 'Meadow Pig', cost: 50, rationBonus: 1, tag: 'truffle' },
+  { species: 'Sun Rooster', cost: 40, rationBonus: 1, tag: 'dawn' }
+];
+
+export const SAVE_STORAGE_KEY = 'crop_and_clash_save_v2';
+
+export function createInitialGameState() {
+  return {
+    version: 2,
+    hp: 100,
+    maxHp: 100,
+    gold: 50,
+    pendingLoot: 0,
+    rations: 2,
+    baseAtk: 3,
+    forgeLevel: 1,
+    houseLevel: 1,
+    maxWorkers: 4,
+    maxAnimals: 4,
+    selectedCropId: 'turnip',
+    workers: [],
+    animals: [],
+    cropsHarvested: 0,
+    oresMined: 0,
+    attunedObelisk: false,
+    dayCount: 1
+  };
+}
 
 export class GameSystems {
-  constructor(physics, world, adventures) {
-    this.physics = physics;
-    this.world = world;
-    this.adventures = adventures;
-
+  constructor(initialState = null) {
     this.state = {
-      hp: 100,
-      maxHp: 100,
-      gold: 50,
-      food: 2,
-      atk: 3,
-      forgeLevel: 1,
-      houseLevel: 1,
-      workers: 0,
-      animals: 0,
-      questsCompleted: 0,
-      workerTimer: 0,
-      animalTimer: 0
+      ...createInitialGameState(),
+      ...(initialState || {})
     };
+    this.state.workers = Array.isArray(this.state.workers) ? this.state.workers : [];
+    this.state.animals = Array.isArray(this.state.animals) ? this.state.animals : [];
   }
 
-  exportSave() {
-    return {
-      ...this.state,
-      regionId: this.world.currentRegionId,
-      discovered: [...this.world.discovered]
-    };
-  }
-
-  importSave(data) {
-    if (!data || typeof data !== 'object') return;
+  get totalAtk() {
     const s = this.state;
-    s.maxHp = Math.max(100, Number(data.maxHp) || 100);
-    s.hp = Math.min(s.maxHp, Math.max(0, Number(data.hp) ?? s.maxHp));
-    s.gold = Math.max(0, Number(data.gold) ?? 50);
-    s.food = Math.max(0, Number(data.food) ?? 2);
-    s.atk = Math.max(1, Number(data.atk) ?? 3);
-    s.forgeLevel = Math.max(1, Number(data.forgeLevel) || 1);
-    s.houseLevel = Math.max(1, Number(data.houseLevel) || 1);
-    s.workers = Math.max(0, Number(data.workers) || 0);
-    s.animals = Math.max(0, Number(data.animals) || 0);
-    s.questsCompleted = Math.max(0, Number(data.questsCompleted) || 0);
+    return (s.baseAtk || 3) + Math.max(0, (s.forgeLevel || 1) - 1) * 2;
   }
 
-  updatePassiveIncome(dt, onGain) {
-    const s = this.state;
-    if (s.workers > 0) {
-      s.workerTimer += dt;
-      if (s.workerTimer >= 12) {
-        s.workerTimer -= 12;
-        const payout = s.workers * 8;
-        s.gold += payout;
-        if (onGain) onGain(`+${payout}g Workers`, '#fde047');
-      }
-    }
-    if (s.animals > 0) {
-      s.animalTimer += dt;
-      if (s.animalTimer >= 15) {
-        s.animalTimer -= 15;
-        const rations = s.animals;
-        s.food += rations;
-        if (onGain) onGain(`+${rations} Ration`, '#4ade80');
-      }
-    }
+  get selectedCrop() {
+    return CROP_CATALOG[this.state.selectedCropId] || CROP_CATALOG.turnip;
   }
 
-  healWithFood(addPopup, playerX, playerZ) {
-    const s = this.state;
-    if (s.food <= 0 || s.hp >= s.maxHp) return false;
-    s.food -= 1;
-    const amount = 30 + (s.houseLevel - 1) * 5;
-    s.hp = Math.min(s.maxHp, s.hp + amount);
-    addPopup(playerX, 2.0, playerZ, `+${amount} HP`, '#4ade80');
-    this.physics.spawnBurst(this.world.scene, playerX, 1.0, playerZ, 0x4ade80, 8, 4.5);
-    return true;
+  cycleSelectedCrop() {
+    const ids = Object.keys(CROP_CATALOG);
+    const idx = ids.indexOf(this.state.selectedCropId);
+    const nextId = ids[(idx + 1) % ids.length];
+    this.state.selectedCropId = nextId;
+    return CROP_CATALOG[nextId];
   }
 
-  forgeUpgrade(addPopup, playerX, playerZ) {
+  getForgeUpgradeCost() {
+    return 35 + (this.state.forgeLevel - 1) * 30;
+  }
+
+  upgradeForge(onNotify = null) {
     const s = this.state;
-    const cost = 45 * s.forgeLevel;
+    const cost = this.getForgeUpgradeCost();
     if (s.gold < cost) {
-      addPopup(playerX, 2.0, playerZ, `Need ${cost}g to Forge`, '#f87171');
+      if (onNotify) onNotify(`Need ${cost}g to upgrade Forge.`);
       return false;
     }
     s.gold -= cost;
     s.forgeLevel += 1;
-    s.atk += 2;
-    addPopup(playerX, 2.2, playerZ, `Forged Lv.${s.forgeLevel} (+2 ATK)!`, '#38bdf8');
-    this.physics.spawnBurst(this.world.scene, playerX, 1.2, playerZ, 0x38bdf8, 12, 6);
+    if (onNotify) {
+      onNotify(`Forge upgraded to Lv.${s.forgeLevel}! ATK is now ${this.totalAtk}.`);
+    }
     return true;
   }
 
-  upgradeHomestead(addPopup, playerX, playerZ) {
+  getHouseUpgradeCost() {
+    return 40 + (this.state.houseLevel - 1) * 35;
+  }
+
+  upgradeHouse(onNotify = null) {
     const s = this.state;
-    const cost = 60 * s.houseLevel;
+    const cost = this.getHouseUpgradeCost();
     if (s.gold < cost) {
-      addPopup(playerX, 2.0, playerZ, `Need ${cost}g for House`, '#f87171');
+      if (onNotify) onNotify(`Need ${cost}g to upgrade House.`);
       return false;
     }
     s.gold -= cost;
     s.houseLevel += 1;
     s.maxHp += 20;
-    s.hp = s.maxHp;
-    addPopup(playerX, 2.2, playerZ, `House Lv.${s.houseLevel} (+20 Max HP)!`, '#fbbf24');
-    this.physics.spawnBurst(this.world.scene, playerX, 1.2, playerZ, 0xfbbf24, 12, 6);
+    s.hp = Math.min(s.maxHp, s.hp + 25);
+    if (onNotify) {
+      onNotify(`House upgraded to Lv.${s.houseLevel}! Max HP is now ${s.maxHp}.`);
+    }
     return true;
   }
 
-  hireWorker(addPopup, playerX, playerZ) {
+  getWorkerHireCost() {
+    return 25 + this.state.workers.length * 15;
+  }
+
+  hireWorker(onNotify = null) {
     const s = this.state;
-    const cost = 40 + s.workers * 20;
-    if (s.gold < cost || s.workers >= 4) {
-      addPopup(playerX, 2.0, playerZ, s.workers >= 4 ? 'Max Workers (4)' : `Need ${cost}g`, '#f87171');
+    if (s.workers.length >= s.maxWorkers) {
+      if (onNotify) onNotify(`Worker roster full (${s.maxWorkers}/${s.maxWorkers}).`);
+      return false;
+    }
+    const cost = this.getWorkerHireCost();
+    if (s.gold < cost) {
+      if (onNotify) onNotify(`Need ${cost}g to hire a worker.`);
+      return false;
+    }
+    const spec = WORKER_ROLES[s.workers.length % WORKER_ROLES.length];
+    s.gold -= cost;
+    const worker = {
+      id: `w_${Date.now()}_${s.workers.length}`,
+      role: spec.role,
+      pay: spec.pay
+    };
+    s.workers.push(worker);
+    if (onNotify) {
+      onNotify(`Hired ${worker.role} (${s.workers.length}/${s.maxWorkers}).`);
+    }
+    return true;
+  }
+
+  getAnimalAdoptCost() {
+    const baseSpec = ANIMAL_TYPES[this.state.animals.length % ANIMAL_TYPES.length];
+    return baseSpec.cost + this.state.animals.length * 10;
+  }
+
+  adoptAnimal(onNotify = null) {
+    const s = this.state;
+    if (s.animals.length >= s.maxAnimals) {
+      if (onNotify) onNotify(`Animal pen full (${s.maxAnimals}/${s.maxAnimals}).`);
+      return false;
+    }
+    const spec = ANIMAL_TYPES[s.animals.length % ANIMAL_TYPES.length];
+    const cost = this.getAnimalAdoptCost();
+    if (s.gold < cost) {
+      if (onNotify) onNotify(`Need ${cost}g to adopt ${spec.species}.`);
       return false;
     }
     s.gold -= cost;
-    s.workers += 1;
-    addPopup(playerX, 2.1, playerZ, `Hired Worker (${s.workers}/4)!`, '#fde047');
+    const animal = {
+      id: `a_${Date.now()}_${s.animals.length}`,
+      species: spec.species,
+      rationBonus: spec.rationBonus
+    };
+    s.animals.push(animal);
+    if (onNotify) {
+      onNotify(`Adopted ${animal.species} (${s.animals.length}/${s.maxAnimals}).`);
+    }
     return true;
   }
 
-  buyAnimal(addPopup, playerX, playerZ) {
+  eatRation(onNotify = null) {
     const s = this.state;
-    const cost = 35 + s.animals * 15;
-    if (s.gold < cost || s.animals >= 4) {
-      addPopup(playerX, 2.0, playerZ, s.animals >= 4 ? 'Max Animals (4)' : `Need ${cost}g`, '#f87171');
+    if (s.rations <= 0) {
+      if (onNotify) onNotify('No rations left.');
       return false;
     }
-    s.gold -= cost;
-    s.animals += 1;
-    addPopup(playerX, 2.1, playerZ, `Adopted Animal (${s.animals}/4)!`, '#86efac');
+    if (s.hp >= s.maxHp) {
+      if (onNotify) onNotify('HP is already full.');
+      return false;
+    }
+    s.rations -= 1;
+    const heal = 35;
+    s.hp = Math.min(s.maxHp, s.hp + heal);
+    if (onNotify) {
+      onNotify(`Ate ration (+${heal} HP). HP: ${s.hp}/${s.maxHp}`);
+    }
     return true;
   }
 
-  handleInteraction(target, player, addPopup) {
+  healPlayer(amount, onNotify = null) {
     const s = this.state;
-    if (!target) return { changedRegion: null, dirty: false };
+    const before = s.hp;
+    s.hp = Math.max(0, Math.min(s.maxHp, s.hp + amount));
+    const actual = s.hp - before;
+    if (actual > 0 && onNotify) {
+      onNotify(`Recovered +${actual} HP.`);
+    }
+    return actual;
+  }
+
+  damagePlayer(amount, onRespawn = null, onNotify = null) {
+    const s = this.state;
+    const dmg = Math.max(1, Math.round(amount));
+    s.hp = Math.max(0, s.hp - dmg);
+    if (s.hp <= 0) {
+      const lostLoot = s.pendingLoot || 0;
+      s.pendingLoot = 0;
+      s.hp = Math.max(30, Math.floor(s.maxHp * 0.65));
+      if (onNotify) {
+        onNotify(
+          lostLoot > 0
+            ? `Knocked out! Lost ${lostLoot}g unextracted loot.`
+            : 'Knocked out! Recovered at camp.'
+        );
+      }
+      if (typeof onRespawn === 'function') {
+        onRespawn();
+      }
+      return true;
+    }
+    return false;
+  }
+
+  plantPlot(plot, onNotify = null) {
+    const s = this.state;
+    const crop = this.selectedCrop;
+    if (s.gold < crop.seedCost) {
+      if (onNotify) onNotify(`Need ${crop.seedCost}g for ${crop.name} seed.`);
+      return false;
+    }
+    s.gold -= crop.seedCost;
+    plot.stage = 1;
+    plot.growth = 0;
+    plot.cropId = crop.id;
+    plot.growRate = crop.growRate;
+    plot.sellValue = crop.sellValue;
+    if (plot.sprout && plot.sprout.material) {
+      plot.sprout.material.color.setHex(crop.color);
+      plot.sprout.visible = true;
+      plot.sprout.scale.setScalar(0.35);
+    }
+    if (onNotify) {
+      onNotify(`Planted ${crop.name} (-${crop.seedCost}g).`);
+    }
+    return true;
+  }
+
+  harvestPlot(plot, onNotify = null) {
+    const s = this.state;
+    const reward = plot.sellValue || 18;
+    s.gold += reward;
+    s.cropsHarvested += 1;
+    if (s.cropsHarvested % 3 === 0) {
+      s.rations += 1;
+    }
+    plot.stage = 0;
+    plot.growth = 0;
+    plot.cropId = null;
+    if (plot.sprout) {
+      plot.sprout.visible = false;
+      plot.sprout.scale.setScalar(1);
+    }
+    if (onNotify) {
+      onNotify(`Harvested crop (+${reward}g)!`);
+    }
+    return reward;
+  }
+
+  hitOre(ore, atkPower, onNotify = null) {
+    if (!ore || ore.broken) return false;
+    const dmg = Math.max(1, Math.floor((atkPower + 1) * 0.5));
+    ore.hp -= dmg;
+    if (ore.hp <= 0) {
+      ore.broken = true;
+      this.state.oresMined += 1;
+      this.state.pendingLoot = (this.state.pendingLoot || 0) + ore.gold;
+      if (ore.mesh) {
+        ore.mesh.visible = false;
+      }
+      if (onNotify) {
+        onNotify(`Shattered ore vein! (+${ore.gold}g loot)`);
+      }
+      return true;
+    }
+    if (onNotify) {
+      onNotify(`Struck ore (${Math.max(0, ore.hp)} HP left).`);
+    }
+    return false;
+  }
+
+  runDailyFarmTick(onNotify = null) {
+    const s = this.state;
+    s.dayCount += 1;
+
+    let netGold = 0;
+    for (let i = 0; i < s.workers.length; i++) {
+      const w = s.workers[i];
+      netGold += 12 - (w.pay || 15);
+    }
+    s.gold = Math.max(0, s.gold + netGold);
+
+    let bonusRations = 0;
+    for (let i = 0; i < s.animals.length; i++) {
+      bonusRations += s.animals[i].rationBonus || 1;
+    }
+    if (bonusRations > 0) {
+      s.rations += bonusRations;
+    }
+
+    if (onNotify && (s.workers.length > 0 || s.animals.length > 0)) {
+      const sign = netGold >= 0 ? `+${netGold}g` : `${netGold}g`;
+      onNotify(`Day ${s.dayCount}: Farm ${sign}, +${bonusRations} ration(s).`);
+    }
+  }
+
+  saveToStorage() {
+    try {
+      if (typeof localStorage === 'undefined') return false;
+      localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(this.state));
+      return true;
+    } catch (_err) {
+      return false;
+    }
+  }
+
+  loadFromStorage() {
+    try {
+      if (typeof localStorage === 'undefined') return false;
+      const raw = localStorage.getItem(SAVE_STORAGE_KEY);
+      if (!raw) return false;
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') return false;
+      this.state = {
+        ...createInitialGameState(),
+        ...parsed,
+        version: 2
+      };
+      this.state.workers = Array.isArray(this.state.workers) ? this.state.workers : [];
+      this.state.animals = Array.isArray(this.state.animals) ? this.state.animals : [];
+      return true;
+    } catch (_err) {
+      return false;
+    }
+  }
+
+  resetSave() {
+    this.state = createInitialGameState();
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.removeItem(SAVE_STORAGE_KEY);
+      }
+    } catch (_err) {
+      // ignore storage errors
+    }
+  }
+}
+// systems.js — Part 2: Interaction Dispatch, Crop Ticks, Day Cycle & HUD Helpers
+
+  tickWorldSystems(dt, world, adventures, onNotify = null) {
+    const s = this.state;
+
+    // Advance crop growth using selected/planted crop rates and rain/worker speedups
+    const rainBoost = world && world.weather === 'Rain' ? 1.45 : 1.0;
+    const workerBoost = 1.0 + Math.min(0.6, s.workers.length * 0.15);
+
+    if (world && Array.isArray(world.plots)) {
+      for (let i = 0; i < world.plots.length; i++) {
+        const p = world.plots[i];
+        if (p.stage === 1) {
+          const rate = (p.growRate || 1.0) * 0.14 * rainBoost * workerBoost;
+          p.growth += dt * rate;
+          if (p.sprout) {
+            p.sprout.visible = true;
+            p.sprout.scale.setScalar(0.35 + Math.min(1, p.growth) * 0.75);
+          }
+          if (p.growth >= 1) {
+            p.stage = 2;
+            if (p.sprout) {
+              p.sprout.scale.setScalar(1.22);
+              if (p.cropId && CROP_CATALOG[p.cropId] && p.sprout.material) {
+                p.sprout.material.color.setHex(CROP_CATALOG[p.cropId].matureColor);
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // Track day progression from world timeOfDay wraparound
+    if (world && typeof world.timeOfDay === 'number') {
+      if (this._lastTimeOfDay !== undefined && world.timeOfDay < this._lastTimeOfDay - 0.5) {
+        this.runDailyFarmTick(onNotify);
+        if (adventures && typeof adventures.evaluateExpeditions === 'function') {
+          adventures.evaluateExpeditions(world.currentRegionId, s, (exp) => {
+            if (onNotify) {
+              onNotify(`Expedition Complete: ${exp.title}! (+${exp.rewardGold}g)`);
+            }
+          });
+        }
+      }
+      this._lastTimeOfDay = world.timeOfDay;
+    }
+  }
+
+  handleInteract(target, world, adventures, onTravel = null, onNotify = null) {
+    if (!target) return false;
+    const s = this.state;
 
     if (target.type === 'portal') {
-      return {
-        changedRegion: { id: target.targetRegion, spawn: target.targetSpawn },
-        dirty: true
-      };
+      this.saveToStorage();
+      if (typeof onTravel === 'function') {
+        onTravel(target.targetRegion, target.targetSpawn);
+      }
+      return true;
     }
 
-    if (target.type === 'plant_plot') {
-      target.plot.stage = 1;
-      target.plot.growth = 0;
-      addPopup(target.plot.x, 1.4, target.plot.z, 'Planted!', '#a3e635');
-      this.physics.spawnBurst(this.world.scene, target.plot.x, 0.4, target.plot.z, 0xa3e635, 6, 3.5);
-      return { changedRegion: null, dirty: false };
+    if (target.type === 'plant_plot' && target.plot) {
+      return this.plantPlot(target.plot, onNotify);
     }
 
-    if (target.type === 'harvest_plot') {
-      target.plot.stage = 0;
-      target.plot.growth = 0;
-      target.plot.sprout.visible = false;
-      const yieldGold = 24 + (s.houseLevel - 1) * 4;
-      s.gold += yieldGold;
-      this.adventures.addLootValue(yieldGold);
-      addPopup(target.plot.x, 1.5, target.plot.z, `+${yieldGold}g Harvest!`, '#facc15');
-      this.physics.spawnBurst(this.world.scene, target.plot.x, 0.7, target.plot.z, 0xfacc15, 10, 5);
-      return { changedRegion: null, dirty: true };
+    if (target.type === 'harvest_plot' && target.plot) {
+      const earned = this.harvestPlot(target.plot, onNotify);
+      if (earned > 0 && adventures && world) {
+        adventures.evaluateExpeditions(world.currentRegionId, s, (exp) => {
+          if (onNotify) onNotify(`Expedition Complete: ${exp.title}! (+${exp.rewardGold}g)`);
+        });
+      }
+      return earned > 0;
+    }
+
+    if (target.type === 'growing_plot') {
+      if (onNotify) onNotify('That crop is still growing.');
+      return false;
     }
 
     if (target.type === 'campfire') {
-      const healAmt = 25 + (s.houseLevel - 1) * 5;
-      s.hp = Math.min(s.maxHp, s.hp + healAmt);
-      this.adventures.extractLoot((total, bonus) => {
-        s.gold += bonus;
-        addPopup(player.x, 2.5, player.z, `Extracted Loot! +${bonus}g Bonus`, '#38bdf8');
-      });
-      addPopup(target.x, 1.7, target.z, `+${healAmt} HP Warmth`, '#fb923c');
-      return { changedRegion: null, dirty: true };
+      const healed = this.healPlayer(25);
+      let extracted = 0;
+      if (adventures && typeof adventures.extractLoot === 'function') {
+        extracted = adventures.extractLoot(s);
+      }
+      if (onNotify) {
+        if (extracted > 0) {
+          onNotify(`Rested (+${healed} HP) & extracted ${extracted}g loot!`);
+        } else {
+          onNotify(`Rested by campfire (+${healed} HP).`);
+        }
+      }
+      return true;
     }
 
     if (target.type === 'well') {
       s.gold += 15;
-      addPopup(target.x, 1.8, target.z, '+15g Well Spring', '#38bdf8');
-      return { changedRegion: null, dirty: true };
+      if (onNotify) onNotify('Drew fresh water from the well (+15g).');
+      return true;
     }
 
     if (target.type === 'village_fountain') {
-      s.hp = Math.min(s.maxHp, s.hp + 15);
+      const healed = this.healPlayer(15);
       s.gold += 5;
-      s.questsCompleted += 1;
-      addPopup(target.x, 1.8, target.z, '+15 HP & +5g Fountain', '#38bdf8');
-      this.physics.spawnBurst(this.world.scene, target.x, 1.1, target.z, 0x38bdf8, 8, 4.5);
-      return { changedRegion: null, dirty: true };
-    }
-
-    if (target.type === 'village_flower') {
-      target.cooldown = 18;
-      if (target.mesh) target.mesh.visible = false;
-      s.gold += 12;
-      this.adventures.addLootValue(12);
-      addPopup(target.x, 1.5, target.z, '+12g Wildflowers', '#f472b6');
-      this.physics.spawnBurst(this.world.scene, target.x, 0.5, target.z, 0xf472b6, 8, 4);
-      return { changedRegion: null, dirty: true };
-    }
-
-    if (target.type === 'bulletin_board') {
-      this.adventures.cycleExpedition();
-      const exp = this.adventures.activeExpedition;
-      addPopup(target.x, 2.2, target.z, exp ? exp.title : 'No Quests', '#93c5fd');
-      return { changedRegion: null, dirty: false };
+      if (onNotify) onNotify(`Fountain blessing (+${healed} HP & +5g).`);
+      return true;
     }
 
     if (target.type === 'village_stall') {
       s.gold += 20;
-      s.food += 1;
-      addPopup(target.x, 2.2, target.z, '+20g & +1 Ration', '#facc15');
-      return { changedRegion: null, dirty: true };
+      s.rations += 1;
+      if (onNotify) onNotify('Traded at market stall (+20g & +1 Ration).');
+      return true;
     }
 
-    if (target.type === 'obelisk' && !target.used) {
+    if (target.type === 'bulletin_board') {
+      if (adventures && typeof adventures.cycleExpedition === 'function') {
+        const nextExp = adventures.cycleExpedition();
+        if (onNotify) onNotify(`Expedition set: ${nextExp.title}`);
+        return true;
+      }
+      return false;
+    }
+
+    if (target.type === 'village_flower') {
+      s.gold += 12;
+      target.cooldown = 20;
+      if (target.mesh) target.mesh.visible = false;
+      if (onNotify) onNotify('Gathered wildflowers (+12g).');
+      return true;
+    }
+
+    if (target.type === 'obelisk') {
+      if (target.used) return false;
       target.used = true;
-      s.atk += 2;
-      s.questsCompleted += 1;
-      addPopup(target.x, 2.6, target.z, '+2 ATK Attuned!', '#38bdf8');
-      this.physics.spawnBurst(this.world.scene, target.x, 1.6, target.z, 0x38bdf8, 14, 6.5);
-      this.adventures.checkExpeditionProgress(this.world.currentRegionId, this.world, (title, reward) => {
-        s.gold += reward;
-        addPopup(player.x, 3.0, player.z, `${title}: +${reward}g!`, '#facc15');
-      });
-      return { changedRegion: null, dirty: true };
+      s.baseAtk += 2;
+      s.attunedObelisk = true;
+      if (onNotify) onNotify(`Attuned Ancient Obelisk! ATK increased to ${this.totalAtk}.`);
+      if (adventures && world) {
+        adventures.evaluateExpeditions(world.currentRegionId, s, (exp) => {
+          if (onNotify) onNotify(`Expedition Complete: ${exp.title}! (+${exp.rewardGold}g)`);
+        });
+      }
+      return true;
     }
 
-    if (target.type === 'forage_cache' && !target.used) {
+    if (target.type === 'forage_cache') {
+      if (target.used) return false;
       target.used = true;
       s.gold += 35;
-      s.food += 1;
-      this.adventures.addLootValue(35);
-      addPopup(target.x, 2.0, target.z, '+35g & +1 Ration', '#facc15');
-      this.physics.spawnBurst(this.world.scene, target.x, 0.9, target.z, 0xfacc15, 12, 5.5);
-      return { changedRegion: null, dirty: true };
+      s.rations += 1;
+      if (onNotify) onNotify('Opened hidden supply cache (+35g & +1 Ration)!');
+      return true;
     }
 
-    return { changedRegion: null, dirty: false };
+    return false;
   }
-}
+
+  handlePlayerAttackHitWorld(player, world, adventures, onNotify = null) {
+    const atk = this.totalAtk;
+    let hits = 0;
+
+    if (adventures && typeof adventures.dealPlayerAttack === 'function') {
+      hits += adventures.dealPlayerAttack(player, atk, 2.65, 0.15, onNotify);
+    }
+
+    if (world && Array.isArray(world.ores)) {
+      for (let i = 0; i < world.ores.length; i++) {
+        const ore = world.ores[i];
+        if (!ore || ore.broken) continue;
+        const dist = Math.hypot(player.x - ore.x, player.z - ore.z);
+        if (dist <= 2.55) {
+          hits += 1;
+          const broke = this.hitOre(ore, atk, onNotify);
+          if (world.physics && world.physics.spawnBurst) {
+            world.physics.spawnBurst(world.scene, ore.x, 0.8, ore.z, ore.color || 0xfacc15, 6, 4.8, 0.22);
+          }
+          if (broke && adventures) {
+            adventures.evaluateExpeditions(world.currentRegionId, this.state, (exp) => {
+              if (onNotify) onNotify(`Expedition Complete: ${exp.title}! (+${exp.rewardGold}g)`);
+            });
+          }
+        }
+      }
+    }
+
+    return hits;
+  }
+
+  formatHudSummary(world, adventures) {
+    const s = this.state;
+    const regionLabel = world && world.region ? world.region.label : 'Homestead Farm';
+    const timeLabel = world && typeof world.getTimeLabel === 'function' ? world.getTimeLabel() : 'Day';
+    const cropName = this.selectedCrop ? this.selectedCrop.name : 'Turnip';
+    const expText =
+      adventures && typeof adventures.getExpeditionStatusText === 'function'
+        ? adventures.getExpeditionStatusText()
+        : '';
+
+    const line1 =
+      `${regionLabel} • ${timeLabel} • Day ${s.dayCount} | ` +
+      `HP ${s.hp}/${s.maxHp} | Gold ${s.gold}g | Rations ${s.rations} | ` +
+      `ATK ${this.totalAtk} (Forge Lv.${s.forgeLevel}) | House Lv.${s.houseLevel} | ` +
+      `Workers ${s.workers.length}/${s.maxWorkers} | Animals ${s.animals.length}/${s.maxAnimals} | ` +
+      `Loot ${s.pendingLoot || 0}g | Seed: ${cropName}`;
+
+    return {
+      statusLine: line1,
+      expeditionLine: expText,
+      forgeCost: this.getForgeUpgradeCost(),
+      houseCost: this.getHouseUpgradeCost(),
+      workerCost: this.getWorkerHireCost(),
+      animalCost: this.getAnimalAdoptCost()
+    };
+  }
