@@ -1,13 +1,13 @@
-// world.js — Detailed Multi-Region World, Village Props & Weather System for Crop & Clash
+// world.js — Real 3D Farm Layout, Detailed Multi-Region World & Weather for Crop & Clash
 
 export const REGIONS = {
   homestead: {
     id: 'homestead',
     label: 'Homestead Farm',
     bounds: 22,
-    groundColor: 0x3b8728,
-    turfAccent: 0x4ea135,
-    pathColor: 0x9c663b,
+    groundColor: 0x3f7d2b,
+    turfAccent: 0x4b8f33,
+    pathColor: 0x8b623d,
     skyColor: 0x7dd3fc,
     fogColor: 0x7dd3fc,
     neighbors: { east: 'village', north: 'wilds' }
@@ -142,6 +142,14 @@ export class WorldManager {
     return mesh;
   }
 
+  _addCyl(rt, rb, h, segs, color, x, y, z, solid = false, radius = 0.8) {
+    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, segs), new THREE.MeshLambertMaterial({ color }));
+    mesh.position.set(x, y, z);
+    this.root.add(mesh);
+    if (solid) this.physics.addCircleCollider(x, z, radius);
+    return mesh;
+  }
+
   _addTurfPatches(reg) {
     const patchSpots = [
       [-12, -8, 4.5, 3.2],
@@ -151,8 +159,22 @@ export class WorldManager {
       [0, -13, 5.5, 2.8]
     ];
     for (const [px, pz, pw, pd] of patchSpots) {
-      this._addBox(pw, 0.025, pd, reg.turfAccent, px, 0.012, pz, false);
+      this._addBox(pw, 0.02, pd, reg.turfAccent, px, 0.01, pz, false);
     }
+  }
+
+  _addGrassTuft(x, z) {
+    const g = new THREE.Group();
+    const mat = new THREE.MeshLambertMaterial({ color: 0x2e6f22 });
+    const b1 = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.42, 0.12), mat);
+    b1.position.set(0, 0.21, 0);
+    b1.rotation.z = 0.18;
+    const b2 = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.34, 0.12), mat);
+    b2.position.set(0.14, 0.17, 0.08);
+    b2.rotation.z = -0.22;
+    g.add(b1, b2);
+    g.position.set(x, 0, z);
+    this.root.add(g);
   }
 
   _addTree(x, z, scale = 1, warmLeaves = false) {
@@ -216,9 +238,67 @@ export class WorldManager {
     this.physics.addCircleCollider(x, z, 0.85 * scale);
   }
 
+  _addHayBale(x, y, z, rotY = 0) {
+    const bale = new THREE.Mesh(
+      new THREE.BoxGeometry(1.25, 0.72, 0.78),
+      new THREE.MeshLambertMaterial({ color: 0xd9a441 })
+    );
+    bale.position.set(x, y, z);
+    bale.rotation.y = rotY;
+    this.root.add(bale);
+  }
+
+  _addScarecrow(x, z) {
+    const g = new THREE.Group();
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.1, 0.18), new THREE.MeshLambertMaterial({ color: 0x6b4423 }));
+    post.position.y = 1.05;
+    const arms = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.16, 0.16), new THREE.MeshLambertMaterial({ color: 0x6b4423 }));
+    arms.position.y = 1.45;
+    const coat = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.75, 0.38), new THREE.MeshLambertMaterial({ color: 0x1e40af }));
+    coat.position.y = 1.2;
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.46, 0.46), new THREE.MeshLambertMaterial({ color: 0xfde68a }));
+    head.position.y = 1.88;
+    const brim = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.1, 0.95), new THREE.MeshLambertMaterial({ color: 0x78350f }));
+    brim.position.y = 2.14;
+    const hat = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.32, 0.54), new THREE.MeshLambertMaterial({ color: 0x78350f }));
+    hat.position.y = 2.34;
+    g.add(post, arms, coat, head, brim, hat);
+    g.position.set(x, 0, z);
+    this.root.add(g);
+    this.physics.addCircleCollider(x, z, 0.4);
+  }
+
+  _addFarmCart(x, z) {
+    const g = new THREE.Group();
+    const wood = new THREE.MeshLambertMaterial({ color: 0x7c4a21 });
+    const dark = new THREE.MeshLambertMaterial({ color: 0x3b2314 });
+    const bed = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.25, 1.35), wood);
+    bed.position.y = 0.62;
+    const side1 = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.45, 0.12), wood);
+    side1.position.set(0, 0.92, 0.62);
+    const side2 = side1.clone();
+    side2.position.z = -0.62;
+    const w1 = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.14, 12), dark);
+    w1.rotation.x = Math.PI / 2;
+    w1.position.set(-0.6, 0.42, 0.72);
+    const w2 = w1.clone();
+    w2.position.z = -0.72;
+    const w3 = w1.clone();
+    w3.position.set(0.6, 0.42, 0.72);
+    const w4 = w1.clone();
+    w4.position.set(0.6, 0.42, -0.72);
+    const handle = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.12, 0.12), wood);
+    handle.position.set(1.4, 0.68, 0);
+    g.add(bed, side1, side2, w1, w2, w3, w4, handle);
+    g.position.set(x, 0, z);
+    g.rotation.y = 0.35;
+    this.root.add(g);
+    this.physics.addBoxCollider(x, z, 2.1, 1.4);
+  }
+
   _buildBorderFences(b) {
-    const postMat = new THREE.MeshLambertMaterial({ color: 0x475569 });
-    const railMat = new THREE.MeshLambertMaterial({ color: 0x64748b });
+    const postMat = new THREE.MeshLambertMaterial({ color: 0x5c3a21 });
+    const railMat = new THREE.MeshLambertMaterial({ color: 0x7c4a21 });
     for (let i = -b; i <= b; i += 4) {
       const coords = [
         [i, 0.7, -b],
@@ -227,18 +307,18 @@ export class WorldManager {
         [b, 0.7, i]
       ];
       for (const [x, y, z] of coords) {
-        const post = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1.4, 0.42), postMat);
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.4, 0.4), postMat);
         post.position.set(x, y, z);
         this.root.add(post);
       }
       if (i < b) {
-        const h1 = new THREE.Mesh(new THREE.BoxGeometry(4, 0.16, 0.14), railMat);
+        const h1 = new THREE.Mesh(new THREE.BoxGeometry(4, 0.14, 0.12), railMat);
         h1.position.set(i + 2, 0.95, -b);
-        const h2 = new THREE.Mesh(new THREE.BoxGeometry(4, 0.16, 0.14), railMat);
+        const h2 = new THREE.Mesh(new THREE.BoxGeometry(4, 0.14, 0.12), railMat);
         h2.position.set(i + 2, 0.95, b);
-        const v1 = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, 4), railMat);
+        const v1 = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.14, 4), railMat);
         v1.position.set(-b, 0.95, i + 2);
-        const v2 = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, 4), railMat);
+        const v2 = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.14, 4), railMat);
         v2.position.set(b, 0.95, i + 2);
         this.root.add(h1, h2, v1, v2);
       }
@@ -256,7 +336,7 @@ export class WorldManager {
     for (const gs of gateSpecs) {
       const target = reg.neighbors[gs.dir];
       if (!target) continue;
-      this._addBox(3.1, 0.08, 3.1, 0x78716c, gs.x, 0.04, gs.z, false);
+      this._addBox(3.1, 0.08, 3.1, 0x57534e, gs.x, 0.04, gs.z, false);
       const pad = new THREE.Mesh(
         new THREE.BoxGeometry(2.5, 0.16, 2.5),
         new THREE.MeshBasicMaterial({ color: 0xfacc15 })
@@ -264,7 +344,6 @@ export class WorldManager {
       pad.position.set(gs.x, 0.1, gs.z);
       this.root.add(pad);
 
-      // Stone gate pillars
       const isHoriz = gs.dir === 'east' || gs.dir === 'west';
       const p1x = isHoriz ? gs.x : gs.x - 1.55;
       const p1z = isHoriz ? gs.z - 1.55 : gs.z;
@@ -272,8 +351,8 @@ export class WorldManager {
       const p2z = isHoriz ? gs.z + 1.55 : gs.z;
       this._addBox(0.55, 2.1, 0.55, 0x57534e, p1x, 1.05, p1z, true, 'circle', 0.4);
       this._addBox(0.55, 2.1, 0.55, 0x57534e, p2x, 1.05, p2z, true, 'circle', 0.4);
-      this._addBox(0.75, 0.35, 0.75, 0xfbbf24, p1x, 2.25, p1z, false);
-      this._addBox(0.75, 0.35, 0.75, 0xfbbf24, p2x, 2.25, p2z, false);
+      this._addBox(0.75, 0.35, 0.75, 0xd97706, p1x, 2.25, p1z, false);
+      this._addBox(0.75, 0.35, 0.75, 0xd97706, p2x, 2.25, p2z, false);
 
       this.interactables.push({
         id: `gate_${gs.dir}`,
@@ -290,59 +369,91 @@ export class WorldManager {
 
   _buildHomestead() {
     const pCol = this.region.pathColor;
-    // Dirt paths & stone stepping trim
-    this._addBox(18, 0.06, 2.3, pCol, 9, 0.03, 0, false);
-    this._addBox(2.3, 0.06, 18, pCol, 0, 0.03, -9, false);
-    this._addBox(1.5, 0.08, 1.5, 0xa8a29e, -3.5, 0.04, -3.2, false);
-    this._addBox(1.5, 0.08, 1.5, 0xa8a29e, 4.2, 0.04, -4.0, false);
+    // Packed dirt farm roads & darker stepping stones
+    this._addBox(20, 0.05, 2.4, pCol, 9, 0.025, 0, false);
+    this._addBox(2.4, 0.05, 20, pCol, 0, 0.025, -9, false);
+    this._addBox(1.3, 0.06, 1.1, 0x6b6560, -3.5, 0.03, -3.2, false);
+    this._addBox(1.2, 0.06, 1.2, 0x6b6560, 4.0, 0.03, -4.0, false);
 
-    // Farmhouse with foundation, porch step, windows & pitched roof
-    this._addBox(5.2, 0.28, 4.2, 0x78716c, -8, 0.14, -6, false);
-    this._addBox(4.8, 2.5, 3.8, 0xfef3c7, -8, 1.5, -6, true, 'box', 1.9);
-    this._addBox(0.9, 1.5, 0.18, 0x78350f, -8, 1.0, -4.05, false);
-    this._addBox(0.8, 0.8, 0.16, 0x38bdf8, -9.4, 1.65, -4.06, false);
-    this._addBox(0.8, 0.8, 0.16, 0x38bdf8, -6.6, 1.65, -4.06, false);
-    const roof = new THREE.Mesh(new THREE.ConeGeometry(4.0, 2.0, 4), new THREE.MeshLambertMaterial({ color: 0x9a3412 }));
-    roof.position.set(-8, 3.75, -6);
+    // Farmhouse with stone foundation, porch, chimney & warm windows
+    this._addBox(5.2, 0.3, 4.2, 0x64748b, -8.5, 0.15, -7, false);
+    this._addBox(4.8, 2.5, 3.8, 0xfef3c7, -8.5, 1.55, -7, true, 'box', 1.9);
+    this._addBox(4.8, 0.18, 1.15, 0x92400e, -8.5, 0.25, -4.65, false); // porch deck
+    this._addBox(0.18, 1.95, 0.18, 0x78350f, -10.6, 1.25, -4.2, false);
+    this._addBox(0.18, 1.95, 0.18, 0x78350f, -6.4, 1.25, -4.2, false);
+    this._addBox(0.9, 1.5, 0.18, 0x78350f, -8.5, 1.05, -5.05, false);
+    this._addBox(0.8, 0.78, 0.16, 0x38bdf8, -9.9, 1.65, -5.06, false);
+    this._addBox(0.8, 0.78, 0.16, 0x38bdf8, -7.1, 1.65, -5.06, false);
+    this._addBox(0.75, 1.6, 0.75, 0x7f1d1d, -6.9, 3.9, -7.8, false); // brick chimney
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(4.1, 2.1, 4), new THREE.MeshLambertMaterial({ color: 0x9a3412 }));
+    roof.position.set(-8.5, 3.85, -7);
     roof.rotation.y = Math.PI / 4;
     this.root.add(roof);
 
+    // Classic Red Barn & Cylindrical Silo
+    this._addBox(5.6, 3.1, 4.2, 0x991b1b, 10.5, 1.55, -8.5, true, 'box', 2.8);
+    this._addBox(5.9, 0.45, 4.5, 0x451a03, 10.5, 3.25, -8.5, false);
+    const barnRoof = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 3.3, 1.5, 4), new THREE.MeshLambertMaterial({ color: 0x451a03 }));
+    barnRoof.rotation.y = Math.PI / 4;
+    barnRoof.position.set(10.5, 4.1, -8.5);
+    this.root.add(barnRoof);
+    // White cross-braced barn doors
+    this._addBox(1.9, 2.1, 0.15, 0x7f1d1d, 10.5, 1.05, -6.35, false);
+    this._addBox(2.05, 0.14, 0.2, 0xf8fafc, 10.5, 2.05, -6.32, false);
+    this._addBox(0.14, 2.05, 0.2, 0xf8fafc, 9.55, 1.05, -6.32, false);
+    this._addBox(0.14, 2.05, 0.2, 0xf8fafc, 11.45, 1.05, -6.32, false);
+    // Silo
+    this._addCyl(1.15, 1.15, 5.2, 16, 0x94a3b8, 14.7, 2.6, -8.5, true, 1.25);
+    this._addCyl(1.22, 1.22, 0.18, 16, 0x475569, 14.7, 1.8, -8.5, false);
+    this._addCyl(1.22, 1.22, 0.18, 16, 0x475569, 14.7, 3.5, -8.5, false);
+    const siloCap = new THREE.Mesh(new THREE.SphereGeometry(1.15, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x64748b }));
+    siloCap.position.set(14.7, 5.2, -8.5);
+    this.root.add(siloCap);
+
+    // Stacked hay bales & wooden barrels
+    this._addHayBale(6.4, 0.36, -6.8, 0.1);
+    this._addHayBale(7.7, 0.36, -6.7, -0.1);
+    this._addHayBale(7.05, 1.08, -6.75, 0.2);
+    this._addCyl(0.36, 0.36, 0.85, 10, 0x78350f, -5.7, 0.425, -5.8, true, 0.42);
+    this._addCyl(0.36, 0.36, 0.85, 10, 0x92400e, -4.9, 0.425, -6.1, true, 0.42);
+
     // Campfire ring & animated flame
-    this._addBox(1.5, 0.25, 1.5, 0x57534e, -4.5, 0.125, -3.5, false);
-    const fireCore = this._addBox(0.7, 0.68, 0.7, 0xf97316, -4.5, 0.45, -3.5, true, 'circle', 0.85);
+    this._addBox(1.5, 0.22, 1.5, 0x57534e, -4.5, 0.11, -3.2, false);
+    const fireCore = this._addBox(0.7, 0.68, 0.7, 0xf97316, -4.5, 0.45, -3.2, true, 'circle', 0.85);
     this.animatedProps.push({ mesh: fireCore, kind: 'fire', baseY: 0.45 });
     this.interactables.push({
       id: 'homestead_fire',
       type: 'campfire',
       x: -4.5,
-      z: -3.5,
+      z: -3.2,
       radius: 2.4,
       label: 'Rest by Campfire (+25 HP & Extract Loot) [E]'
     });
 
-    // Stone well with roof posts
-    this._addBox(1.8, 1.0, 1.8, 0x64748b, 5.5, 0.5, -4.5, true, 'circle', 1.1);
-    this._addBox(1.4, 0.15, 1.4, 0x0284c7, 5.5, 0.95, -4.5, false);
-    this._addBox(0.18, 1.3, 0.18, 0x78350f, 4.75, 1.55, -4.5, false);
-    this._addBox(0.18, 1.3, 0.18, 0x78350f, 6.25, 1.55, -4.5, false);
-    this._addBox(2.0, 0.2, 1.9, 0x9a3412, 5.5, 2.25, -4.5, false);
+    // Roofed stone well
+    this._addBox(1.8, 1.0, 1.8, 0x64748b, 4.8, 0.5, -4.2, true, 'circle', 1.1);
+    this._addBox(1.4, 0.15, 1.4, 0x0284c7, 4.8, 0.95, -4.2, false);
+    this._addBox(0.18, 1.3, 0.18, 0x78350f, 4.05, 1.55, -4.2, false);
+    this._addBox(0.18, 1.3, 0.18, 0x78350f, 5.55, 1.55, -4.2, false);
+    this._addBox(2.0, 0.2, 1.9, 0x7c2d12, 4.8, 2.25, -4.2, false);
     this.interactables.push({
       id: 'homestead_well',
       type: 'well',
-      x: 5.5,
-      z: -4.5,
+      x: 4.8,
+      z: -4.2,
       radius: 2.4,
       label: 'Draw Fresh Water (+15g) [E]'
     });
 
-    // Farm garden border & 8 crop plots
-    this._addBox(9.2, 0.35, 0.16, 0x92400e, -1.05, 0.18, 1.25, false);
-    this._addBox(9.2, 0.35, 0.16, 0x92400e, -1.05, 0.18, 5.95, false);
+    // Fenced plowed crop field with furrows, scarecrow & 8 plots
+    this._addBox(9.8, 0.08, 6.0, 0x5c3a21, -2.0, 0.04, 4.6, false);
+    this._addBox(10.0, 0.35, 0.16, 0x7c4a21, -2.0, 0.18, 1.55, false);
+    this._addBox(10.0, 0.35, 0.16, 0x7c4a21, -2.0, 0.18, 7.65, false);
     for (let r = 0; r < 2; r++) {
       for (let c = 0; c < 4; c++) {
-        const px = -4.2 + c * 2.1;
-        const pz = 2.5 + r * 2.2;
-        const soil = this._addBox(1.65, 0.24, 1.65, 0x7c4a21, px, 0.12, pz, false);
+        const px = -5.15 + c * 2.1;
+        const pz = 3.5 + r * 2.2;
+        const soil = this._addBox(1.72, 0.22, 1.58, 0x452715, px, 0.13, pz, false);
         const sprout = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.85, 0.75), new THREE.MeshLambertMaterial({ color: 0x4ade80 }));
         sprout.position.set(px, 0.58, pz);
         sprout.visible = false;
@@ -350,25 +461,37 @@ export class WorldManager {
         this.plots.push({ x: px, z: pz, stage: 0, growth: 0, soil, sprout });
       }
     }
+    this._addScarecrow(-8.2, 4.6);
+
+    // Farm cart & animal pen
+    this._addFarmCart(6.8, 3.8);
+    this._addBox(5.2, 0.4, 0.14, 0x7c4a21, 10.5, 0.2, 3.0, false);
+    this._addBox(5.2, 0.4, 0.14, 0x7c4a21, 10.5, 0.2, 7.8, false);
+    this._addBox(0.14, 0.4, 4.8, 0x7c4a21, 13.1, 0.2, 5.4, false);
+    this._addHayBale(11.4, 0.36, 6.6, 0.4);
+
+    // Grass tufts & trees
+    for (const [gx, gz] of [
+      [-13, -1], [-11, 8], [3, 9], [8, 9], [14, -2], [-2, -11], [6, -12], [15, 3]
+    ]) {
+      this._addGrassTuft(gx, gz);
+    }
 
     for (const [tx, tz, sc, warm] of [
-      [-14, -12, 1.15, true],
-      [14, -12, 1.1, false],
-      [-15, 11, 1.05, false],
-      [14, 12, 1.2, true]
+      [-15, -12, 1.18, true],
+      [-15, 11, 1.1, false],
+      [15, 12, 1.2, true]
     ]) {
       this._addTree(tx, tz, sc, warm);
     }
-    this._addRockCluster(-12.5, 2.5, 0.9);
+    this._addRockCluster(-13.5, 2.5, 0.9);
   }
 
   _buildVillage() {
     const pCol = this.region.pathColor;
-    // Main cobblestone road & plaza apron
     this._addBox(34, 0.07, 3.2, pCol, 0, 0.035, 0, false);
     this._addBox(8.5, 0.06, 6.5, 0xcbd5e1, 0, 0.03, 3.5, false);
 
-    // Central fountain with basin, water & tiered spout
     this._addBox(2.9, 0.72, 2.9, 0x64748b, 0, 0.36, 3.5, true, 'box', 1.45);
     const water = this._addBox(2.2, 0.16, 2.2, 0x38bdf8, 0, 0.74, 3.5, false);
     this._addBox(0.65, 1.45, 0.65, 0x94a3b8, 0, 1.15, 3.5, false);
@@ -383,7 +506,6 @@ export class WorldManager {
       label: 'Toss Coin in Fountain (+15 HP & +5g) [E]'
     });
 
-    // Market stalls with awnings & goods
     const stalls = [
       { x: -6, z: -5, color: 0x16a34a, awning: 0x4ade80, label: 'Market Stall (+20g & +1 Ration) [E]' },
       { x: 2, z: -5, color: 0x2563eb, awning: 0x60a5fa, label: 'Bulletin Board (Cycle Expedition) [E]' },
@@ -404,7 +526,6 @@ export class WorldManager {
       });
     }
 
-    // Wooden benches, cargo crates, lamp posts & regrowing flower beds
     this._addBox(2.1, 0.55, 0.72, 0x78350f, -4.5, 0.28, 3.5, true, 'box', 1.05);
     this._addBox(2.1, 0.55, 0.72, 0x78350f, 4.5, 0.28, 3.5, true, 'box', 1.05);
     this._addBox(0.95, 0.95, 0.95, 0x92400e, 12.2, 0.475, -3.5, true, 'circle', 0.68);
@@ -452,7 +573,6 @@ export class WorldManager {
     this._addRockCluster(12.5, -2, 1.0);
     this._addRockCluster(-4, 11, 0.95);
 
-    // Ancient rune obelisk with base & glowing core
     this._addBox(2.1, 0.35, 2.1, 0x57534e, -7, 0.175, -5, false);
     this._addBox(1.5, 3.1, 1.5, 0x475569, -7, 1.7, -5, true, 'circle', 1.05);
     this._addBox(0.55, 1.1, 1.62, 0x38bdf8, -7, 1.8, -5, false);
@@ -466,7 +586,6 @@ export class WorldManager {
       label: 'Attune Ancient Obelisk (+2 ATK) [E]'
     });
 
-    // Hidden supply cache
     this._addBox(2.0, 1.15, 2.0, 0x0d9488, 7, 0.575, 3, true, 'box', 1.2);
     this._addBox(2.15, 0.2, 2.15, 0xf59e0b, 7, 1.2, 3, false);
     this.interactables.push({
@@ -481,7 +600,6 @@ export class WorldManager {
   }
 
   _buildCavern() {
-    // Cavern rock formations & glowing crystal clusters
     for (const [cx, cz, sc] of [
       [-12, -10, 1.3],
       [12, -10, 1.25],
